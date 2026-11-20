@@ -487,8 +487,19 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         _settings.Update(s => s with { LastSessionTabs = _layouts.Capture() });
     }
 
+    /// <summary>Opens the settings tab, or brings the open one to the front (it may sit in a split).</summary>
     [RelayCommand]
-    private Task OpenSettings() => Dialogs.ShowAsync(new SettingsDialogViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes));
+    private void OpenSettings()
+    {
+        var open = Workspace.Tabs
+            .SelectMany(t => t is SplitTabViewModel split ? split.Panes : (IEnumerable<TabViewModel>)[t])
+            .OfType<SettingsTabViewModel>()
+            .FirstOrDefault();
+        if (open is not null)
+            Workspace.Activate(open);
+        else
+            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes));
+    }
 
     private TabViewModel? _watchedTab;
 

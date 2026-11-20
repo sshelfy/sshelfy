@@ -24,6 +24,9 @@
         <DataTemplate DataType="tabs:WelcomeTabViewModel">
             <views:WelcomeTabView />
         </DataTemplate>
+        <DataTemplate DataType="tabs:SettingsTabViewModel">
+            <tviews:SettingsTabView />
+        </DataTemplate>
         <DataTemplate DataType="sidebar:HostsSidebarViewModel">
             <sviews:HostsSidebarView />
         </DataTemplate>
@@ -81,9 +84,6 @@
         </DataTemplate>
         <DataTemplate DataType="dialogs:SnippetEditorDialogViewModel">
             <dviews:SnippetEditorDialogView />
-        </DataTemplate>
-        <DataTemplate DataType="dialogs:SettingsDialogViewModel">
-            <dviews:SettingsDialogView />
         </DataTemplate>
         <DataTemplate DataType="dialogs:PortForwardEditorDialogViewModel">
             <dviews:PortForwardEditorDialogView />

@@ -1,10 +1,11 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
+             xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:vm="using:Sshelfy.App.ViewModels"
              xmlns:c="using:Sshelfy.App.Controls"
-             x:Class="Sshelfy.App.Views.Dialogs.SettingsDialogView"
-             x:DataType="dialogs:SettingsDialogViewModel">
+             x:Class="Sshelfy.App.Views.Tabs.SettingsTabView"
+             x:DataType="tabs:SettingsTabViewModel">
     <UserControl.Styles>
         <Style Selector="TextBlock.group">
             <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
@@ -17,8 +18,9 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer MaxHeight="640" HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="24,8,24,20" Spacing="20">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+    <StackPanel Margin="32,28,32,40" MaxWidth="640" Spacing="20">
+        <TextBlock Classes="title" Text="Settings" />
         <!-- Appearance -->
         <StackPanel>
             <TextBlock Classes="group" Text="APPEARANCE" />
@@ -139,14 +141,14 @@
                                 <TextBox Grid.Column="1" Text="{Binding Pattern}" PlaceholderText="Regular expression, e.g. \bERROR\b"
                                          FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}" />
                                 <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Padding="6,4" ToolTip.Tip="Remove rule"
-                                        Command="{Binding $parent[UserControl].((dialogs:SettingsDialogViewModel)DataContext).RemoveHighlightRuleCommand}"
+                                        Command="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).RemoveHighlightRuleCommand}"
                                         CommandParameter="{Binding}">
                                     <c:Icon Size="12" StrokeThickness="2.2" Data="{StaticResource Icon.X}" />
                                 </Button>
                             </Grid>
                             <StackPanel Orientation="Horizontal" Spacing="12" Margin="28,6,0,0">
                                 <ComboBox Width="110" SelectedItem="{Binding Color}"
-                                          ItemsSource="{Binding $parent[UserControl].((dialogs:SettingsDialogViewModel)DataContext).HighlightColors}" />
+                                          ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}" />
                                 <CheckBox Content="Background" IsChecked="{Binding Background}" VerticalAlignment="Center" />
                                 <CheckBox Content="Match case" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
                                 <CheckBox Content="Notify" IsChecked="{Binding Notify}" VerticalAlignment="Center" />
@@ -202,7 +204,7 @@
                 </StackPanel>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding AutoLockOptions}" SelectedItem="{Binding SelectedAutoLock}" HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="dialogs:AutoLockOption">
+                        <DataTemplate DataType="tabs:AutoLockOption">
                             <TextBlock Text="{Binding Name}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
@@ -231,7 +233,7 @@
                 <TextBlock VerticalAlignment="Center" Text="Format" />
                 <ComboBox Grid.Column="1" ItemsSource="{Binding SessionLogFormats}" SelectedItem="{Binding SelectedSessionLogFormat}" HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="dialogs:SessionLogFormatOption">
+                        <DataTemplate DataType="tabs:SessionLogFormatOption">
                             <TextBlock Text="{Binding Name}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
@@ -303,7 +305,7 @@
                 </StackPanel>
                 <ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding SelectedLogLevel}" HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="dialogs:LogLevelOption">
+                        <DataTemplate DataType="tabs:LogLevelOption">
                             <TextBlock Text="{Binding Name}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
@@ -317,7 +319,6 @@
             </Button>
         </StackPanel>
 
-        <Button Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Content="Done" Command="{Binding DoneCommand}" IsDefault="True" />
     </StackPanel>
     </ScrollViewer>
 </UserControl>

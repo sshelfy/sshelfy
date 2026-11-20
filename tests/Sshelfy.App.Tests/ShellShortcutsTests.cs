@@ -63,6 +63,29 @@ public sealed class ShellShortcutsTests
         Assert.Null(catalog.FindHost(host.Id));
     }
 
+    [AvaloniaFact]
+    public async Task The_settings_shortcut_opens_one_settings_tab_and_returns_to_it()
+    {
+        var services = Bootstrapper.BuildServices();
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var window = new ShellWindow { DataContext = shell };
+        window.Show();
+        await UiHelpers.SettleAsync();
+
+        Press(window, "Settings");
+        await UiHelpers.SettleAsync();
+        var settings = Assert.IsType<SettingsTabViewModel>(shell.Workspace.ActiveTab);
+        Assert.Null(shell.Dialogs.Current);
+
+        shell.Workspace.Activate(shell.Workspace.Tabs.OfType<WelcomeTabViewModel>().First());
+        Press(window, "Settings");
+        await UiHelpers.SettleAsync();
+
+        Assert.Same(settings, shell.Workspace.ActiveTab);
+        Assert.Single(shell.Workspace.Tabs.OfType<SettingsTabViewModel>());
+        await shell.Workspace.CloseAllAsync();
+    }
+
     private static void Press(Avalonia.Controls.Window window, string shortcut)
     {
         var gesture = Shortcuts.Get(shortcut);

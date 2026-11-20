@@ -1,14 +1,16 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Controls;
 using Sshelfy.App.Services;
+using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Security;
 using Sshelfy.Core.Services;
 using Sshelfy.Core.Settings;
 using Sshelfy.Core.Terminal;
 
-namespace Sshelfy.App.ViewModels.Dialogs;
+namespace Sshelfy.App.ViewModels.Tabs;
 
 public sealed record LogLevelOption(DiagnosticLevel Level, string Name);
 
@@ -16,8 +18,8 @@ public sealed record AutoLockOption(int Minutes, string Name);
 
 public sealed record SessionLogFormatOption(Sshelfy.Core.Terminal.SessionLogFormat Format, string Name);
 
-/// <summary>Preferences. Changes apply immediately, like macOS settings windows.</summary>
-public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
+/// <summary>Preferences, shown as a tab. Changes apply immediately, like macOS settings windows.</summary>
+public sealed partial class SettingsTabViewModel : TabViewModel
 {
     private readonly ISettingsService _settings;
     private readonly IThemeService _theme;
@@ -31,7 +33,7 @@ public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
     private readonly IFilePickerService _files;
     private readonly TerminalThemeService? _terminalThemes;
 
-    public SettingsDialogViewModel(
+    public SettingsTabViewModel(
         ISettingsService settings,
         IThemeService theme,
         ISecretVault vault,
@@ -52,16 +54,33 @@ public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
         _vault = vault;
         _dialogs = dialogs;
 
+        Title = "Settings";
+        ThemePreview = BuildThemePreview();
+        Load();
+        _ = CheckHelloAsync();
+        _settings.Changed += OnSettingsChanged;
+        PropertyChanged += (_, e) =>
+        {
+            // Coming back to the tab shows what changed elsewhere meanwhile (palette, sidebar, another dialog).
+            if (e.PropertyName == nameof(IsActive) && IsActive)
+                Load();
+        };
+    }
+
+    public override AppIcon Icon => AppIcon.Settings;
+
+    private void Load()
+    {
         _loading = true;
-        var s = settings.Current;
+        var s = _settings.Current;
         IsSystemTheme = s.Theme == AppTheme.System;
         IsLightTheme = s.Theme == AppTheme.Light;
         IsDarkTheme = s.Theme == AppTheme.Dark;
         TerminalFontFamily = s.TerminalFontFamily;
         TerminalFontSize = (decimal)s.TerminalFontSize;
         ScrollbackLines = s.TerminalScrollbackLines;
-        ThemePreview = BuildThemePreview();
         LoadTerminalThemes(s.TerminalThemeName ?? TerminalThemes.Automatic);
+        HighlightRules.Clear();
         foreach (var rule in s.HighlightRules)
             HighlightRules.Add(new HighlightRuleViewModel(rule, SaveHighlightRules));
         NotifyLongCommandSeconds = s.NotifyLongCommandSeconds;
@@ -80,10 +99,25 @@ public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
         EncryptSessionLogs = s.EncryptSessionLogs;
         SessionLogRetentionDays = s.SessionLogRetentionDays;
         SessionLogMaxMegabytes = s.SessionLogMaxMegabytes;
-        UnlockOnDevice = vault.IsRememberedOnDevice;
-        UnlockWithHello = vault.IsHelloEnabled;
+        UnlockOnDevice = _vault.IsRememberedOnDevice;
+        UnlockWithHello = _vault.IsHelloEnabled;
         _loading = false;
-        _ = CheckHelloAsync();
+    }
+
+    // The theme can also be switched from the activity rail while this tab is open.
+    private void OnSettingsChanged(object? sender, AppSettings s) => Dispatcher.UIThread.Post(() =>
+    {
+        _loading = true;
+        IsSystemTheme = s.Theme == AppTheme.System;
+        IsLightTheme = s.Theme == AppTheme.Light;
+        IsDarkTheme = s.Theme == AppTheme.Dark;
+        _loading = false;
+    });
+
+    public override ValueTask DisposeAsync()
+    {
+        _settings.Changed -= OnSettingsChanged;
+        return ValueTask.CompletedTask;
     }
 
     // ---------------------------------------------------------------- highlights and notifications
@@ -298,10 +332,6 @@ public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
         UnlockOnDevice = _vault.IsRememberedOnDevice;
         _loading = false;
     }
-
-    public override string Title => "Settings";
-
-    public override double Width => 520;
 
     [ObservableProperty]
     public partial bool IsSystemTheme { get; set; }
@@ -520,9 +550,6 @@ public sealed partial class SettingsDialogViewModel : DialogViewModel<bool>
             return;
         _ = UpdateDeviceUnlockAsync(value);
     }
-
-    [RelayCommand]
-    private void Done() => Close(true);
 
     private void ApplyTheme(bool selected, AppTheme theme)
     {
