@@ -26,32 +26,16 @@
                 </DockPanel>
             </DockPanel>
         </Border>
-        <TextBox Classes="editor"
-                 Text="{Binding Text}"
-                 AcceptsReturn="True"
-                 AcceptsTab="True"
-                 TextWrapping="NoWrap"
-                 FontFamily="{StaticResource Font.Mono}"
-                 FontSize="13"
-                 Padding="16,12"
-                 VerticalContentAlignment="Top"
-                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
-                 ScrollViewer.VerticalScrollBarVisibility="Auto"
-                 b:InputBehaviors.FocusOnAttach="True">
-            <TextBox.Styles>
-                <Style Selector="TextBox.editor /template/ Border#PART_BorderElement">
-                    <Setter Property="BorderThickness" Value="0" />
-                    <Setter Property="CornerRadius" Value="0" />
-                    <Setter Property="Background" Value="{DynamicResource Brush.Window}" />
-                </Style>
-                <Style Selector="TextBox.editor:focus /template/ Border#PART_BorderElement">
-                    <Setter Property="BorderThickness" Value="0" />
-                    <Setter Property="Background" Value="{DynamicResource Brush.Window}" />
-                </Style>
-                <Style Selector="TextBox.editor:pointerover /template/ Border#PART_BorderElement">
-                    <Setter Property="Background" Value="{DynamicResource Brush.Window}" />
-                </Style>
-            </TextBox.Styles>
-        </TextBox>
+        <c:CodeEditor Code="{Binding Text}"
+                      FileName="{Binding RemotePath}"
+                      FontFamily="{StaticResource Font.Mono}"
+                      FontSize="13"
+                      Padding="4,12,16,12"
+                      Background="{DynamicResource Brush.Window}"
+                      Foreground="{DynamicResource Brush.Text.Primary}"
+                      LineNumbersForeground="{DynamicResource Brush.Text.Tertiary}"
+                      HorizontalScrollBarVisibility="Auto"
+                      VerticalScrollBarVisibility="Auto"
+                      b:InputBehaviors.FocusOnAttach="True" />
     </DockPanel>
 </UserControl>

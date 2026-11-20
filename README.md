@@ -44,7 +44,7 @@ releases on GitHub (can be turned off in Settings).
 - Local terminals (PowerShell, cmd, Git Bash, WSL distributions) in tabs via ConPTY, with the same features as SSH sessions
 - Split panes with broadcast input (type into several sessions at once), automatic reconnect after a dropped connection
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
-- SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor, follows the terminal's current folder
+- SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder
 - Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`
 - Jump hosts (ProxyJump), including chains of several hops
 - Port forwarding (local, remote, SOCKS) saved per host or added to a running session

@@ -125,6 +125,7 @@
                 <ColorPaletteResources x:Key="Dark" Accent="#4C8DFF" RegionColor="#1C1C1E" ErrorText="#F0605D" />
             </FluentTheme.Palettes>
         </FluentTheme>
+        <StyleInclude Source="avares://AvaloniaEdit/Themes/Fluent/AvaloniaEdit.xaml" />
         <StyleInclude Source="avares://sshelfy/Themes/Styles.axaml" />
     </Application.Styles>
 </Application>

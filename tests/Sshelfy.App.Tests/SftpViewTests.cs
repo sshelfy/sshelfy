@@ -82,7 +82,11 @@ public sealed class SftpViewTests
         var editor = new EditorTabViewModel(tab, server, "/home/me/notes.txt", "hello"u8.ToArray(), new ScriptedDialogs(), new StatusBarViewModel());
         var window = UiHelpers.Show(new EditorTabView { DataContext = editor });
         await UiHelpers.SettleAsync();
-        window.Type(window.Find<TextBox>(), " world");
+        var codeEditor = window.Find<CodeEditor>();
+        Assert.Equal("hello", codeEditor.Text);
+        codeEditor.CaretOffset = codeEditor.Text.Length;
+        window.Type(window.Find<AvaloniaEdit.Editing.TextArea>(), " world");
+        Assert.Equal("hello world", editor.Text);
 
         var gesture = Shortcuts.Get("Save");
         window.Press(gesture.Key, (RawInputModifiers)gesture.KeyModifiers);

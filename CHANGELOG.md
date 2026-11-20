@@ -5,6 +5,14 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### App
+
+- Settings open as a tab next to your sessions instead of a dialog.
+- The remote file editor shows line numbers and highlights syntax by file type (shell, YAML, JSON, INI,
+  Dockerfile, Python, PHP, SQL, HTML, XML and more), in the colors of the light or dark theme.
+- Dialogs no longer frame their default button with the keyboard focus ring until you press Tab;
+  the editor's Save button and the Start tab's About link are better aligned.
+
 ## [1.0.3] - 2026-11-20
 
 ### App

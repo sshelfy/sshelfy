@@ -9,6 +9,9 @@ available at the linked locations and in the corresponding NuGet packages.
 | [Avalonia UI](https://github.com/AvaloniaUI/Avalonia) (Avalonia, Avalonia.Desktop, Avalonia.Themes.Fluent) | User interface | MIT |
 | [SkiaSharp](https://github.com/mono/SkiaSharp) (via Avalonia), including [Skia](https://skia.org) | Rendering | MIT; Skia: BSD-3-Clause |
 | [HarfBuzzSharp](https://github.com/mono/SkiaSharp) (via Avalonia), including [HarfBuzz](https://harfbuzz.github.io) | Text shaping | MIT; HarfBuzz: Old MIT |
+| [AvaloniaEdit](https://github.com/AvaloniaUI/AvaloniaEdit) (Avalonia.AvaloniaEdit, AvaloniaEdit.TextMate) | Remote file editor | MIT |
+| [TextMateSharp](https://github.com/danipen/TextMateSharp) (TextMateSharp, TextMateSharp.Grammars), including grammars and themes from VS Code | Syntax highlighting | MIT; grammars under their projects' licenses |
+| [Onigwrap](https://www.nuget.org/packages/Onigwrap) (via TextMateSharp), including [Oniguruma](https://github.com/kkos/oniguruma) | Regular expressions for the grammars | MIT; Oniguruma: BSD-2-Clause |
 | [CommunityToolkit.Mvvm](https://github.com/CommunityToolkit/dotnet) | MVVM helpers | MIT |
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | SSH and SFTP protocol | MIT |
 | [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) (via SSH.NET) | Ed25519 and key handling | MIT |
