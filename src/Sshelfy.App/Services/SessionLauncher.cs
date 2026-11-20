@@ -13,6 +13,9 @@ public interface ISessionLauncher
 {
     Task ConnectAsync(HostProfile host);
 
+    /// <summary>Opens a terminal to the host and, once it is connected, its SFTP browser next to it.</summary>
+    Task ConnectWithFilesAsync(HostProfile host);
+
     /// <param name="password">A password already known for the host (e.g. from its terminal), so it is not asked again.</param>
     /// <param name="startPath">Folder to show first (e.g. the terminal's current folder); the home folder when null.</param>
     Task OpenSftpAsync(HostProfile host, string? password = null, string? startPath = null);
@@ -101,6 +104,16 @@ internal sealed class SessionLauncher : ISessionLauncher
     }
 
     public Task ConnectAsync(HostProfile host) => OpenTerminalAsync(host, password: null);
+
+    public async Task ConnectWithFilesAsync(HostProfile host)
+    {
+        var terminal = CreateTerminal(host, null);
+        _workspace.Open(terminal);
+        await terminal.ConnectAsync();
+        // Waiting for the terminal lets the SFTP pane reuse the password typed for it, so it is asked once.
+        if (terminal.IsConnected && _workspace.Tabs.Contains(terminal))
+            await SplitSftpAsync(terminal, sideBySide: true);
+    }
 
     public async Task OpenSftpAsync(HostProfile host, string? password = null, string? startPath = null)
     {

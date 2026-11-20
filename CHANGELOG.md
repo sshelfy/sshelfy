@@ -8,6 +8,8 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- "Connect with files" in a host's menu opens its terminal and SFTP browser side by side in one tab,
+  asking for the password once.
 - The remote file editor shows line numbers and highlights syntax by file type (shell, YAML, JSON, INI,
   Dockerfile, Python, PHP, SQL, HTML, XML and more), in the colors of the light or dark theme.
 - Dialogs no longer frame their default button with the keyboard focus ring until you press Tab;

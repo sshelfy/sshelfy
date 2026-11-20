@@ -64,6 +64,26 @@ public sealed class ShellShortcutsTests
     }
 
     [AvaloniaFact]
+    public async Task Connect_with_files_opens_no_sftp_pane_when_the_terminal_cannot_connect()
+    {
+        var services = Bootstrapper.BuildServices();
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var host = new HostProfile { Name = "down", Address = "127.0.0.1", Port = 1, Username = "me" };
+
+        var connecting = services.GetRequiredService<ISessionLauncher>().ConnectWithFilesAsync(host);
+        await UiHelpers.SettleAsync();
+        // No saved password: the terminal asks for one; cancelling stops the connection.
+        Assert.NotNull(shell.Dialogs.Current);
+        shell.Dialogs.Current!.Cancel();
+        await connecting.WaitAsync(TimeSpan.FromSeconds(10));
+
+        var terminal = Assert.IsType<TerminalTabViewModel>(shell.Workspace.ActiveTab);
+        Assert.False(terminal.IsConnected);
+        Assert.Empty(shell.Workspace.Tabs.OfType<SplitTabViewModel>());
+        await shell.Workspace.CloseAllAsync();
+    }
+
+    [AvaloniaFact]
     public async Task The_settings_shortcut_opens_one_settings_tab_and_returns_to_it()
     {
         var services = Bootstrapper.BuildServices();

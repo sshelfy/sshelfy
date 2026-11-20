@@ -118,6 +118,11 @@
                                             <c:Icon Size="14" Data="{StaticResource Icon.SquareTerminal}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Connect with files" Command="{Binding Owner.ConnectWithFilesCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Columns2}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="Open SFTP" Command="{Binding Owner.OpenSftpCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.FolderTree}" />

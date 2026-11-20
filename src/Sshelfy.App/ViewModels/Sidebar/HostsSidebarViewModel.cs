@@ -190,6 +190,11 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     private Task Connect(HostTreeNodeViewModel? node) =>
         (node ?? SelectedNode) is HostNodeViewModel h ? _launcher.ConnectAsync(h.Host) : Task.CompletedTask;
 
+    /// <summary>Terminal and SFTP side by side in one tab.</summary>
+    [RelayCommand]
+    private Task ConnectWithFiles(HostTreeNodeViewModel? node) =>
+        (node ?? SelectedNode) is HostNodeViewModel h ? _launcher.ConnectWithFilesAsync(h.Host) : Task.CompletedTask;
+
     private readonly IKeyService _keys;
     private readonly PreConnectGate? _preConnect;
 
