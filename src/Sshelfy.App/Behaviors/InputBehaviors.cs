@@ -160,6 +160,11 @@ public static class InputBehaviors
     }
 
 
+    // Text fields take focus as if tabbed into (their border shows it). Other controls, such as the
+    // default button of a dialog, get plain focus: the keyboard focus ring would otherwise frame a
+    // button the user never navigated to; it appears as soon as they press Tab.
     private static void FocusSoon(Control control) =>
-        Dispatcher.UIThread.Post(() => control.Focus(NavigationMethod.Tab), DispatcherPriority.Loaded);
+        Dispatcher.UIThread.Post(
+            () => control.Focus(control is TextBox ? NavigationMethod.Tab : NavigationMethod.Unspecified),
+            DispatcherPriority.Loaded);
 }

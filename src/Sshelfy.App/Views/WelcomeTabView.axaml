@@ -59,7 +59,8 @@
                 <TextBlock Grid.Row="8" Classes="secondary" Text="Next tab" />
                 <TextBlock Grid.Row="8" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut NextTab, AsText=True}" />
             </Grid>
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Margin="0,8,0,0"
+            <!-- Negative left margin keeps the text in line with the column while the hover fill gets room around it. -->
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="8,4" Margin="-8,4,0,0"
                     Command="{Binding AboutCommand}" IsVisible="{Binding AboutCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
                 <TextBlock Classes="hint" Text="{Binding VersionText, StringFormat='{}{0}  ·  About'}" />
             </Button>

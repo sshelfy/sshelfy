@@ -13,6 +13,7 @@
                 BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Theme="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}"
+                        VerticalAlignment="Center" Height="{StaticResource Size.IconButton}" Padding="12,0"
                         ToolTip.Tip="{c:Shortcut Save, Label='Save to server'}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:Icon Size="13" Data="{StaticResource Icon.Upload}" />
