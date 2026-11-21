@@ -10,7 +10,25 @@ public sealed class OpenSshCommandLineTests
     {
         var host = new HostProfile { Address = "web.example.com", Username = "deploy" };
 
-        Assert.Equal("-o ServerAliveInterval=30 -A -l deploy -- web.example.com", OpenSshCommandLine.Build(host, [], forwardAgent: true, forwardX11: false));
+        Assert.Equal("-o ServerAliveInterval=30 -o ConnectTimeout=15 -A -l deploy -- web.example.com", OpenSshCommandLine.Build(host, [], forwardAgent: true, forwardX11: false));
+    }
+
+    [Fact]
+    public void Keepalive_and_timeout_follow_the_host()
+    {
+        var host = new HostProfile { Address = "web.example.com", Username = "deploy", KeepAliveSeconds = 0, ConnectTimeoutSeconds = 40 };
+
+        Assert.Equal("-o ConnectTimeout=40 -A -l deploy -- web.example.com", OpenSshCommandLine.Build(host, [], forwardAgent: true, forwardX11: false));
+    }
+
+    [Fact]
+    public void A_connection_target_turns_keepalive_off_with_zero()
+    {
+        var off = new ConnectionTarget { Address = "a", Username = "u", KeepAliveSeconds = 0 };
+        var on = new ConnectionTarget { Address = "a", Username = "u", KeepAliveSeconds = 20, ConnectTimeoutSeconds = 999 };
+
+        Assert.Equal(Timeout.InfiniteTimeSpan, off.KeepAliveInterval);
+        Assert.Equal((TimeSpan.FromSeconds(20), TimeSpan.FromSeconds(300)), (on.KeepAliveInterval, on.ConnectTimeout));
     }
 
     [Fact]
@@ -38,7 +56,7 @@ public sealed class OpenSshCommandLineTests
         var line = OpenSshCommandLine.Build(host, jumps, forwardAgent: true, forwardX11: true);
 
         Assert.Equal(
-            "-o ServerAliveInterval=30 -A -Y -p 2222 -J ops@bastion.example.com,ops@inner:2200 " +
+            "-o ServerAliveInterval=30 -o ConnectTimeout=15 -A -Y -p 2222 -J ops@bastion.example.com,ops@inner:2200 " +
             "-L 127.0.0.1:5432:db:5432 -R 127.0.0.1:8080:localhost:3000 -D 127.0.0.1:1080 -l app -- 10.0.0.5",
             line);
     }

@@ -139,7 +139,7 @@ internal sealed class JumpChain : IDisposable
             (jump, inner) = await SshNetConnector.ConnectAsync(
                 via,
                 hostKeys,
-                info => new SshClient(info) { KeepAliveInterval = TimeSpan.FromSeconds(30) },
+                info => new SshClient(info) { KeepAliveInterval = via.KeepAliveInterval },
                 cancellationToken,
                 logger).ConfigureAwait(false);
         }

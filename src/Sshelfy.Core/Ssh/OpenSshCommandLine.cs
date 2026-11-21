@@ -21,7 +21,10 @@ public static class OpenSshCommandLine
         }
 
         var remote = StartupScript.RemoteCommand(host.Environment, host.StartupCommand);
-        var args = new List<string> { "-o", "ServerAliveInterval=30" };
+        var args = new List<string>();
+        if (host.KeepAliveSeconds > 0)
+            args.AddRange(["-o", $"ServerAliveInterval={host.KeepAliveSeconds}"]);
+        args.AddRange(["-o", $"ConnectTimeout={Math.Clamp(host.ConnectTimeoutSeconds, 1, 300)}"]);
         if (identityFile is not null)
             args.AddRange(["-i", identityFile, "-o", "IdentitiesOnly=yes"]);
         if (forwardAgent)

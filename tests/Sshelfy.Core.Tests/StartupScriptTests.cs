@@ -38,7 +38,7 @@ public sealed class StartupScriptTests
         var host = new HostProfile { Address = "web", Username = "deploy", StartupCommand = "htop", Environment = [new("TERM_PROGRAM", "sshelfy")] };
 
         Assert.Equal(
-            "-o ServerAliveInterval=30 -A -t -l deploy -- web \"export TERM_PROGRAM='sshelfy'; htop; exec \\\"${SHELL:-/bin/sh}\\\" -l\"",
+            "-o ServerAliveInterval=30 -o ConnectTimeout=15 -A -t -l deploy -- web \"export TERM_PROGRAM='sshelfy'; htop; exec \\\"${SHELL:-/bin/sh}\\\" -l\"",
             OpenSshCommandLine.Build(host, [], forwardAgent: true, forwardX11: false));
     }
 

@@ -293,6 +293,8 @@ public sealed class HostCatalog : IHostCatalog
             Certificate = certificate,
             HostId = host.Id,
             DisplayName = host.DisplayName,
+            KeepAliveSeconds = host.KeepAliveSeconds,
+            ConnectTimeoutSeconds = host.ConnectTimeoutSeconds,
         };
     }
 

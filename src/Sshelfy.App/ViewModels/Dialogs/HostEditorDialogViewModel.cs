@@ -80,6 +80,8 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         PreConnectCommand = host.PreConnectCommand ?? string.Empty;
         KnockText = PortKnock.Format(host.KnockSequence);
         KnockDelay = host.KnockDelayMilliseconds;
+        KeepAliveSeconds = host.KeepAliveSeconds;
+        ConnectTimeoutSeconds = host.ConnectTimeoutSeconds;
         SelectedGroup = Groups.FirstOrDefault(g => g.Id == host.GroupId) ?? Groups[0];
         _agentFingerprint = host.AgentKeyFingerprint;
         SelectedAuth = host.AuthMethod;
@@ -171,6 +173,13 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     [ObservableProperty]
     public partial int KnockDelay { get; set; } = 200;
+
+    /// <summary>0 turns keepalives off.</summary>
+    [ObservableProperty]
+    public partial int KeepAliveSeconds { get; set; } = 30;
+
+    [ObservableProperty]
+    public partial int ConnectTimeoutSeconds { get; set; } = 15;
 
     [ObservableProperty]
     public partial bool AlwaysRecord { get; set; }
@@ -489,6 +498,8 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             PreConnectCommand = string.IsNullOrWhiteSpace(PreConnectCommand) ? null : PreConnectCommand.Trim(),
             KnockSequence = knocks,
             KnockDelayMilliseconds = Math.Clamp(KnockDelay, 0, 10_000),
+            KeepAliveSeconds = Math.Clamp(KeepAliveSeconds, 0, 3600),
+            ConnectTimeoutSeconds = Math.Clamp(ConnectTimeoutSeconds, 1, 300),
         };
 
         // Decide what happens to the stored password. Only touch the vault when needed.

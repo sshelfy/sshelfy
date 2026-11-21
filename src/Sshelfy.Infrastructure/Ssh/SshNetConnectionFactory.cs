@@ -10,9 +10,6 @@ namespace Sshelfy.Infrastructure.Ssh;
 
 internal sealed class SshNetConnectionFactory : ISshConnectionFactory
 {
-    private static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(15);
-    private static readonly TimeSpan KeepAlive = TimeSpan.FromSeconds(30);
-
     private readonly IHostKeyVerifier _hostKeys;
     private readonly ILogger? _logger;
 
@@ -27,7 +24,7 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
         var (client, chain) = await SshNetConnector.ConnectAsync(
             target,
             _hostKeys,
-            info => new SshClient(info) { KeepAliveInterval = KeepAlive },
+            info => new SshClient(info) { KeepAliveInterval = target.KeepAliveInterval },
             cancellationToken,
             _logger).ConfigureAwait(false);
         return new SshNetConnection(client, chain, _logger);
@@ -80,7 +77,7 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
 
         return new ConnectionInfo(host, port, target.Username, methods.ToArray())
         {
-            Timeout = ConnectTimeout,
+            Timeout = target.ConnectTimeout,
             Encoding = Encoding.UTF8,
         };
     }

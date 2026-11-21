@@ -82,6 +82,12 @@ public sealed record HostProfile
     /// <summary>Pause between knocks and before connecting.</summary>
     public int KnockDelayMilliseconds { get; init; } = 200;
 
+    /// <summary>Seconds between keepalive messages that keep idle connections open; 0 turns them off.</summary>
+    public int KeepAliveSeconds { get; init; } = 30;
+
+    /// <summary>How long to wait for the server when connecting.</summary>
+    public int ConnectTimeoutSeconds { get; init; } = 15;
+
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 
     public DateTimeOffset? LastConnectedAt { get; init; }
@@ -172,6 +178,16 @@ public sealed record ConnectionTarget
 
     /// <summary>Host this target was built from, if any (quick connect has none).</summary>
     public Guid? HostId { get; init; }
+
+    /// <summary>See <see cref="HostProfile.KeepAliveSeconds"/>; 0 turns keepalives off.</summary>
+    public int KeepAliveSeconds { get; init; } = 30;
+
+    public int ConnectTimeoutSeconds { get; init; } = 15;
+
+    /// <summary>The keepalive interval for the SSH client (infinite when turned off).</summary>
+    public TimeSpan KeepAliveInterval => KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(KeepAliveSeconds) : Timeout.InfiniteTimeSpan;
+
+    public TimeSpan ConnectTimeout => TimeSpan.FromSeconds(Math.Clamp(ConnectTimeoutSeconds, 1, 300));
 
     /// <summary>Jump host to tunnel through; itself may have a <see cref="Via"/>.</summary>
     public ConnectionTarget? Via { get; init; }

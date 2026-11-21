@@ -26,7 +26,7 @@ internal sealed class SshNetSftpSessionFactory : ISftpSessionFactory
             _hostKeys,
             info => new SftpClient(info)
             {
-                KeepAliveInterval = TimeSpan.FromSeconds(30),
+                KeepAliveInterval = target.KeepAliveInterval,
                 OperationTimeout = TimeSpan.FromSeconds(60),
                 BufferSize = 64 * 1024,
             },

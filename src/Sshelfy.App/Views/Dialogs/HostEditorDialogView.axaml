@@ -88,6 +88,17 @@
                 <TextBox Text="{Binding SftpStartPath}" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
                          PlaceholderText="Home folder" />
             </StackPanel>
+            <Grid ColumnDefinitions="*,12,*">
+                <StackPanel>
+                    <TextBlock Classes="label" Text="Keepalive (seconds)" />
+                    <NumericUpDown Value="{Binding KeepAliveSeconds}" Minimum="0" Maximum="3600" Increment="5" FormatString="0"
+                                   ToolTip.Tip="Keeps idle connections open through firewalls and NAT; 0 turns it off" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Classes="label" Text="Connection timeout (seconds)" />
+                    <NumericUpDown Value="{Binding ConnectTimeoutSeconds}" Minimum="1" Maximum="300" Increment="5" FormatString="0" />
+                </StackPanel>
+            </Grid>
         </StackPanel>
 
         <!-- Tunnels page -->

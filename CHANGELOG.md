@@ -8,6 +8,8 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Keepalive interval (0 turns it off) and connection timeout per host, on the host editor's Session page;
+  they apply to SSH, SFTP, jump hosts and sessions in the Windows OpenSSH client.
 - Hosts can have a color, tags and a production mark (host editor, General page). The color shows in the
   host list and as a dot on the host's tabs, tags are searchable, and production hosts get a red PROD badge,
   a red bar over their terminal and a confirmation before typing is broadcast to them.
