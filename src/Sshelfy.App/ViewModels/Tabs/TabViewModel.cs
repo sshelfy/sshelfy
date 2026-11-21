@@ -53,6 +53,12 @@ public abstract partial class TabViewModel : ViewModelBase, IAsyncDisposable
 
     public bool HasGroupChoices => GroupChoices.Count > 0;
 
+    /// <summary>The color mark of the tab's host (shown as a dot on the tab).</summary>
+    public virtual Sshelfy.Core.Settings.LabelColor? HostColor => null;
+
+    /// <summary>The tab works on a production server (red mark on the tab).</summary>
+    public virtual bool IsProduction => false;
+
     /// <summary>Context shown on the right side of the status bar while this tab is active.</summary>
     public virtual string? StatusDetail => null;
 

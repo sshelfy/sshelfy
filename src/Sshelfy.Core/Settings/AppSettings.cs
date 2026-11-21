@@ -126,8 +126,8 @@ public enum SavedTabKind
 /// <param name="Group">The tab group the tab belonged to; tabs with the same group id are reopened together in it.</param>
 public sealed record SavedTab(SavedTabKind Kind, Guid HostId, string? LocalShellId = null, SavedPane? Panes = null, SavedTabGroup? Group = null);
 
-/// <summary>Colors a tab group can have in the tab strip.</summary>
-public enum TabGroupColor
+/// <summary>Label colors for tab groups and hosts.</summary>
+public enum LabelColor
 {
     Blue,
     Green,
@@ -140,7 +140,7 @@ public enum TabGroupColor
 }
 
 /// <summary>A named, colored group of tabs in the tab strip.</summary>
-public sealed record SavedTabGroup(Guid Id, string Name, TabGroupColor Color, bool IsCollapsed = false);
+public sealed record SavedTabGroup(Guid Id, string Name, LabelColor Color, bool IsCollapsed = false);
 
 /// <summary>A node of a saved split: a terminal or SFTP pane (<paramref name="Tab"/>) or two nodes side by side or stacked.</summary>
 public sealed record SavedPane(SavedTab? Tab = null, bool SideBySide = false, SavedPane? First = null, SavedPane? Second = null)

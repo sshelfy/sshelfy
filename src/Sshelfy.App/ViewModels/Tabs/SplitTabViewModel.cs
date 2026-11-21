@@ -69,6 +69,11 @@ public sealed partial class SplitTabViewModel : TabViewModel
 
     public override AppIcon Icon => AppIcon.Columns2;
 
+    public override Sshelfy.Core.Settings.LabelColor? HostColor => Panes.Select(p => p.HostColor).FirstOrDefault(c => c is not null);
+
+    /// <summary>Any pane on a production server marks the whole tab.</summary>
+    public override bool IsProduction => Panes.Any(p => p.IsProduction);
+
     public override bool IsRecording => ActivePane.IsRecording;
 
     public override string? ServerStats => ActivePane.ServerStats;
@@ -79,6 +84,9 @@ public sealed partial class SplitTabViewModel : TabViewModel
 
     /// <summary>Raised when the active pane changed, so the workspace can follow it.</summary>
     public event EventHandler? ActivePaneChanged;
+
+    /// <summary>Re-announces <see cref="IsBroadcast"/>, so a toggle the user clicked but then cancelled flips back.</summary>
+    public void RefreshBroadcast() => OnPropertyChanged(nameof(IsBroadcast));
 
     [RelayCommand]
     public void ActivatePane(TabViewModel? pane)
@@ -102,6 +110,8 @@ public sealed partial class SplitTabViewModel : TabViewModel
         Attach(pane);
         ActivePane = pane;
         OnPropertyChanged(nameof(BroadcastText));
+        OnPropertyChanged(nameof(IsProduction));
+        OnPropertyChanged(nameof(HostColor));
     }
 
     /// <summary>Takes a pane out of the layout (its sibling fills the space). The caller disposes it.</summary>
@@ -118,6 +128,8 @@ public sealed partial class SplitTabViewModel : TabViewModel
             ActivePane = FirstPane(sibling);
         OnPropertyChanged(nameof(BroadcastText));
         OnPropertyChanged(nameof(StatusDetail));
+        OnPropertyChanged(nameof(IsProduction));
+        OnPropertyChanged(nameof(HostColor));
     }
 
     /// <summary>Hands the last pane back so it can become a plain tab again; the split is empty afterwards.</summary>

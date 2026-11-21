@@ -76,6 +76,11 @@ public sealed class HostNodeViewModel : HostTreeNodeViewModel
 
     public string Endpoint => JumpHostName is null ? Host.Endpoint : $"{Host.Endpoint} via {JumpHostName}";
 
+    /// <summary>The second line: address, then tags.</summary>
+    public string Caption => Host.Tags.Count == 0 ? Endpoint : $"{Endpoint}  ·  {string.Join(", ", Host.Tags)}";
+
+    public bool HasColor => Host.Color is not null;
+
     public string? KeyName { get; }
 
     public bool UsesKey => Host.AuthMethod is AuthMethod.PrivateKey or AuthMethod.Agent;

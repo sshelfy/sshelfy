@@ -27,7 +27,7 @@ public sealed partial class WorkspaceViewModel
         if (tab is null || !Tabs.Contains(tab))
             return null;
         var used = Groups.Select(g => g.Color).ToHashSet();
-        var color = Enum.GetValues<TabGroupColor>().FirstOrDefault(c => !used.Contains(c));
+        var color = Enum.GetValues<LabelColor>().FirstOrDefault(c => !used.Contains(c));
         var group = new TabGroupViewModel(Guid.NewGuid(), NextGroupName(), color);
         Leave(tab);
         tab.Group = group;

@@ -27,7 +27,7 @@ releases on GitHub (can be turned off in Settings).
 
 ## Features
 
-- Host list with nested groups, search and quick connect (`user@host:port`)
+- Host list with nested groups, colors, tags, search and quick connect (`user@host:port`); production hosts are marked in red and ask before broadcast typing reaches them
 - SSH terminal in tabs: xterm-256color, truecolor, alternate screen (vim, htop, less), mouse reporting, scrollback, selection, copy/paste, find (with regex), reflow on resize
 - Server resources of the active session (CPU, memory, disk, uptime) in the status bar, read from /proc over a separate exec channel (Linux servers; can be turned off in Settings)
 - Terminal color schemes: built-in (Dracula, Nord, One Dark, Tokyo Night, Catppuccin, Gruvbox, Monokai, Solarized, GitHub Light) or imported from Windows Terminal, iTerm2 (.itermcolors) and base16 files, with a live preview in Settings

@@ -85,7 +85,7 @@ public sealed class LayoutServiceTests
         workspace.Open(c);
         var group = workspace.NewGroup(a)!;
         group.Name = "Production";
-        group.Color = TabGroupColor.Red;
+        group.Color = LabelColor.Red;
         workspace.AddToGroup(c, group);
         workspace.Split(c, launcher.CreateSftpTab(db), sideBySide: true);
         workspace.ActiveTab = b;
@@ -101,7 +101,7 @@ public sealed class LayoutServiceTests
         Assert.Same(restored, reopened[1].Group);
         Assert.IsType<SplitTabViewModel>(reopened[1]);
         Assert.Null(reopened[2].Group);
-        Assert.Equal(("Production", TabGroupColor.Red, true), (restored.Name, restored.Color, restored.IsCollapsed));
+        Assert.Equal(("Production", LabelColor.Red, true), (restored.Name, restored.Color, restored.IsCollapsed));
         await workspace.CloseAllAsync();
     }
 

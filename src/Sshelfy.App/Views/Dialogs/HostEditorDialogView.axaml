@@ -4,6 +4,7 @@
              xmlns:hosts="using:Sshelfy.Core.Hosts"
              xmlns:c="using:Sshelfy.App.Controls"
              xmlns:b="using:Sshelfy.App.Behaviors"
+             xmlns:conv="using:Sshelfy.App.Converters"
              x:Class="Sshelfy.App.Views.Dialogs.HostEditorDialogView"
              x:DataType="dialogs:HostEditorDialogViewModel">
     <DockPanel Margin="24,8,24,20">
@@ -159,6 +160,35 @@
                     </ComboBox>
                 </StackPanel>
             </Grid>
+
+            <Grid ColumnDefinitions="*,12,*">
+                <StackPanel Grid.Column="0">
+                    <TextBlock Classes="label" Text="Color" />
+                    <ComboBox ItemsSource="{Binding ColorOptions}" SelectedItem="{Binding SelectedColor}" HorizontalAlignment="Stretch">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="dialogs:LabelColorOption">
+                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                             IsVisible="{Binding Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                             Fill="{Binding Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
+                                    <TextBlock Text="{Binding Name}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                    <TextBlock Classes="label" Text="Tags" />
+                    <TextBox Text="{Binding TagsText}" PlaceholderText="e.g. web, eu-west" />
+                </StackPanel>
+            </Grid>
+
+            <CheckBox IsChecked="{Binding IsProduction}">
+                <StackPanel>
+                    <TextBlock Text="Production server" />
+                    <TextBlock Classes="hint" Text="Marked in red, and typing into several sessions at once asks first." />
+                </StackPanel>
+            </CheckBox>
 
             <Grid ColumnDefinitions="*,12,88">
                 <StackPanel Grid.Column="0">

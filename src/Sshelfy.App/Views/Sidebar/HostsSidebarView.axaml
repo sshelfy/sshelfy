@@ -3,6 +3,7 @@
              xmlns:sidebar="using:Sshelfy.App.ViewModels.Sidebar"
              xmlns:c="using:Sshelfy.App.Controls"
              xmlns:b="using:Sshelfy.App.Behaviors"
+             xmlns:conv="using:Sshelfy.App.Converters"
              x:Class="Sshelfy.App.Views.Sidebar.HostsSidebarView"
              x:DataType="sidebar:HostsSidebarViewModel">
     <UserControl.Styles>
@@ -25,6 +26,13 @@
         </Style>
         <Style Selector="TreeViewItem:selected Border.hostTile > c|Icon">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+        </Style>
+        <!-- A host with a color keeps it in the tile, selected or not. -->
+        <Style Selector="Border.hostTile.colored" x:DataType="sidebar:HostNodeViewModel">
+            <Setter Property="Background" Value="{Binding Host.Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
+        </Style>
+        <Style Selector="Border.hostTile.colored > c|Icon">
+            <Setter Property="Foreground" Value="White" />
         </Style>
     </UserControl.Styles>
 
@@ -152,15 +160,19 @@
                                 </ContextMenu>
                             </DockPanel.ContextMenu>
 
-                            <Border Classes="hostTile" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Border Classes="hostTile" Classes.colored="{Binding HasColor}" Margin="0,0,10,0" VerticalAlignment="Center">
                                 <c:Icon Size="14" Data="{StaticResource Icon.Server}" />
                             </Border>
                             <c:Icon DockPanel.Dock="Right" Classes="tertiary" Size="13" Margin="6,0,0,0"
                                     VerticalAlignment="Center" Data="{StaticResource Icon.KeyRound}"
                                     IsVisible="{Binding UsesKey}" ToolTip.Tip="{Binding KeyName}" />
+                            <Border DockPanel.Dock="Right" Classes="prodBadge" Margin="6,0,0,0"
+                                    IsVisible="{Binding Host.IsProduction}" ToolTip.Tip="Production server">
+                                <TextBlock Text="PROD" />
+                            </Border>
                             <StackPanel VerticalAlignment="Center" Spacing="1">
                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Classes="caption" Text="{Binding Endpoint}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="caption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />
                             </StackPanel>
                         </DockPanel>
                     </TreeDataTemplate>

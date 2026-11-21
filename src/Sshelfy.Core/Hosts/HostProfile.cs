@@ -37,6 +37,15 @@ public sealed record HostProfile
 
     public string? Notes { get; init; }
 
+    /// <summary>Color mark shown in the host list and on the host's tabs; null for none.</summary>
+    public Settings.LabelColor? Color { get; init; }
+
+    /// <summary>Free-form labels (e.g. "web", "eu-west"); the host search matches them like the name.</summary>
+    public IReadOnlyList<string> Tags { get; init; } = [];
+
+    /// <summary>A production server: marked in red, and typing into several sessions at once asks first.</summary>
+    public bool IsProduction { get; init; }
+
     /// <summary>With <see cref="AuthMethod.Agent"/>: fingerprint of the agent key to use, or null for any.</summary>
     public string? AgentKeyFingerprint { get; init; }
 

@@ -246,6 +246,10 @@ public sealed partial class SftpTabViewModel : TabViewModel
 
     public override AppIcon Icon => AppIcon.FolderTree;
 
+    public override Sshelfy.Core.Settings.LabelColor? HostColor => _host.Color;
+
+    public override bool IsProduction => _host.IsProduction;
+
     public HostProfile Host => _host;
 
     internal string? KnownPassword => _password;

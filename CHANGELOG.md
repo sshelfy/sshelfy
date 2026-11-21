@@ -8,6 +8,9 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Hosts can have a color, tags and a production mark (host editor, General page). The color shows in the
+  host list and as a dot on the host's tabs, tags are searchable, and production hosts get a red PROD badge,
+  a red bar over their terminal and a confirmation before typing is broadcast to them.
 - Files dropped on an SSH terminal are uploaded into the session's current folder, through an SFTP pane
   opened next to the terminal (with the terminal's password).
 - Tab groups: put any tabs in a named, colored group (tab menu → Add to new group). Click the group's

@@ -308,7 +308,8 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         host.DisplayName.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
         || host.Address.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
         || host.Username.Contains(filter, StringComparison.CurrentCultureIgnoreCase)
-        || (host.Notes?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false);
+        || (host.Notes?.Contains(filter, StringComparison.CurrentCultureIgnoreCase) ?? false)
+        || host.Tags.Any(t => t.Contains(filter, StringComparison.CurrentCultureIgnoreCase));
 
     private static HostTreeNodeViewModel? Find(IEnumerable<HostTreeNodeViewModel> nodes, Guid id)
     {

@@ -23,6 +23,8 @@ public sealed record PortForwardItem(Sshelfy.Core.Ssh.PortForwardRule Rule)
 
 public sealed record JumpHostOption(Guid? Id, string Name, string Detail);
 
+public sealed record LabelColorOption(Sshelfy.Core.Settings.LabelColor? Color, string Name);
+
 public sealed record AgentKeyOption(string? Fingerprint, string Name, string Detail);
 
 public sealed record GroupOption(Guid? Id, string Name, int Depth)
@@ -69,6 +71,9 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         Port = host.Port.ToString();
         Username = host.Username;
         Notes = host.Notes ?? string.Empty;
+        SelectedColor = ColorOptions.First(o => o.Color == host.Color);
+        TagsText = string.Join(", ", host.Tags);
+        IsProduction = host.IsProduction;
         StartupCommand = host.StartupCommand ?? string.Empty;
         EnvironmentText = StartupScript.Format(host.Environment);
         SftpStartPath = host.SftpStartPath ?? string.Empty;
@@ -130,6 +135,20 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     [ObservableProperty]
     public partial string Notes { get; set; }
+
+    /// <summary>"None" first, then the label colors.</summary>
+    public IReadOnlyList<LabelColorOption> ColorOptions { get; } =
+        [new(null, "None"), .. Enum.GetValues<Sshelfy.Core.Settings.LabelColor>().Select(c => new LabelColorOption(c, c.ToString()))];
+
+    [ObservableProperty]
+    public partial LabelColorOption SelectedColor { get; set; }
+
+    /// <summary>Comma-separated tags.</summary>
+    [ObservableProperty]
+    public partial string TagsText { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial bool IsProduction { get; set; }
 
     /// <summary>Run after login, e.g. "cd /var/www &amp;&amp; tmux attach".</summary>
     [ObservableProperty]
@@ -455,6 +474,10 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             KeyId = IsKeyAuth ? SelectedKey?.Id : _original?.KeyId,
             AgentKeyFingerprint = IsAgentAuth ? SelectedAgentKey?.Fingerprint ?? _agentFingerprint : null,
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),
+            Color = SelectedColor.Color,
+            Tags = TagsText.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Distinct(StringComparer.CurrentCultureIgnoreCase).ToList(),
+            IsProduction = IsProduction,
             PortForwards = PortForwards.Select(p => p.Rule).ToList(),
             JumpHostId = SelectedJumpHost.Id,
             AlwaysRecordSession = AlwaysRecord,

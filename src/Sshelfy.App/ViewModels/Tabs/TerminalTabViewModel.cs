@@ -191,6 +191,10 @@ public sealed partial class TerminalTabViewModel : TabViewModel
 
     public override AppIcon Icon => IsLocal ? AppIcon.Terminal : AppIcon.SquareTerminal;
 
+    public override Sshelfy.Core.Settings.LabelColor? HostColor => _host.Color;
+
+    public override bool IsProduction => _host.IsProduction;
+
     /// <summary>A command line the user ran in this session (read from the screen).</summary>
     public event EventHandler<string>? CommandSubmitted;
 

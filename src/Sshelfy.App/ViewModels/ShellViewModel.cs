@@ -534,6 +534,27 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     /// <summary>The active tab when it is split into panes (drives the broadcast toggle).</summary>
     public SplitTabViewModel? ActiveSplit => Workspace.ActiveTab as SplitTabViewModel;
 
+    /// <summary>Turns broadcast typing on or off; turning it on over production servers asks first.</summary>
+    [RelayCommand]
+    private async Task ToggleBroadcast()
+    {
+        if (ActiveSplit is not { } split)
+            return;
+        if (!split.IsBroadcast)
+        {
+            var production = split.Terminals.Where(t => t.IsProduction).Select(t => t.Host.DisplayName).Distinct().ToList();
+            if (production.Count > 0 && !await Dialogs.ConfirmAsync(
+                    "Broadcast to production",
+                    $"Typing will go to all {split.Terminals.Count()} terminals in this tab, including production: {string.Join(", ", production)}.",
+                    "Broadcast", isDestructive: true))
+            {
+                split.RefreshBroadcast();
+                return;
+            }
+        }
+        split.IsBroadcast = !split.IsBroadcast;
+    }
+
     private void OnActiveTabPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(TabViewModel.IsRecording))
