@@ -28,6 +28,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private readonly IThemeService _theme;
     private readonly ISecretVault _vault;
     private readonly ISessionLauncher _launcher;
+    private readonly ISshLinkHandler? _sshLinks;
     private readonly Sshelfy.Core.Hosts.IHostCatalog _catalog;
     private readonly IShellIntegration _shell;
     private readonly string _logDirectory;
@@ -78,7 +79,8 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         Sshelfy.Core.Terminal.ILocalShellLauncher localShells,
         TerminalThemeService terminalThemes,
         LayoutService layouts,
-        UpdateService updates)
+        UpdateService updates,
+        ISshLinkHandler? sshLinks = null)
     {
         Updates = updates;
         _layouts = layouts;
@@ -92,6 +94,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         _theme = theme;
         _vault = vault;
         _launcher = launcher;
+        _sshLinks = sshLinks;
         _catalog = catalog;
         _shell = shell;
         _logDirectory = Path.Combine(paths.Root, "logs");
@@ -472,6 +475,20 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         return true;
     }
 
+    /// <summary>
+    /// Opens what sshelfy was started with: a saved host (by name or address) connects right away, anything else
+    /// opens Quick connect filled in, so a link from a web page never connects without the user confirming it.
+    /// </summary>
+    public async Task OpenLaunchTargetAsync(IReadOnlyList<string> args)
+    {
+        if (Sshelfy.Core.Hosts.LaunchArguments.Target(args) is not { } target)
+            return;
+        if (Sshelfy.Core.Hosts.LaunchArguments.FindHost(_catalog.Hosts, target) is { } host)
+            await _launcher.ConnectAsync(host);
+        else
+            await _launcher.QuickConnectAsync(target);
+    }
+
     /// <summary>Reopens the tabs of the last session when the user enabled it.</summary>
     public async Task RestoreTabsAsync()
     {
@@ -498,7 +515,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         if (open is not null)
             Workspace.Activate(open);
         else
-            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes));
+            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks));
     }
 
     private static bool CanDropOnTerminal(FileDropRequest? request) =>

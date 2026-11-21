@@ -32,6 +32,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     private readonly Sshelfy.Core.Terminal.ISessionLogStore _sessionLogs;
     private readonly IFilePickerService _files;
     private readonly TerminalThemeService? _terminalThemes;
+    private readonly ISshLinkHandler? _sshLinks;
 
     public SettingsTabViewModel(
         ISettingsService settings,
@@ -42,8 +43,10 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         string logDirectory,
         Sshelfy.Core.Terminal.ISessionLogStore sessionLogs,
         IFilePickerService files,
-        TerminalThemeService? terminalThemes = null)
+        TerminalThemeService? terminalThemes = null,
+        ISshLinkHandler? sshLinks = null)
     {
+        _sshLinks = sshLinks;
         _terminalThemes = terminalThemes;
         _sessionLogs = sessionLogs;
         _files = files;
@@ -91,6 +94,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         AutoReconnect = s.AutoReconnect;
         ShowServerStats = s.ShowServerStats;
         CheckForUpdates = s.CheckForUpdates;
+        HandleSshLinks = _sshLinks?.IsRegistered == true;
         SelectedAutoLock = AutoLockOptions.FirstOrDefault(o => o.Minutes == s.VaultAutoLockMinutes) ?? AutoLockOptions[0];
         LockWithScreen = s.LockVaultWithScreen;
         SelectedLogLevel = LogLevels.First(l => l.Level == s.DiagnosticLevel);
@@ -488,6 +492,37 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     {
         if (!_loading)
             _settings.Update(s => s with { CheckForUpdates = value });
+    }
+
+    /// <summary>Windows only: sshelfy can register itself for ssh:// links (for this user).</summary>
+    public bool CanHandleSshLinks => _sshLinks?.IsSupported == true;
+
+    [ObservableProperty]
+    public partial bool HandleSshLinks { get; set; }
+
+    [ObservableProperty]
+    public partial string? SshLinksError { get; private set; }
+
+    partial void OnHandleSshLinksChanged(bool value)
+    {
+        if (_loading || _sshLinks is null)
+            return;
+        try
+        {
+            if (value)
+                _sshLinks.Register();
+            else
+                _sshLinks.Unregister();
+            SshLinksError = null;
+        }
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
+        {
+            SshLinksError = "Could not change the link handler: " + ex.Message;
+        }
+
+        _loading = true;
+        HandleSshLinks = _sshLinks.IsRegistered;
+        _loading = false;
     }
 
     partial void OnShowServerStatsChanged(bool value)

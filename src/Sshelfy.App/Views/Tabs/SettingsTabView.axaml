@@ -62,6 +62,16 @@
                 </StackPanel>
                 <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckForUpdates}" OnContent="" OffContent="" />
             </Grid>
+            <Grid Classes="row" ColumnDefinitions="*,Auto" IsVisible="{Binding CanHandleSshLinks}">
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="Open ssh:// links" />
+                    <TextBlock Classes="hint" TextWrapping="Wrap"
+                               Text="Links like ssh://user@host open in sshelfy (registered for your Windows user). Unknown hosts open Quick connect first." />
+                    <TextBlock Classes="hint" Foreground="{DynamicResource Brush.Danger}" Text="{Binding SshLinksError}"
+                               IsVisible="{Binding SshLinksError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                </StackPanel>
+                <ToggleSwitch Grid.Column="1" IsChecked="{Binding HandleSshLinks}" OnContent="" OffContent="" />
+            </Grid>
             <Grid Classes="row" ColumnDefinitions="*,220">
                 <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="External editor" />

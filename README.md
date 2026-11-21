@@ -45,6 +45,7 @@ releases on GitHub (can be turned off in Settings).
 - Tab groups: named, colored groups of tabs that collapse to their label, move together and are kept in layouts
 - Split panes with broadcast input (type into several sessions at once), automatic reconnect after a dropped connection
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
+- Start from the command line or a link: `sshelfy prod-db`, `sshelfy user@host:port`, `ssh://user@host` (one window: later launches hand over to it)
 - SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder
 - Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP and MobaXterm
 - Jump hosts (ProxyJump), including chains of several hops; SOCKS5, SOCKS4 and HTTP proxies per host

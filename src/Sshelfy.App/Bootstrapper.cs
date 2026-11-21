@@ -45,6 +45,7 @@ internal static class Bootstrapper
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Sshelfy.Infrastructure.GitHubUpdateChecker>>()));
         services.AddSingleton<UpdateService>();
         services.AddSingleton<IShellIntegration, ShellIntegration>();
+        services.AddSingleton<ISshLinkHandler, SshLinkHandler>();
         services.AddSingleton<DialogHostViewModel>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<DialogHostViewModel>());
         services.AddSingleton<IVaultGate, VaultGate>();

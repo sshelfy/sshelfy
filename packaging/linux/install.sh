@@ -29,7 +29,7 @@ cp "$here/sshelfy" "$bin"
 chmod 755 "$bin"
 cp "$here/sshelfy.png" "$icon"
 # The menu entry points at the installed program, so it works even when ~/.local/bin is not on PATH.
-sed "s|^Exec=.*|Exec=$bin|" "$here/sshelfy.desktop" > "$desktop"
+sed "s|^Exec=[^ ]*|Exec=$bin|" "$here/sshelfy.desktop" > "$desktop"
 refresh_menu
 
 echo "sshelfy installed to $bin and added to the application menu."

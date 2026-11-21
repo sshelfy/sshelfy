@@ -9,8 +9,17 @@ internal static class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        // A running sshelfy on the same data takes over the arguments (and comes to the front) instead.
+        var dataDirectory = Environment.GetEnvironmentVariable("SSHELFY_DATA_DIR") is { Length: > 0 } custom
+            ? custom
+            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sshelfy");
+        var pipeName = Services.SingleInstance.PipeNameFor(dataDirectory);
+        if (Services.SingleInstance.TryHandOff(pipeName, args))
+            return;
+
+        using var instance = new Services.SingleInstance(pipeName);
         var services = Bootstrapper.BuildServices();
-        BuildAvaloniaApp(() => new App(services)).StartWithClassicDesktopLifetime(args);
+        BuildAvaloniaApp(() => new App(services, args, instance)).StartWithClassicDesktopLifetime(args);
     }
 
     // Used by the visual designer.

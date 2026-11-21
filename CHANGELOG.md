@@ -8,6 +8,10 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Start with a host: `sshelfy prod-db` (a saved host's name), `sshelfy deploy@web.example.com:2222` or an
+  `ssh://` link. Saved hosts connect right away; others open Quick connect filled in. A second launch hands
+  its host to the running sshelfy instead of opening another window. On Windows, Settings can register
+  sshelfy for ssh:// links; the Linux package offers it as an ssh:// handler.
 - Import hosts from PuTTY and WinSCP (registry or WinSCP.ini) and MobaXterm (MobaXterm.ini), next to
   `~/.ssh/config`, in the same import dialog; PuTTY/WinSCP key files come along, passwords do not.
 - SOCKS5, SOCKS4 and HTTP proxies per host (Session page), with an optional user and password (kept in the

@@ -15,10 +15,16 @@ namespace Sshelfy.App;
 public partial class App : Application
 {
     private readonly IServiceProvider _services;
+    private readonly string[] _args;
+    private readonly SingleInstance? _instance;
 
-    public App(IServiceProvider services)
+    /// <param name="args">Command line: a host to connect to (see <see cref="Sshelfy.Core.Hosts.LaunchArguments"/>).</param>
+    /// <param name="instance">Receives the arguments of later launches.</param>
+    internal App(IServiceProvider services, string[]? args = null, SingleInstance? instance = null)
     {
         _services = services;
+        _args = args ?? [];
+        _instance = instance;
     }
 
     // Required by the XAML previewer.
@@ -49,10 +55,20 @@ public partial class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var shell = _services.GetRequiredService<ShellViewModel>();
-            desktop.MainWindow = new ShellWindow { DataContext = shell };
-            desktop.MainWindow.Opened += async (_, _) =>
+            var window = new ShellWindow { DataContext = shell };
+            desktop.MainWindow = window;
+            window.Opened += async (_, _) =>
             {
                 await shell.RestoreTabsAsync();
+                await shell.OpenLaunchTargetAsync(_args);
+                _instance?.Listen(args => Dispatcher.UIThread.Post(async () =>
+                {
+                    // A later launch: bring this window forward and open what it asked for.
+                    if (window.WindowState == Avalonia.Controls.WindowState.Minimized)
+                        window.WindowState = Avalonia.Controls.WindowState.Normal;
+                    window.Activate();
+                    await shell.OpenLaunchTargetAsync(args);
+                }));
                 await shell.Updates.CheckInBackgroundAsync();
             };
             _services.GetRequiredService<VaultAutoLocker>().Attach(desktop.MainWindow);
