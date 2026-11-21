@@ -32,10 +32,11 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
 
     /// <summary>Builds connection settings for the client; also used by the SFTP client factory.</summary>
     internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target) =>
-        CreateConnectionInfo(target, target.Address, target.Port);
+        CreateConnectionInfo(target, target.Address, target.Port, direct: true);
 
     /// <param name="host">Address to open the TCP connection to (a local forward when jumping).</param>
-    internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target, string host, int port)
+    /// <param name="direct">The TCP connection goes to the host itself, so its proxy applies (not behind a jump host).</param>
+    internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target, string host, int port, bool direct)
     {
         var methods = new List<AuthenticationMethod>();
 
@@ -75,11 +76,18 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
         if (methods.Count == 0)
             methods.Add(new NoneAuthenticationMethod(target.Username));
 
-        return new ConnectionInfo(host, port, target.Username, methods.ToArray())
-        {
-            Timeout = target.ConnectTimeout,
-            Encoding = Encoding.UTF8,
-        };
+        var proxy = direct ? target.Proxy : ProxyKind.None;
+        var info = proxy == ProxyKind.None || string.IsNullOrWhiteSpace(target.ProxyAddress)
+            ? new ConnectionInfo(host, port, target.Username, methods.ToArray())
+            : new ConnectionInfo(host, port, target.Username,
+                proxy switch { ProxyKind.Socks4 => ProxyTypes.Socks4, ProxyKind.Http => ProxyTypes.Http, _ => ProxyTypes.Socks5 },
+                target.ProxyAddress, target.ProxyPort,
+                string.IsNullOrEmpty(target.ProxyUsername) ? null : target.ProxyUsername,
+                string.IsNullOrEmpty(target.ProxyPassword) ? null : target.ProxyPassword,
+                methods.ToArray());
+        info.Timeout = target.ConnectTimeout;
+        info.Encoding = Encoding.UTF8;
+        return info;
     }
 
     internal static void DisposeAuthMethods(ConnectionInfo info)

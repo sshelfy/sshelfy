@@ -77,6 +77,8 @@ public static class SecretKeys
 {
     public static string HostPassword(Guid hostId) => $"host/{hostId:N}/password";
 
+    public static string HostProxyPassword(Guid hostId) => $"host/{hostId:N}/proxy-password";
+
     public static string HostPrefix(Guid hostId) => $"host/{hostId:N}/";
 
     public static string KeyMaterial(Guid keyId) => $"key/{keyId:N}/private";

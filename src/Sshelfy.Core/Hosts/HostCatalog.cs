@@ -37,7 +37,8 @@ public interface IHostCatalog
 
     SshKeyProfile? FindKey(Guid id);
 
-    Task SaveHostAsync(HostProfile host, SecretUpdate? password = null);
+    /// <param name="proxyPassword">Sets or clears the proxy password; null leaves it as it is.</param>
+    Task SaveHostAsync(HostProfile host, SecretUpdate? password = null, SecretUpdate? proxyPassword = null);
 
     Task DeleteHostAsync(Guid hostId);
 
@@ -108,13 +109,15 @@ public sealed class HostCatalog : IHostCatalog
 
     public SshKeyProfile? FindKey(Guid id) => _data.Keys.FirstOrDefault(k => k.Id == id);
 
-    public async Task SaveHostAsync(HostProfile host, SecretUpdate? password = null)
+    public async Task SaveHostAsync(HostProfile host, SecretUpdate? password = null, SecretUpdate? proxyPassword = null)
     {
         if (CreatesJumpLoop(host))
             throw new InvalidOperationException("This jump host leads back to the host itself.");
 
         if (password is { } update)
             await _vault.SetAsync(SecretKeys.HostPassword(host.Id), string.IsNullOrEmpty(update.Value) ? null : update.Value);
+        if (proxyPassword is { } proxyUpdate)
+            await _vault.SetAsync(SecretKeys.HostProxyPassword(host.Id), string.IsNullOrEmpty(proxyUpdate.Value) ? null : proxyUpdate.Value);
 
         Upsert(_data.Hosts, host, h => h.Id == host.Id);
         await PersistAsync();
@@ -295,6 +298,13 @@ public sealed class HostCatalog : IHostCatalog
             DisplayName = host.DisplayName,
             KeepAliveSeconds = host.KeepAliveSeconds,
             ConnectTimeoutSeconds = host.ConnectTimeoutSeconds,
+            Proxy = host.Proxy,
+            ProxyAddress = host.ProxyAddress,
+            ProxyPort = host.ProxyPort,
+            ProxyUsername = host.ProxyUsername,
+            ProxyPassword = host.Proxy != ProxyKind.None && _vault.State == VaultState.Unlocked
+                ? await _vault.GetAsync(SecretKeys.HostProxyPassword(host.Id))
+                : null,
         };
     }
 

@@ -51,7 +51,7 @@ internal static class SshNetConnector
             port = chain.LocalPort;
         }
 
-        var connectionInfo = SshNetConnectionFactory.CreateConnectionInfo(target, host, port);
+        var connectionInfo = SshNetConnectionFactory.CreateConnectionInfo(target, host, port, direct: chain is null);
         var client = createClient(connectionInfo);
         var hostKeyRejected = false;
 

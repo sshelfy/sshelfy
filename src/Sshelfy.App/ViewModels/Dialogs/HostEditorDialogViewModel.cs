@@ -23,6 +23,8 @@ public sealed record PortForwardItem(Sshelfy.Core.Ssh.PortForwardRule Rule)
 
 public sealed record JumpHostOption(Guid? Id, string Name, string Detail);
 
+public sealed record ProxyOption(ProxyKind Kind, string Name);
+
 public sealed record LabelColorOption(Sshelfy.Core.Settings.LabelColor? Color, string Name);
 
 public sealed record AgentKeyOption(string? Fingerprint, string Name, string Detail);
@@ -81,6 +83,10 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         KnockText = PortKnock.Format(host.KnockSequence);
         KnockDelay = host.KnockDelayMilliseconds;
         KeepAliveSeconds = host.KeepAliveSeconds;
+        SelectedProxy = ProxyOptions.First(o => o.Kind == host.Proxy);
+        ProxyAddress = host.ProxyAddress ?? string.Empty;
+        ProxyPort = host.ProxyPort;
+        ProxyUsername = host.ProxyUsername ?? string.Empty;
         ConnectTimeoutSeconds = host.ConnectTimeoutSeconds;
         SelectedGroup = Groups.FirstOrDefault(g => g.Id == host.GroupId) ?? Groups[0];
         _agentFingerprint = host.AgentKeyFingerprint;
@@ -180,6 +186,28 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     [ObservableProperty]
     public partial int ConnectTimeoutSeconds { get; set; } = 15;
+
+    public IReadOnlyList<ProxyOption> ProxyOptions { get; } =
+        [new(ProxyKind.None, "No proxy"), new(ProxyKind.Socks5, "SOCKS5"), new(ProxyKind.Socks4, "SOCKS4"), new(ProxyKind.Http, "HTTP")];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(UsesProxy))]
+    public partial ProxyOption SelectedProxy { get; set; }
+
+    public bool UsesProxy => SelectedProxy.Kind != ProxyKind.None;
+
+    [ObservableProperty]
+    public partial string ProxyAddress { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    public partial int ProxyPort { get; set; } = 1080;
+
+    [ObservableProperty]
+    public partial string ProxyUsername { get; set; } = string.Empty;
+
+    /// <summary>A new proxy password; left empty, the saved one stays.</summary>
+    [ObservableProperty]
+    public partial string ProxyPassword { get; set; } = string.Empty;
 
     [ObservableProperty]
     public partial bool AlwaysRecord { get; set; }
@@ -472,6 +500,12 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             return;
         }
 
+        if (UsesProxy && string.IsNullOrWhiteSpace(ProxyAddress))
+        {
+            Error = "Enter the proxy's address, or choose No proxy.";
+            return;
+        }
+
         var host = (_original ?? new HostProfile()) with
         {
             Name = Name.Trim(),
@@ -500,6 +534,10 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             KnockDelayMilliseconds = Math.Clamp(KnockDelay, 0, 10_000),
             KeepAliveSeconds = Math.Clamp(KeepAliveSeconds, 0, 3600),
             ConnectTimeoutSeconds = Math.Clamp(ConnectTimeoutSeconds, 1, 300),
+            Proxy = SelectedProxy.Kind,
+            ProxyAddress = UsesProxy ? ProxyAddress.Trim() : null,
+            ProxyPort = Math.Clamp(ProxyPort, 1, 65535),
+            ProxyUsername = UsesProxy && !string.IsNullOrWhiteSpace(ProxyUsername) ? ProxyUsername.Trim() : null,
         };
 
         // Decide what happens to the stored password. Only touch the vault when needed.
@@ -509,13 +547,18 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         else if ((!SavePassword || !IsPasswordAuth) && HasSavedPassword)
             passwordUpdate = SecretUpdate.Clear;
 
-        if (passwordUpdate is not null && !await _vaultGate.EnsureUnlockedAsync("Passwords are stored in the encrypted vault."))
+        // The proxy password: a typed one is saved, turning the proxy off removes it, otherwise it stays.
+        SecretUpdate? proxyUpdate = UsesProxy && ProxyPassword.Length > 0 ? new SecretUpdate(ProxyPassword)
+            : !UsesProxy && _original?.Proxy is { } previous && previous != ProxyKind.None ? SecretUpdate.Clear
+            : null;
+
+        if ((passwordUpdate is not null || proxyUpdate is not null) && !await _vaultGate.EnsureUnlockedAsync("Passwords are stored in the encrypted vault."))
             return;
 
         IsBusy = true;
         try
         {
-            await _catalog.SaveHostAsync(host, passwordUpdate);
+            await _catalog.SaveHostAsync(host, passwordUpdate, proxyUpdate);
             Close(host);
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)

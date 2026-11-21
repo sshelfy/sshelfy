@@ -336,6 +336,13 @@ internal sealed class SessionLauncher : ISessionLauncher
                     hop = jump;
                 }
 
+                // The Windows OpenSSH client has no built-in proxy support: connect with the built-in client instead.
+                if ((jumps.Count > 0 ? jumps[0] : host).Proxy != ProxyKind.None)
+                {
+                    _status.Set("The Windows OpenSSH client cannot use a proxy; connecting without agent or X11 forwarding.", StatusLevel.Error);
+                    return new(host, password, _connections, _resolver, _catalog, _settings, _status, _logs, _dialogs, _vaultGate, _activity, attention: _attention);
+                }
+
                 var display = OpenSshCommandLine.IsValidDisplay(_settings.Current.X11Display) ? _settings.Current.X11Display : "localhost:0.0";
                 var keyFile = securityKey is null ? null : SecurityKeyFile(securityKey.Id);
                 string arguments;

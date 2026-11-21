@@ -8,6 +8,9 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- SOCKS5, SOCKS4 and HTTP proxies per host (Session page), with an optional user and password (kept in the
+  vault, not in backups). With jump hosts, the first host's proxy is used. Sessions that would run in the
+  Windows OpenSSH client use the built-in client instead when a proxy is set.
 - Keepalive interval (0 turns it off) and connection timeout per host, on the host editor's Session page;
   they apply to SSH, SFTP, jump hosts and sessions in the Windows OpenSSH client.
 - Hosts can have a color, tags and a production mark (host editor, General page). The color shows in the

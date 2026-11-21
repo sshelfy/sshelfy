@@ -99,6 +99,40 @@
                     <NumericUpDown Value="{Binding ConnectTimeoutSeconds}" Minimum="1" Maximum="300" Increment="5" FormatString="0" />
                 </StackPanel>
             </Grid>
+            <StackPanel Spacing="8">
+                <Grid ColumnDefinitions="110,12,*,12,88">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="Proxy" />
+                        <ComboBox ItemsSource="{Binding ProxyOptions}" SelectedItem="{Binding SelectedProxy}" HorizontalAlignment="Stretch">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate DataType="dialogs:ProxyOption">
+                                    <TextBlock Text="{Binding Name}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </StackPanel>
+                    <StackPanel Grid.Column="2" IsEnabled="{Binding UsesProxy}">
+                        <TextBlock Classes="label" Text="Proxy address" />
+                        <TextBox Text="{Binding ProxyAddress}" PlaceholderText="proxy.example.com" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="4" IsEnabled="{Binding UsesProxy}">
+                        <TextBlock Classes="label" Text="Port" />
+                        <NumericUpDown Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+                    </StackPanel>
+                </Grid>
+                <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding UsesProxy}">
+                    <StackPanel>
+                        <TextBlock Classes="label" Text="Proxy user" />
+                        <TextBox Text="{Binding ProxyUsername}" PlaceholderText="Optional" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="2">
+                        <TextBlock Classes="label" Text="Proxy password" />
+                        <TextBox Text="{Binding ProxyPassword}" PasswordChar="•" PlaceholderText="Unchanged" />
+                    </StackPanel>
+                </Grid>
+                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding UsesProxy}"
+                           Text="With a jump host, the proxy of the first host in the chain is used. The proxy password is kept in the vault." />
+            </StackPanel>
         </StackPanel>
 
         <!-- Tunnels page -->

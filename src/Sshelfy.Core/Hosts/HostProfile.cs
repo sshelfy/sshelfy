@@ -12,6 +12,15 @@ public enum AuthMethod
     Agent,
 }
 
+/// <summary>A proxy the connection to a host goes through (the first hop only, when there are jump hosts).</summary>
+public enum ProxyKind
+{
+    None,
+    Socks5,
+    Socks4,
+    Http,
+}
+
 /// <summary>
 /// A saved connection. Contains no secrets: passwords and keys live in the vault,
 /// keyed by <see cref="Id"/> (see <see cref="Security.SecretKeys"/>).
@@ -87,6 +96,15 @@ public sealed record HostProfile
 
     /// <summary>How long to wait for the server when connecting.</summary>
     public int ConnectTimeoutSeconds { get; init; } = 15;
+
+    /// <summary>Proxy for the TCP connection to this host (its password is in the vault).</summary>
+    public ProxyKind Proxy { get; init; }
+
+    public string? ProxyAddress { get; init; }
+
+    public int ProxyPort { get; init; } = 1080;
+
+    public string? ProxyUsername { get; init; }
 
     public DateTimeOffset CreatedAt { get; init; } = DateTimeOffset.UtcNow;
 
@@ -188,6 +206,17 @@ public sealed record ConnectionTarget
     public TimeSpan KeepAliveInterval => KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(KeepAliveSeconds) : Timeout.InfiniteTimeSpan;
 
     public TimeSpan ConnectTimeout => TimeSpan.FromSeconds(Math.Clamp(ConnectTimeoutSeconds, 1, 300));
+
+    /// <summary>Proxy for the direct connection (not used for the forwarded connection behind a jump host).</summary>
+    public ProxyKind Proxy { get; init; }
+
+    public string? ProxyAddress { get; init; }
+
+    public int ProxyPort { get; init; } = 1080;
+
+    public string? ProxyUsername { get; init; }
+
+    public string? ProxyPassword { get; init; }
 
     /// <summary>Jump host to tunnel through; itself may have a <see cref="Via"/>.</summary>
     public ConnectionTarget? Via { get; init; }
