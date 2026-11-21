@@ -44,74 +44,111 @@ public sealed partial class ImportItemViewModel : ViewModelBase
 
 public sealed record ImportGroupOption(Guid? Id, string Name, bool IsNew);
 
-/// <summary>Imports hosts, keys and known hosts from ~/.ssh.</summary>
+public sealed record ImportSourceOption(ImportSource Source, string Name);
+
+/// <summary>Imports hosts (and keys) from ~/.ssh/config, PuTTY, WinSCP or MobaXterm.</summary>
 public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImportResult>
 {
-    private const string NewGroupName = "SSH config";
-
     private readonly SshConfigImporter _importer;
     private readonly IHostCatalog _catalog;
     private readonly IDialogService _dialogs;
     private readonly IVaultGate _vaultGate;
+    private readonly string _configPath;
+    private readonly IForeignSessionStore? _sessions;
+    private readonly IFilePickerService? _files;
+    private string? _mobaXtermIni;
 
-    public SshImportDialogViewModel(SshConfigImporter importer, IHostCatalog catalog, IDialogService dialogs, IVaultGate vaultGate, string configPath)
+    public SshImportDialogViewModel(
+        SshConfigImporter importer,
+        IHostCatalog catalog,
+        IDialogService dialogs,
+        IVaultGate vaultGate,
+        string configPath,
+        IForeignSessionStore? sessions = null,
+        IFilePickerService? files = null)
     {
         _importer = importer;
         _catalog = catalog;
         _dialogs = dialogs;
         _vaultGate = vaultGate;
-        ConfigPath = configPath;
+        _configPath = configPath;
+        _sessions = sessions;
+        _files = files;
 
-        var scan = importer.Scan();
-        ConfigFound = scan.ConfigFound;
-        Warnings = scan.Warnings;
-        KnownHostsEntries = scan.KnownHostsEntries;
-        ImportKnownHosts = scan.KnownHostsEntries > 0;
-        Items = new ObservableCollection<ImportItemViewModel>(scan.Candidates.Select(c => new ImportItemViewModel(c)));
-        foreach (var item in Items)
-            item.PropertyChanged += (_, _) => RefreshCounts();
-
-        Groups = new ObservableCollection<ImportGroupOption>(
-            catalog.Groups
-                .OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase)
-                .Select(g => new ImportGroupOption(g.Id, g.Name, false))
-                .Prepend(new ImportGroupOption(null, "No group", false))
-                .Prepend(new ImportGroupOption(null, $"New group “{NewGroupName}”", true)));
-        SelectedGroup = Groups[0];
+        Sources = (sessions?.Available ?? [ImportSource.OpenSsh])
+            .Select(s => new ImportSourceOption(s, s switch
+            {
+                ImportSource.PuTTY => "PuTTY",
+                ImportSource.WinScp => "WinSCP",
+                ImportSource.MobaXterm => "MobaXterm",
+                _ => "SSH config",
+            }))
+            .ToList();
+        SelectedSource = Sources[0];
     }
 
-    public override string Title => "Import from SSH config";
+    public override string Title => "Import hosts";
 
     public override double Width => 560;
 
-    public string ConfigPath { get; }
+    public IReadOnlyList<ImportSourceOption> Sources { get; }
 
-    public bool ConfigFound { get; }
+    public bool HasSeveralSources => Sources.Count > 1;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CanChooseFile), nameof(NewGroupName))]
+    public partial ImportSourceOption SelectedSource { get; set; }
+
+    /// <summary>The file or registry key the hosts come from.</summary>
+    [ObservableProperty]
+    public partial string SourcePath { get; private set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
+    public partial bool ConfigFound { get; private set; }
+
+    public string EmptyText => (SelectedSource.Source, ConfigFound) switch
+    {
+        (ImportSource.OpenSsh, false) => "No SSH config file was found.",
+        (ImportSource.OpenSsh, true) => "The config file has no concrete Host entries.",
+        (ImportSource.MobaXterm, false) => "MobaXterm.ini was not found. Choose it if MobaXterm runs portable.",
+        _ => $"No SSH sessions from {SelectedSource.Name} were found.",
+    };
+
+    /// <summary>MobaXterm keeps its file next to a portable install, so the user can point at it.</summary>
+    public bool CanChooseFile => SelectedSource.Source == ImportSource.MobaXterm && _files is not null;
 
     public bool HasCandidates => Items.Count > 0;
 
-    public IReadOnlyList<string> Warnings { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasWarnings), nameof(WarningsText))]
+    public partial IReadOnlyList<string> Warnings { get; private set; } = [];
 
     public bool HasWarnings => Warnings.Count > 0;
 
     public string WarningsText => string.Join("\n", Warnings);
 
-    public int KnownHostsEntries { get; }
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasKnownHosts), nameof(KnownHostsText))]
+    public partial int KnownHostsEntries { get; private set; }
 
     public bool HasKnownHosts => KnownHostsEntries > 0;
 
     public string KnownHostsText => $"Also trust the {KnownHostsEntries} host key(s) from known_hosts";
 
-    public ObservableCollection<ImportItemViewModel> Items { get; }
+    public ObservableCollection<ImportItemViewModel> Items { get; } = [];
 
-    public ObservableCollection<ImportGroupOption> Groups { get; }
+    public ObservableCollection<ImportGroupOption> Groups { get; } = [];
 
     [ObservableProperty]
-    public partial ImportGroupOption SelectedGroup { get; set; }
+    public partial ImportGroupOption SelectedGroup { get; set; } = new(null, string.Empty, false);
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ImportCommand))]
     public partial bool ImportKnownHosts { get; set; }
+
+    /// <summary>The group a "new group" choice creates, named after the source.</summary>
+    public string NewGroupName => SelectedSource.Source == ImportSource.OpenSsh ? "SSH config" : SelectedSource.Name;
 
     public int SelectedCount => Items.Count(i => i.IsSelected && i.CanImport);
 
@@ -121,6 +158,67 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         1 => "Import 1 host",
         var n => $"Import {n} hosts",
     };
+
+    partial void OnSelectedSourceChanged(ImportSourceOption value) => Load();
+
+    private void Load()
+    {
+        var source = SelectedSource.Source;
+        SshConfigScan scan;
+        if (source == ImportSource.OpenSsh || _sessions is null)
+        {
+            scan = _importer.Scan();
+            SourcePath = _configPath;
+        }
+        else
+        {
+            _mobaXtermIni ??= source == ImportSource.MobaXterm ? _sessions.FindMobaXtermIni() : null;
+            var text = source == ImportSource.MobaXterm && _mobaXtermIni is not null ? _sessions.ReadText(_mobaXtermIni) : null;
+            scan = source switch
+            {
+                ImportSource.PuTTY => _importer.ScanForeign(ForeignSessions.FromPutty(_sessions.PuttySessions())),
+                ImportSource.WinScp => _importer.ScanForeign(ForeignSessions.FromWinScp(_sessions.WinScpSessions())),
+                _ => _importer.ScanForeign(text is null ? new SshConfigParseResult([], []) : ForeignSessions.FromMobaXterm(text), sourceFound: text is not null),
+            };
+            SourcePath = source == ImportSource.MobaXterm && _mobaXtermIni is not null ? _mobaXtermIni : _sessions.Describe(source);
+        }
+
+        ConfigFound = scan.ConfigFound;
+        Warnings = scan.Warnings;
+        KnownHostsEntries = scan.KnownHostsEntries;
+        ImportKnownHosts = scan.KnownHostsEntries > 0;
+
+        Items.Clear();
+        foreach (var candidate in scan.Candidates)
+        {
+            var item = new ImportItemViewModel(candidate);
+            item.PropertyChanged += (_, _) => RefreshCounts();
+            Items.Add(item);
+        }
+
+        Groups.Clear();
+        Groups.Add(new ImportGroupOption(null, $"New group “{NewGroupName}”", true));
+        Groups.Add(new ImportGroupOption(null, "No group", false));
+        foreach (var group in _catalog.Groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
+            Groups.Add(new ImportGroupOption(group.Id, group.Name, false));
+        SelectedGroup = Groups[0];
+
+        OnPropertyChanged(nameof(HasCandidates));
+        OnPropertyChanged(nameof(EmptyText));
+        RefreshCounts();
+    }
+
+    [RelayCommand]
+    private async Task ChooseFile()
+    {
+        if (_files is null)
+            return;
+        var paths = await _files.OpenFilesAsync("Choose MobaXterm.ini");
+        if (paths.Count == 0)
+            return;
+        _mobaXtermIni = paths[0];
+        Load();
+    }
 
     [RelayCommand]
     private void SelectAll()

@@ -42,7 +42,7 @@
             <DockPanel Height="{StaticResource Size.TabStrip}" Margin="16,0,8,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <Button Theme="{StaticResource IconButton}" Command="{Binding ImportSshConfigCommand}"
-                            ToolTip.Tip="Import from ~/.ssh/config">
+                            ToolTip.Tip="Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)">
                         <c:Icon Data="{StaticResource Icon.FileDown}" />
                     </Button>
                     <Button Theme="{StaticResource IconButton}" Command="{Binding NewGroupCommand}" CommandParameter="{x:Null}"
@@ -194,7 +194,7 @@
                     </StackPanel>
                 </Button>
                 <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Center" Command="{Binding ImportSshConfigCommand}">
-                    <TextBlock Classes="small secondary" Text="Import from ~/.ssh/config" />
+                    <TextBlock Classes="small secondary" Text="Import hosts from SSH config, PuTTY…" />
                 </Button>
             </StackPanel>
 

@@ -62,11 +62,16 @@ public sealed class SshConfigImporter
             return new SshConfigScan(false, [], [], knownHosts);
 
         var parsed = SshConfigParser.Parse(text, _files.ResolveInclude, _files.HomeDirectory, _files.LocalUser);
-        var candidates = parsed.Hosts
-            .Select(h => new ImportCandidate(h, Exists(h), h.IdentityFiles.FirstOrDefault(p => _files.ReadKeyFile(p) is not null)))
-            .ToList();
-        return new SshConfigScan(true, candidates, parsed.Warnings, knownHosts);
+        return new SshConfigScan(true, Candidates(parsed), parsed.Warnings, knownHosts);
     }
+
+    /// <summary>Hosts read from another client (PuTTY, WinSCP, MobaXterm), checked against the saved ones.</summary>
+    public SshConfigScan ScanForeign(SshConfigParseResult parsed, bool sourceFound = true) =>
+        new(sourceFound, Candidates(parsed), parsed.Warnings, 0);
+
+    private List<ImportCandidate> Candidates(SshConfigParseResult parsed) => parsed.Hosts
+        .Select(h => new ImportCandidate(h, Exists(h), h.IdentityFiles.FirstOrDefault(p => _files.ReadKeyFile(p) is not null)))
+        .ToList();
 
     /// <param name="askPassphrase">Asks for the passphrase of an encrypted key; null skips the key.</param>
     public async Task<SshImportResult> ImportAsync(

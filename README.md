@@ -46,7 +46,7 @@ releases on GitHub (can be turned off in Settings).
 - Split panes with broadcast input (type into several sessions at once), automatic reconnect after a dropped connection
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
 - SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder
-- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`
+- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP and MobaXterm
 - Jump hosts (ProxyJump), including chains of several hops; SOCKS5, SOCKS4 and HTTP proxies per host
 - Port forwarding (local, remote, SOCKS) saved per host or added to a running session
 - Password and private-key authentication (OpenSSH, PEM, PuTTY keys), keys shared between hosts; Ed25519/RSA key generation and one-click install into a server's authorized_keys

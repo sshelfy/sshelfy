@@ -5,13 +5,29 @@
              x:Class="Sshelfy.App.Views.Dialogs.SshImportDialogView"
              x:DataType="dialogs:SshImportDialogViewModel">
     <StackPanel Margin="24,4,24,20" Spacing="14">
-        <TextBlock Classes="hint mono" Text="{Binding ConfigPath}" />
+        <!-- Source -->
+        <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasSeveralSources}">
+            <TextBlock Classes="label" Margin="0,0,16,0" VerticalAlignment="Center" Text="From" />
+            <ComboBox Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" HorizontalAlignment="Stretch">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate DataType="dialogs:ImportSourceOption">
+                        <TextBlock Text="{Binding Name}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+        </Grid>
+        <DockPanel>
+            <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,2" MinHeight="22"
+                    IsVisible="{Binding CanChooseFile}" Command="{Binding ChooseFileCommand}">
+                <TextBlock Classes="small secondary" Text="Choose file…" />
+            </Button>
+            <TextBlock Classes="hint mono" VerticalAlignment="Center" Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" />
+        </DockPanel>
 
         <!-- Nothing to import -->
         <StackPanel IsVisible="{Binding !HasCandidates}" Spacing="6" Margin="0,12">
             <c:Icon Classes="tertiary" Size="26" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.FileText}" />
-            <TextBlock Classes="secondary" HorizontalAlignment="Center" IsVisible="{Binding !ConfigFound}" Text="No SSH config file was found." />
-            <TextBlock Classes="secondary" HorizontalAlignment="Center" IsVisible="{Binding ConfigFound}" Text="The config file has no concrete Host entries." />
+            <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
         </StackPanel>
 
         <!-- Host list -->
@@ -72,7 +88,7 @@
         </Border>
 
         <TextBlock Classes="hint" IsVisible="{Binding HasCandidates}"
-                   Text="Keys from IdentityFile are copied into the encrypted vault. Hosts without a usable key use password login." />
+                   Text="Key files are copied into the encrypted vault; hosts without a usable key use password login. Passwords are not imported." />
 
         <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">

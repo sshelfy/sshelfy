@@ -18,6 +18,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     private readonly StatusBarViewModel _status;
     private readonly Sshelfy.Core.Import.SshConfigImporter _importer;
     private readonly Sshelfy.Core.Import.ILocalSshFiles _sshFiles;
+    private readonly Sshelfy.Core.Import.IForeignSessionStore? _foreignSessions;
     private readonly Sshelfy.Core.Ssh.ISshAgentClient _agent;
 
     public HostsSidebarViewModel(
@@ -31,8 +32,10 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         Sshelfy.Core.Import.ILocalSshFiles sshFiles,
         Sshelfy.Core.Ssh.ISshAgentClient agent,
         IKeyService keys,
-        PreConnectGate? preConnect = null)
+        PreConnectGate? preConnect = null,
+        Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null)
     {
+        _foreignSessions = foreignSessions;
         _keys = keys;
         _preConnect = preConnect;
         _agent = agent;
@@ -232,7 +235,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     [RelayCommand]
     private async Task ImportSshConfig()
     {
-        var result = await _dialogs.ShowAsync(new SshImportDialogViewModel(_importer, _catalog, _dialogs, _vaultGate, _sshFiles.ConfigPath));
+        var result = await _dialogs.ShowAsync(new SshImportDialogViewModel(_importer, _catalog, _dialogs, _vaultGate, _sshFiles.ConfigPath, _foreignSessions, _files));
         if (result is null)
             return;
 

@@ -106,6 +106,31 @@ public sealed class SshConfigImporterTests
         Assert.Contains(result.Warnings, w => w.Contains("bastion"));   // jump host not imported in this run
     }
 
+    [Fact]
+    public async Task Putty_sessions_are_imported_with_their_key_and_saved_hosts_are_recognized()
+    {
+        await _catalog.SaveHostAsync(new HostProfile { Name = "existing", Address = "192.0.2.1", Username = "root" });
+        var key = Path.Combine(Fixtures, "test_ed25519");
+        ForeignSession[] sessions =
+        [
+            new("prod%20web", new Dictionary<string, string> { ["HostName"] = "deploy@10.1.1.1", ["PortNumber"] = "2200", ["Protocol"] = "ssh", ["PublicKeyFile"] = key }),
+            new("same", new Dictionary<string, string> { ["HostName"] = "192.0.2.1", ["UserName"] = "root", ["Protocol"] = "ssh" }),
+        ];
+
+        var scan = Importer.ScanForeign(ForeignSessions.FromPutty(sessions));
+
+        Assert.Equal(2, scan.Candidates.Count);
+        Assert.True(scan.Candidates.Single(c => c.Source.Alias == "same").AlreadyExists);
+        var web = scan.Candidates.Single(c => c.Source.Alias == "prod web");
+        Assert.Equal(key, web.KeyPath);
+
+        var result = await Importer.ImportAsync([web], null, false, (_, _) => Task.FromResult<string?>(null));
+
+        Assert.Equal((1, 1), (result.HostsImported, result.KeysImported));
+        var host = _catalog.Hosts.Single(h => h.Name == "prod web");
+        Assert.Equal(("10.1.1.1", 2200, "deploy", AuthMethod.PrivateKey), (host.Address, host.Port, host.Username, host.AuthMethod));
+    }
+
     private sealed class FakeFiles : ILocalSshFiles
     {
         public string? Config { get; set; }

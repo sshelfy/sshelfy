@@ -299,7 +299,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             Command("New host", AppIcon.Server, hosts.NewHostCommand, Shortcuts.Text("NewHost")),
             Command("New group", AppIcon.Folder, hosts.NewGroupCommand),
             Command("Quick connect", AppIcon.Zap, QuickConnectCommand, Shortcuts.Text("QuickConnect")),
-            Command("Import hosts from ~/.ssh/config", AppIcon.FileText, hosts.ImportSshConfigCommand),
+            Command("Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)", AppIcon.FileText, hosts.ImportSshConfigCommand),
             Command("New snippet", AppIcon.CodeXml, snippets.NewCommand),
             Command("Find in terminal", AppIcon.SquareTerminal, FindInTerminalCommand, Shortcuts.Text("FindInTerminal")),
             Command("Split terminal right", AppIcon.Columns2, SplitRightCommand, Shortcuts.Text("SplitRight")),
