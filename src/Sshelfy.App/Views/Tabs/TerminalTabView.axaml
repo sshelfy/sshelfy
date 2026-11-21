@@ -7,7 +7,9 @@
              xmlns:b="using:Sshelfy.App.Behaviors"
              x:Class="Sshelfy.App.Views.Tabs.TerminalTabView"
              x:DataType="tabs:TerminalTabViewModel">
-    <Panel Background="{DynamicResource TerminalBackground}">
+    <!-- Files dropped from the OS are uploaded into the session's current folder (SSH sessions only). -->
+    <Panel Background="{DynamicResource TerminalBackground}"
+           b:DragDropBehaviors.FilesCommand="{Binding $parent[Window].((vm:ShellViewModel)DataContext).DropOnTerminalCommand, FallbackValue={x:Null}}">
         <c:TerminalView Terminal="{Binding Terminal}"
                         Palette="{DynamicResource TerminalPalette}"
                         Highlighter="{Binding Highlighter}"

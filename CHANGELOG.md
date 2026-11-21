@@ -8,6 +8,8 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Files dropped on an SSH terminal are uploaded into the session's current folder, through an SFTP pane
+  opened next to the terminal (with the terminal's password).
 - Tab groups: put any tabs in a named, colored group (tab menu → Add to new group). Click the group's
   label to collapse it, drag it to move the whole group, drag a tab onto a grouped tab to add it; layouts
   and the last session keep the groups.

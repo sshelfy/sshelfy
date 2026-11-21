@@ -501,6 +501,14 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes));
     }
 
+    private static bool CanDropOnTerminal(FileDropRequest? request) =>
+        request is { Paths.Count: > 0, Target: TerminalTabViewModel terminal } && (!terminal.IsLocal || terminal.IsExternalSsh);
+
+    /// <summary>Files dropped on an SSH terminal go to its current folder over SFTP.</summary>
+    [RelayCommand(CanExecute = nameof(CanDropOnTerminal))]
+    private Task DropOnTerminal(FileDropRequest? request) =>
+        request?.Target is TerminalTabViewModel terminal ? _launcher.UploadNextToAsync(terminal, request.Paths) : Task.CompletedTask;
+
     /// <summary>Puts the tab in a new group and asks for its name (cancelling keeps the suggested one).</summary>
     [RelayCommand]
     private async Task NewTabGroup(TabViewModel? tab)

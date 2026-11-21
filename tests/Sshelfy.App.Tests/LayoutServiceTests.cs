@@ -196,6 +196,8 @@ public sealed class LayoutServiceTests
 
         public Task ConnectWithFilesAsync(HostProfile host) => Task.CompletedTask;
 
+        public Task UploadNextToAsync(TerminalTabViewModel terminal, IReadOnlyList<string> paths) => Task.CompletedTask;
+
         public Task OpenSftpAsync(HostProfile host, string? password = null, string? startPath = null) => Task.CompletedTask;
 
         public Task QuickConnectAsync(string? input = null) => Task.CompletedTask;

@@ -64,6 +64,20 @@ public sealed class ShellShortcutsTests
     }
 
     [AvaloniaFact]
+    public void Files_can_be_dropped_on_ssh_terminals_but_not_on_local_shells()
+    {
+        var services = Bootstrapper.BuildServices();
+        var shell = services.GetRequiredService<ShellViewModel>();
+        var launcher = services.GetRequiredService<ISessionLauncher>();
+        var ssh = launcher.CreateTerminalTab(new HostProfile { Name = "web", Address = "web.example", Username = "me" });
+        var local = launcher.CreateLocalTab(new Sshelfy.Core.Terminal.LocalShellProfile("cmd", "Command Prompt", "cmd.exe"));
+
+        Assert.True(shell.DropOnTerminalCommand.CanExecute(new FileDropRequest([@"C:\x.txt"], ssh)));
+        Assert.False(shell.DropOnTerminalCommand.CanExecute(new FileDropRequest([@"C:\x.txt"], local)));
+        Assert.False(shell.DropOnTerminalCommand.CanExecute(new FileDropRequest([], ssh)));
+    }
+
+    [AvaloniaFact]
     public async Task Connect_with_files_opens_no_sftp_pane_when_the_terminal_cannot_connect()
     {
         var services = Bootstrapper.BuildServices();

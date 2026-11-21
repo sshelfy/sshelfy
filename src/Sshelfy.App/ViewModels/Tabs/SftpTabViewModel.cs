@@ -769,6 +769,9 @@ public sealed partial class SftpTabViewModel : TabViewModel
         await ConnectAsync();
     }
 
+    /// <summary>Queues local files or folders for upload into <paramref name="remoteDirectory"/>.</summary>
+    public void Upload(IReadOnlyList<string> paths, string remoteDirectory) => UploadPaths(paths, remoteDirectory);
+
     private void UploadPaths(IReadOnlyList<string> paths, string remoteDirectory)
     {
         if (_session is null || paths.Count == 0)

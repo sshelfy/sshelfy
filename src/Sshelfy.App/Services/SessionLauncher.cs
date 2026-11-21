@@ -27,6 +27,12 @@ public interface ISessionLauncher
 
     Task SplitSftpAsync(TerminalTabViewModel source, bool sideBySide);
 
+    /// <summary>
+    /// Uploads local files or folders into the terminal's current folder (or the SFTP home when the shell does
+    /// not report it), through the SFTP pane next to the terminal, opening one if there is none yet.
+    /// </summary>
+    Task UploadNextToAsync(TerminalTabViewModel terminal, IReadOnlyList<string> paths);
+
     /// <summary>Opens a local shell (PowerShell, cmd, WSL…) in a terminal tab.</summary>
     Task OpenLocalAsync(Sshelfy.Core.Terminal.LocalShellProfile profile);
 
@@ -138,6 +144,29 @@ internal sealed class SessionLauncher : ISessionLauncher
         var pane = CreateSftp(source.Host, source.KnownPassword, source.WorkingDirectory);
         _workspace.Split(source, pane, sideBySide);
         await pane.ConnectAsync();
+    }
+
+    public async Task UploadNextToAsync(TerminalTabViewModel terminal, IReadOnlyList<string> paths)
+    {
+        if (paths.Count == 0 || (terminal.IsLocal && !terminal.IsExternalSsh))
+            return;
+
+        SftpTabViewModel? Beside() =>
+            _workspace.SplitOf(terminal)?.Panes.OfType<SftpTabViewModel>().LastOrDefault(s => s.Host.Id == terminal.Host.Id);
+
+        var sftp = Beside();
+        if (sftp is null)
+        {
+            await SplitSftpAsync(terminal, sideBySide: true);
+            sftp = Beside();
+        }
+
+        // A pane that did not connect shows why; nothing is uploaded then.
+        if (sftp is not { IsReady: true })
+            return;
+        var folder = terminal.WorkingDirectory ?? sftp.CurrentPath;
+        sftp.Upload(paths, folder);
+        _status.Set(paths.Count == 1 ? $"Uploading {Path.GetFileName(paths[0])} to {folder}" : $"Uploading {paths.Count} items to {folder}", StatusLevel.Busy);
     }
 
     private SftpTabViewModel CreateSftp(HostProfile host, string? password, string? startPath)
