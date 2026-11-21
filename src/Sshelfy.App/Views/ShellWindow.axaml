@@ -280,6 +280,12 @@
                                  ItemContainerTheme="{StaticResource DocumentTab}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Hidden"
                                  ScrollViewer.VerticalScrollBarVisibility="Disabled">
+                            <ListBox.Styles>
+                                <!-- A collapsed group keeps only its label, which lives on its first tab. -->
+                                <Style Selector="ListBoxItem" x:DataType="tabs:TabViewModel">
+                                    <Setter Property="IsVisible" Value="{Binding ShowsInStrip}" />
+                                </Style>
+                            </ListBox.Styles>
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Horizontal" />
@@ -287,40 +293,125 @@
                             </ListBox.ItemsPanel>
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="tabs:TabViewModel">
-                                    <DockPanel ToolTip.Tip="{Binding Subtitle}" Background="Transparent">
-                                        <DockPanel.ContextMenu>
-                                            <ContextMenu>
-                                                <MenuItem Header="Close" InputGesture="{c:Shortcut CloseTab}"
-                                                          Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand, FallbackValue={x:Null}}"
-                                                          CommandParameter="{Binding}" />
-                                                <MenuItem Header="Close other tabs"
-                                                          Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseOtherTabsCommand, FallbackValue={x:Null}}"
-                                                          CommandParameter="{Binding}" />
-                                            </ContextMenu>
-                                        </DockPanel.ContextMenu>
-                                        <Button DockPanel.Dock="Right"
-                                                Classes="tabClose"
-                                                Theme="{StaticResource IconButton}"
-                                                Width="20" Height="20"
-                                                Margin="6,0,0,0"
-                                                IsVisible="{Binding CanClose}"
-                                                Command="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand}"
-                                                CommandParameter="{Binding}">
-                                            <c:Icon Size="12" StrokeThickness="2.2" Data="{StaticResource Icon.X}" />
+                                    <StackPanel Orientation="Horizontal">
+                                        <!-- Tab group label: click to collapse or expand, drag to move the group. -->
+                                        <Button Theme="{StaticResource ButtonBase}"
+                                                IsVisible="{Binding IsFirstInGroup}"
+                                                Margin="0,2,4,2" Padding="8,0" MinHeight="0"
+                                                VerticalAlignment="Stretch"
+                                                CornerRadius="{StaticResource Radius.Md}"
+                                                Background="{Binding Group.Color, Converter={x:Static conv:TabGroupColorConverter.Instance}, FallbackValue={x:Null}}"
+                                                Foreground="White"
+                                                Command="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).Workspace.ToggleGroupCommand}"
+                                                CommandParameter="{Binding Group}"
+                                                b:DragDropBehaviors.DragPayload="{Binding Group}"
+                                                ToolTip.Tip="Click to collapse or expand the group, drag to move it">
+                                            <Button.ContextMenu>
+                                                <ContextMenu>
+                                                    <MenuItem Header="Rename group…"
+                                                              Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).RenameTabGroupCommand, FallbackValue={x:Null}}"
+                                                              CommandParameter="{Binding Group}" />
+                                                    <MenuItem Header="Color" ItemsSource="{Binding Group.ColorChoices, FallbackValue={x:Null}}">
+                                                        <MenuItem.ItemTemplate>
+                                                            <DataTemplate DataType="vm:TabGroupColorChoice">
+                                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                                                             Fill="{Binding Color, Converter={x:Static conv:TabGroupColorConverter.Instance}}" />
+                                                                    <TextBlock Text="{Binding Name}" />
+                                                                </StackPanel>
+                                                            </DataTemplate>
+                                                        </MenuItem.ItemTemplate>
+                                                        <MenuItem.ItemContainerTheme>
+                                                            <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:TabGroupColorChoice">
+                                                                <Setter Property="Command" Value="{Binding Command}" />
+                                                            </ControlTheme>
+                                                        </MenuItem.ItemContainerTheme>
+                                                    </MenuItem>
+                                                    <MenuItem Header="Collapse or expand"
+                                                              Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.ToggleGroupCommand, FallbackValue={x:Null}}"
+                                                              CommandParameter="{Binding Group}" />
+                                                    <Separator />
+                                                    <MenuItem Header="Ungroup"
+                                                              Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.UngroupCommand, FallbackValue={x:Null}}"
+                                                              CommandParameter="{Binding Group}" />
+                                                    <MenuItem Header="Close group"
+                                                              Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseGroupCommand, FallbackValue={x:Null}}"
+                                                              CommandParameter="{Binding Group}" />
+                                                </ContextMenu>
+                                            </Button.ContextMenu>
+                                            <TextBlock Text="{Binding Group.Name, FallbackValue={x:Null}}"
+                                                       FontSize="{StaticResource FontSize.Caption}" FontWeight="Medium"
+                                                       VerticalAlignment="Center" MaxWidth="160" TextTrimming="CharacterEllipsis" />
                                         </Button>
-                                        <c:Icon Size="14"
-                                                Margin="0,0,8,0"
-                                                Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
-                                        <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                 Fill="{DynamicResource Brush.Danger}" IsVisible="{Binding IsRecording}"
-                                                 ToolTip.Tip="Recording" />
-                                        <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,0,0" VerticalAlignment="Center"
-                                                 Fill="{DynamicResource Brush.Accent}" IsVisible="{Binding HasAlert}"
-                                                 ToolTip.Tip="Something happened in this tab" />
-                                        <TextBlock Text="{Binding Title}"
-                                                   VerticalAlignment="Center"
-                                                   TextTrimming="CharacterEllipsis" />
-                                    </DockPanel>
+
+                                        <!-- The tab; grouped tabs get a line in the group's color. -->
+                                        <Border Classes="tabBody"
+                                                IsVisible="{Binding !IsInCollapsedGroup}"
+                                                BorderThickness="0,0,0,2"
+                                                BorderBrush="{Binding Group.Color, Converter={x:Static conv:TabGroupColorConverter.Instance}, FallbackValue={x:Null}}"
+                                                ToolTip.Tip="{Binding Subtitle}"
+                                                b:DragDropBehaviors.DragPayload="{Binding}"
+                                                b:DragDropBehaviors.ItemsCommand="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).Workspace.DropOnTabCommand}">
+                                            <DockPanel Background="Transparent">
+                                                <DockPanel.ContextMenu>
+                                                    <ContextMenu>
+                                                        <MenuItem Header="Close" InputGesture="{c:Shortcut CloseTab}"
+                                                                  Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand, FallbackValue={x:Null}}"
+                                                                  CommandParameter="{Binding}" />
+                                                        <MenuItem Header="Close other tabs"
+                                                                  Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseOtherTabsCommand, FallbackValue={x:Null}}"
+                                                                  CommandParameter="{Binding}" />
+                                                        <Separator />
+                                                        <MenuItem Header="Add to new group…"
+                                                                  Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).NewTabGroupCommand, FallbackValue={x:Null}}"
+                                                                  CommandParameter="{Binding}" />
+                                                        <MenuItem Header="Add to group" IsVisible="{Binding HasGroupChoices}" ItemsSource="{Binding GroupChoices}">
+                                                            <MenuItem.ItemTemplate>
+                                                                <DataTemplate DataType="vm:TabGroupChoice">
+                                                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                                                        <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                                                                 Fill="{Binding Group.Color, Converter={x:Static conv:TabGroupColorConverter.Instance}}" />
+                                                                        <TextBlock Text="{Binding Group.Name}" />
+                                                                    </StackPanel>
+                                                                </DataTemplate>
+                                                            </MenuItem.ItemTemplate>
+                                                            <MenuItem.ItemContainerTheme>
+                                                                <ControlTheme TargetType="MenuItem" BasedOn="{StaticResource {x:Type MenuItem}}" x:DataType="vm:TabGroupChoice">
+                                                                    <Setter Property="Command" Value="{Binding Command}" />
+                                                                </ControlTheme>
+                                                            </MenuItem.ItemContainerTheme>
+                                                        </MenuItem>
+                                                        <MenuItem Header="Remove from group"
+                                                                  IsVisible="{Binding Group, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                                  Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.RemoveFromGroupCommand, FallbackValue={x:Null}}"
+                                                                  CommandParameter="{Binding}" />
+                                                    </ContextMenu>
+                                                </DockPanel.ContextMenu>
+                                                <Button DockPanel.Dock="Right"
+                                                        Classes="tabClose"
+                                                        Theme="{StaticResource IconButton}"
+                                                        Width="20" Height="20"
+                                                        Margin="6,0,0,0"
+                                                        IsVisible="{Binding CanClose}"
+                                                        Command="{Binding $parent[ListBox].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand}"
+                                                        CommandParameter="{Binding}">
+                                                    <c:Icon Size="12" StrokeThickness="2.2" Data="{StaticResource Icon.X}" />
+                                                </Button>
+                                                <c:Icon Size="14"
+                                                        Margin="0,0,8,0"
+                                                        Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
+                                                <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                         Fill="{DynamicResource Brush.Danger}" IsVisible="{Binding IsRecording}"
+                                                         ToolTip.Tip="Recording" />
+                                                <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,0,0" VerticalAlignment="Center"
+                                                         Fill="{DynamicResource Brush.Accent}" IsVisible="{Binding HasAlert}"
+                                                         ToolTip.Tip="Something happened in this tab" />
+                                                <TextBlock Text="{Binding Title}"
+                                                           VerticalAlignment="Center"
+                                                           TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
+                                        </Border>
+                                    </StackPanel>
                                 </DataTemplate>
                             </ListBox.ItemTemplate>
                         </ListBox>

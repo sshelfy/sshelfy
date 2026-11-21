@@ -42,6 +42,7 @@ releases on GitHub (can be turned off in Settings).
 - File preview pane in the SFTP browser: text (the end of large files) and pictures of the selected file, with a live follow mode for growing logs (like tail -f)
 - Clickable links in the terminal: URLs and OSC 8 hyperlinks are underlined on hover and open with Ctrl+click (or from the context menu)
 - Local terminals (PowerShell, cmd, Git Bash, WSL distributions) in tabs via ConPTY, with the same features as SSH sessions
+- Tab groups: named, colored groups of tabs that collapse to their label, move together and are kept in layouts
 - Split panes with broadcast input (type into several sessions at once), automatic reconnect after a dropped connection
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
 - SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder

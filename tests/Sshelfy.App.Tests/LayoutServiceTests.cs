@@ -74,6 +74,38 @@ public sealed class LayoutServiceTests
     }
 
     [AvaloniaFact]
+    public async Task Tab_groups_are_saved_with_their_tabs_and_restored()
+    {
+        var (service, workspace, launcher, web, db) = await CreateAsync();
+        var a = launcher.CreateTerminalTab(web);
+        var b = launcher.CreateTerminalTab(db);
+        var c = launcher.CreateLocalTab(Shells.Cmd);
+        workspace.Open(a);
+        workspace.Open(b);
+        workspace.Open(c);
+        var group = workspace.NewGroup(a)!;
+        group.Name = "Production";
+        group.Color = TabGroupColor.Red;
+        workspace.AddToGroup(c, group);
+        workspace.Split(c, launcher.CreateSftpTab(db), sideBySide: true);
+        workspace.ActiveTab = b;
+        workspace.ToggleGroupCommand.Execute(group);
+
+        var saved = service.Capture();
+        await workspace.CloseAllAsync();
+        await service.OpenAsync(saved);
+
+        var reopened = workspace.Tabs.Where(t => t is not WelcomeTabViewModel).ToList();
+        Assert.Equal(3, reopened.Count);
+        var restored = reopened[0].Group!;
+        Assert.Same(restored, reopened[1].Group);
+        Assert.IsType<SplitTabViewModel>(reopened[1]);
+        Assert.Null(reopened[2].Group);
+        Assert.Equal(("Production", TabGroupColor.Red, true), (restored.Name, restored.Color, restored.IsCollapsed));
+        await workspace.CloseAllAsync();
+    }
+
+    [AvaloniaFact]
     public async Task Closing_the_sftp_pane_turns_the_split_back_into_the_terminal_tab()
     {
         var (_, workspace, launcher, web, _) = await CreateAsync();

@@ -107,44 +107,30 @@
         </Style>
     </ControlTheme>
 
-    <!-- Document tab in the main tab strip. -->
+    <!--
+        Document tab in the main tab strip. The container only lays things out: the item template draws an
+        optional tab-group label and the tab itself (Border.tabBody, styled in Styles.axaml), so the label
+        sits beside the tab, outside its hover and selection fill.
+    -->
     <ControlTheme x:Key="DocumentTab" TargetType="ListBoxItem">
         <Setter Property="Background" Value="Transparent" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        <Setter Property="Padding" Value="10,0,4,0" />
+        <Setter Property="Padding" Value="0" />
         <Setter Property="Margin" Value="0,6,2,6" />
-        <Setter Property="MinWidth" Value="120" />
-        <Setter Property="MaxWidth" Value="240" />
-        <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
-        <Setter Property="VerticalContentAlignment" Value="Center" />
+        <Setter Property="VerticalContentAlignment" Value="Stretch" />
         <Setter Property="HorizontalContentAlignment" Value="Stretch" />
         <Setter Property="Template">
             <ControlTemplate>
                 <ContentPresenter Name="PART_ContentPresenter"
-                                  Background="{TemplateBinding Background}"
-                                  CornerRadius="{TemplateBinding CornerRadius}"
                                   Content="{TemplateBinding Content}"
                                   ContentTemplate="{TemplateBinding ContentTemplate}"
-                                  Padding="{TemplateBinding Padding}"
                                   Foreground="{TemplateBinding Foreground}"
                                   HorizontalContentAlignment="{TemplateBinding HorizontalContentAlignment}"
-                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}">
-                    <ContentPresenter.Transitions>
-                        <Transitions>
-                            <BrushTransition Property="Background" Duration="0:0:0.12" />
-                        </Transitions>
-                    </ContentPresenter.Transitions>
-                </ContentPresenter>
+                                  VerticalContentAlignment="{TemplateBinding VerticalContentAlignment}" />
             </ControlTemplate>
         </Setter>
-        <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Fill.Hover}" />
-        </Style>
         <Style Selector="^:selected">
             <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
-        </Style>
-        <Style Selector="^:selected /template/ ContentPresenter#PART_ContentPresenter">
-            <Setter Property="Background" Value="{DynamicResource Brush.Window}" />
         </Style>
     </ControlTheme>
 

@@ -29,6 +29,30 @@ public abstract partial class TabViewModel : ViewModelBase, IAsyncDisposable
             HasAlert = false;
     }
 
+    // ---------------------------------------------------------------- tab group (kept up to date by the workspace)
+
+    [ObservableProperty]
+    public partial TabGroupViewModel? Group { get; internal set; }
+
+    /// <summary>The group's label is drawn before this tab.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsInStrip))]
+    public partial bool IsFirstInGroup { get; internal set; }
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsInStrip))]
+    public partial bool IsInCollapsedGroup { get; internal set; }
+
+    /// <summary>A collapsed group keeps only its label (on its first tab) in the strip.</summary>
+    public bool ShowsInStrip => !IsInCollapsedGroup || IsFirstInGroup;
+
+    /// <summary>The groups this tab can join, for its context menu.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasGroupChoices))]
+    public partial IReadOnlyList<TabGroupChoice> GroupChoices { get; internal set; } = [];
+
+    public bool HasGroupChoices => GroupChoices.Count > 0;
+
     /// <summary>Context shown on the right side of the status bar while this tab is active.</summary>
     public virtual string? StatusDetail => null;
 

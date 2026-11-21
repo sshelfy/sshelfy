@@ -501,6 +501,24 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes));
     }
 
+    /// <summary>Puts the tab in a new group and asks for its name (cancelling keeps the suggested one).</summary>
+    [RelayCommand]
+    private async Task NewTabGroup(TabViewModel? tab)
+    {
+        if (Workspace.NewGroup(tab) is { } group)
+            await RenameTabGroup(group);
+    }
+
+    [RelayCommand]
+    private async Task RenameTabGroup(TabGroupViewModel? group)
+    {
+        if (group is null)
+            return;
+        var name = await Dialogs.PromptAsync("Name the group", "Name", group.Name);
+        if (!string.IsNullOrWhiteSpace(name))
+            group.Name = name.Trim();
+    }
+
     private TabViewModel? _watchedTab;
 
     public bool IsActiveRecording => Workspace.ActiveTab?.IsRecording == true;

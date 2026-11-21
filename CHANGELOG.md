@@ -8,6 +8,9 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Tab groups: put any tabs in a named, colored group (tab menu → Add to new group). Click the group's
+  label to collapse it, drag it to move the whole group, drag a tab onto a grouped tab to add it; layouts
+  and the last session keep the groups.
 - "Connect with files" in a host's menu opens its terminal and SFTP browser side by side in one tab,
   asking for the password once.
 - The remote file editor shows line numbers and highlights syntax by file type (shell, YAML, JSON, INI,

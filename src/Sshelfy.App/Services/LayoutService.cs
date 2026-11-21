@@ -15,7 +15,10 @@ public sealed class LayoutService(WorkspaceViewModel workspace, ISessionLauncher
 {
     public IReadOnlyList<SavedTab> Capture() => workspace.Tabs.Select(Capture).OfType<SavedTab>().ToList();
 
-    private SavedTab? Capture(TabViewModel tab) => tab switch
+    private SavedTab? Capture(TabViewModel tab) =>
+        CaptureTab(tab) is { } saved && tab.Group is { } group ? saved with { Group = group.ToSaved() } : CaptureTab(tab);
+
+    private SavedTab? CaptureTab(TabViewModel tab) => tab switch
     {
         SplitTabViewModel split => CapturePane(split.Root) switch
         {
@@ -62,6 +65,7 @@ public sealed class LayoutService(WorkspaceViewModel workspace, ISessionLauncher
             : [];
 
         var opened = 0;
+        var groups = new Dictionary<Guid, TabGroupViewModel>();
         foreach (var saved in tabs)
         {
             if (saved is { Kind: SavedTabKind.Sftp, Panes: null })
@@ -69,6 +73,8 @@ public sealed class LayoutService(WorkspaceViewModel workspace, ISessionLauncher
                 if (catalog.FindHost(saved.HostId) is { } host)
                 {
                     await launcher.OpenSftpAsync(host);
+                    if (saved.Group is { } savedGroup && workspace.ActiveTab is SftpTabViewModel sftp && sftp.Host.Id == host.Id)
+                        workspace.RestoreGroup(sftp, savedGroup, groups);
                     opened++;
                 }
 
@@ -83,12 +89,15 @@ public sealed class LayoutService(WorkspaceViewModel workspace, ISessionLauncher
             workspace.Open(first);
             panes.Add(first);
             Build(tree, first, panes, shells);
+            if (saved.Group is { } group)
+                workspace.RestoreGroup(workspace.SplitOf(first) ?? first, group, groups);
 
             foreach (var pane in panes)
                 await ConnectAsync(pane);
             opened += panes.Count;
         }
 
+        workspace.CollapseRestored(tabs.Select(t => t.Group).OfType<SavedTabGroup>(), groups);
         return opened;
     }
 

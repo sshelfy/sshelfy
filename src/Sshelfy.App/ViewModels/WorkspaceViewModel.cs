@@ -84,6 +84,9 @@ public sealed partial class WorkspaceViewModel : ViewModelBase
             split = new SplitTabViewModel(target);
             split.ActivePaneChanged += OnActivePaneChanged;
             target.IsActive = false;
+            // The split takes the tab's place, in its group too.
+            split.Group = target.Group;
+            target.Group = null;
             Tabs[index] = split;
         }
 
@@ -166,6 +169,7 @@ public sealed partial class WorkspaceViewModel : ViewModelBase
             var wasActive = ActiveTab == split;
             split.ActivePaneChanged -= OnActivePaneChanged;
             split.Release(remaining);
+            remaining.Group = split.Group;
             Tabs[index] = remaining;
             if (wasActive || ActiveTab is null)
                 ActiveTab = remaining;
@@ -194,6 +198,9 @@ public sealed partial class WorkspaceViewModel : ViewModelBase
             oldValue.IsActive = false;
         if (newValue is not null)
             newValue.IsActive = true;
+        // Going to a tab of a collapsed group (palette, Ctrl+Tab, a notification) opens the group.
+        if (newValue?.Group is { IsCollapsed: true } group)
+            group.IsCollapsed = false;
         if (ActiveTerminal is { } terminal)
             LastTerminal = terminal;
         ActiveTabChanged?.Invoke(this, newValue);
