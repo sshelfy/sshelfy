@@ -42,6 +42,7 @@
             <SolidColorBrush x:Key="Brush.Warning.Subtle" Color="#1AC98A10" />
             <SolidColorBrush x:Key="Brush.Danger" Color="#D33B3B" />
             <SolidColorBrush x:Key="Brush.Danger.Subtle" Color="#14D33B3B" />
+            <SolidColorBrush x:Key="Brush.Danger.Tile" Color="#26D33B3B" />
 
             <SolidColorBrush x:Key="Brush.Overlay" Color="#29000000" />
             <BoxShadows x:Key="Shadow.Dialog">0 12 32 0 #24000000, 0 1 3 0 #14000000</BoxShadows>
@@ -90,6 +91,7 @@
             <SolidColorBrush x:Key="Brush.Warning.Subtle" Color="#24E0A53A" />
             <SolidColorBrush x:Key="Brush.Danger" Color="#F0605D" />
             <SolidColorBrush x:Key="Brush.Danger.Subtle" Color="#1FF0605D" />
+            <SolidColorBrush x:Key="Brush.Danger.Tile" Color="#33F0605D" />
 
             <SolidColorBrush x:Key="Brush.Overlay" Color="#66000000" />
             <BoxShadows x:Key="Shadow.Dialog">0 16 40 0 #66000000, 0 0 0 1 #14FFFFFF</BoxShadows>

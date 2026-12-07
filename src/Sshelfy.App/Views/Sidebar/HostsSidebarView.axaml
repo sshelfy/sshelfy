@@ -34,6 +34,13 @@
         <Style Selector="Border.hostTile.colored > c|Icon">
             <Setter Property="Foreground" Value="White" />
         </Style>
+        <!-- A production host: a red tile instead of a badge. It wins over the host's own color, which still shows on its tabs. -->
+        <Style Selector="Border.hostTile.production">
+            <Setter Property="Background" Value="{DynamicResource Brush.Danger.Tile}" />
+        </Style>
+        <Style Selector="Border.hostTile.production > c|Icon">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+        </Style>
     </UserControl.Styles>
 
     <DockPanel>
@@ -160,16 +167,13 @@
                                 </ContextMenu>
                             </DockPanel.ContextMenu>
 
-                            <Border Classes="hostTile" Classes.colored="{Binding HasColor}" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Border Classes="hostTile" Classes.colored="{Binding HasColor}" Classes.production="{Binding Host.IsProduction}"
+                                    Margin="0,0,10,0" VerticalAlignment="Center" ToolTip.Tip="{Binding TileTip}">
                                 <c:Icon Size="14" Data="{StaticResource Icon.Server}" />
                             </Border>
                             <c:Icon DockPanel.Dock="Right" Classes="tertiary" Size="13" Margin="6,0,0,0"
                                     VerticalAlignment="Center" Data="{StaticResource Icon.KeyRound}"
                                     IsVisible="{Binding UsesKey}" ToolTip.Tip="{Binding KeyName}" />
-                            <Border DockPanel.Dock="Right" Classes="prodBadge" Margin="6,0,0,0"
-                                    IsVisible="{Binding Host.IsProduction}" ToolTip.Tip="Production server">
-                                <TextBlock Text="PROD" />
-                            </Border>
                             <StackPanel VerticalAlignment="Center" Spacing="1">
                                 <TextBlock Text="{Binding Name}" FontWeight="Medium" TextTrimming="CharacterEllipsis" />
                                 <TextBlock Classes="caption" Text="{Binding Caption}" TextTrimming="CharacterEllipsis" />

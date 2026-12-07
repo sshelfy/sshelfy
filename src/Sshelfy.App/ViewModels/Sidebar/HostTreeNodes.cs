@@ -81,6 +81,9 @@ public sealed class HostNodeViewModel : HostTreeNodeViewModel
 
     public bool HasColor => Host.Color is not null;
 
+    /// <summary>Says what the red tile means; null shows no tooltip.</summary>
+    public string? TileTip => Host.IsProduction ? "Production server" : null;
+
     public string? KeyName { get; }
 
     public bool UsesKey => Host.AuthMethod is AuthMethod.PrivateKey or AuthMethod.Agent;

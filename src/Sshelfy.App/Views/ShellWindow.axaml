@@ -401,13 +401,11 @@
                                                 <Ellipse Width="7" Height="7" Margin="0,0,6,0" VerticalAlignment="Center"
                                                          IsVisible="{Binding HostColor, Converter={x:Static ObjectConverters.IsNotNull}}"
                                                          Fill="{Binding HostColor, Converter={x:Static conv:LabelColorConverter.Instance}}" />
+                                                <!-- Production tabs get a red icon, like the red tile in the host list. -->
                                                 <c:Icon Size="14"
                                                         Margin="0,0,8,0"
+                                                        Classes.danger="{Binding IsProduction}"
                                                         Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
-                                                <Border DockPanel.Dock="Right" Classes="prodBadge" Margin="6,0,0,0"
-                                                        IsVisible="{Binding IsProduction}" ToolTip.Tip="Production server">
-                                                    <TextBlock Text="PROD" />
-                                                </Border>
                                                 <Ellipse DockPanel.Dock="Right" Width="7" Height="7" Margin="6,0,0,0" VerticalAlignment="Center"
                                                          Fill="{DynamicResource Brush.Danger}" IsVisible="{Binding IsRecording}"
                                                          ToolTip.Tip="Recording" />
