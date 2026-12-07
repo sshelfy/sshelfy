@@ -8,6 +8,8 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- Portable mode: with a `sshelfy-data` folder next to the program, all data stays there (e.g. on a USB
+  stick). On another computer the vault asks for the master password.
 - Start with a host: `sshelfy prod-db` (a saved host's name), `sshelfy deploy@web.example.com:2222` or an
   `ssh://` link. Saved hosts connect right away; others open Quick connect filled in. A second launch hands
   its host to the running sshelfy instead of opening another window. On Windows, Settings can register

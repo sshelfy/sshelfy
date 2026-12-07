@@ -83,7 +83,7 @@ powershell -ExecutionPolicy Bypass -File tools\publish.ps1
 
 This produces a single self-contained `sshelfy.exe` (no .NET install needed) in `artifacts\sshelfy` and copies it to `%LocalAppData%\Programs\sshelfy`. Run the script again after changing the code to update; close sshelfy first. `-NoInstall` only builds, `-NoShortcut` skips the shortcut.
 
-Data lives in `%AppData%\sshelfy` (macOS/Linux: the user config directory). Set `SSHELFY_DATA_DIR` to use a different folder, e.g. for testing, and `SSHELFY_SSH_DIR` to import from another folder than `~/.ssh`.
+Data lives in `%AppData%\sshelfy` (macOS/Linux: the user config directory). To run portable (e.g. from a USB stick), create a `sshelfy-data` folder next to the program: everything is kept there instead. Set `SSHELFY_DATA_DIR` to use a different folder, e.g. for testing, and `SSHELFY_SSH_DIR` to import from another folder than `~/.ssh`.
 
 ## Solution layout
 

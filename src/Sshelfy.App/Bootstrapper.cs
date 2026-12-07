@@ -28,7 +28,7 @@ internal static class Bootstrapper
 #endif
         services
             .AddSshelfyCore()
-            .AddSshelfyInfrastructure(Environment.GetEnvironmentVariable("SSHELFY_DATA_DIR"));
+            .AddSshelfyInfrastructure(DataLocation.Override);
 
         // Providers (the diagnostic file log) are registered by the infrastructure layer.
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Trace));

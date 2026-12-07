@@ -10,10 +10,7 @@ internal static class Program
     public static void Main(string[] args)
     {
         // A running sshelfy on the same data takes over the arguments (and comes to the front) instead.
-        var dataDirectory = Environment.GetEnvironmentVariable("SSHELFY_DATA_DIR") is { Length: > 0 } custom
-            ? custom
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sshelfy");
-        var pipeName = Services.SingleInstance.PipeNameFor(dataDirectory);
+        var pipeName = Services.SingleInstance.PipeNameFor(Services.DataLocation.Directory);
         if (Services.SingleInstance.TryHandOff(pipeName, args))
             return;
 

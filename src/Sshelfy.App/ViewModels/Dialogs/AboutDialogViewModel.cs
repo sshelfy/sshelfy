@@ -17,6 +17,9 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
 
     public string Runtime => $".NET {Environment.Version}  ·  {System.Runtime.InteropServices.RuntimeInformation.OSDescription}";
 
+    /// <summary>Shown when the data travels with the program (a sshelfy-data folder next to it).</summary>
+    public string? PortableNote => DataLocation.IsPortable ? $"Portable: data in {dataDirectory}" : null;
+
     public bool CanCheckForUpdates => updates is not null;
 
     /// <summary>Result of the last check, e.g. "sshelfy 1.2.0 is available".</summary>
