@@ -8,6 +8,9 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- The SFTP browser shows the current folder in its own bar, with the item count and buttons to type or copy
+  the path. Settings chooses where it sits: along the bottom or under the toolbar. A long path keeps its end
+  in view.
 - Portable mode: with a `sshelfy-data` folder next to the program, all data stays there (e.g. on a USB
   stick). On another computer the vault asks for the master password.
 - Start with a host: `sshelfy prod-db` (a saved host's name), `sshelfy deploy@web.example.com:2222` or an

@@ -62,7 +62,6 @@
                             <TextBlock Classes="small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                 <Run Text="{Binding Pane.Title}" FontWeight="Medium" />
                                 <Run Text="{Binding ((tabs:TerminalTabViewModel)Pane).RemoteTitle, FallbackValue=''}" Foreground="{DynamicResource Brush.Text.Tertiary}" />
-                                <Run Text="{Binding ((tabs:SftpTabViewModel)Pane).CurrentPath, FallbackValue=''}" Foreground="{DynamicResource Brush.Text.Tertiary}" />
                             </TextBlock>
                         </DockPanel>
                     </Border>

@@ -6,6 +6,7 @@ using Sshelfy.App.Services;
 using Sshelfy.App.ViewModels.Sftp;
 using Sshelfy.Core.Hosts;
 using Sshelfy.Core.Services;
+using Sshelfy.Core.Settings;
 using Sshelfy.Core.Sftp;
 using Sshelfy.Core.Ssh;
 
@@ -81,6 +82,8 @@ public sealed partial class SftpTabViewModel : TabViewModel
         IsDualPane = settings.Current.SftpDualPane;
         Preview = new FilePreviewViewModel(() => _session);
         IsPreviewOpen = settings.Current.SftpPreview;
+        IsPathBarAtBottom = settings.Current.SftpPathBar == SftpPathBarPosition.Bottom;
+        _settings.Changed += OnSettingsChanged;
         _workspace.PropertyChanged += OnWorkspaceChanged;
         Sort.Changed += (_, _) =>
         {
@@ -178,6 +181,19 @@ public sealed partial class SftpTabViewModel : TabViewModel
         OnPropertyChanged(nameof(ShowFolderTree));
         _settings.Update(s => s with { SftpPreview = value });
         UpdatePreview();
+    }
+
+    /// <summary>The path bar sits along the bottom of the browser; otherwise under the toolbar (a setting).</summary>
+    [ObservableProperty]
+    public partial bool IsPathBarAtBottom { get; private set; }
+
+    private void OnSettingsChanged(object? sender, AppSettings settings)
+    {
+        var atBottom = settings.SftpPathBar == SftpPathBarPosition.Bottom;
+        if (Dispatcher.UIThread.CheckAccess())
+            IsPathBarAtBottom = atBottom;
+        else
+            Dispatcher.UIThread.Post(() => IsPathBarAtBottom = atBottom);
     }
 
     private void UpdatePreview()
@@ -764,6 +780,13 @@ public sealed partial class SftpTabViewModel : TabViewModel
     }
 
     [RelayCommand]
+    private async Task CopyCurrentPath()
+    {
+        await _clipboard.SetTextAsync(CurrentPath);
+        _status.Set($"Copied {CurrentPath}");
+    }
+
+    [RelayCommand]
     private async Task Reconnect()
     {
         // Edits are bound to the old session; the file must be opened again to follow the new one.
@@ -991,6 +1014,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         Preview.Dispose();
 
         _transfers.Finished -= OnTransferFinished;
+        _settings.Changed -= OnSettingsChanged;
         _workspace.PropertyChanged -= OnWorkspaceChanged;
         Follow(null);
         _listCts?.Cancel();

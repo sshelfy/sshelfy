@@ -43,7 +43,18 @@
 
         <Style Selector="Button.crumb">
             <Setter Property="Padding" Value="6,2" />
-            <Setter Property="MinHeight" Value="24" />
+            <Setter Property="MinHeight" Value="22" />
+        </Style>
+
+        <!-- The path bar: under the toolbar, or along the bottom of the browser (a setting). -->
+        <Style Selector="Border.pathBar">
+            <Setter Property="Grid.Row" Value="0" />
+            <Setter Property="BorderThickness" Value="{StaticResource Line.Bottom}" />
+        </Style>
+        <Style Selector="Border.pathBar.bottom">
+            <Setter Property="Grid.Row" Value="2" />
+            <Setter Property="BorderThickness" Value="{StaticResource Line.Top}" />
+            <Setter Property="Background" Value="{DynamicResource Brush.Sidebar}" />
         </Style>
     </UserControl.Styles>
 
@@ -225,11 +236,6 @@
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                        <TextBox Classes="search" Width="180" Margin="0,0,6,0" Text="{Binding Filter}" PlaceholderText="Filter">
-                            <TextBox.InnerLeftContent>
-                                <c:Icon Classes="tertiary" Size="13" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
-                            </TextBox.InnerLeftContent>
-                        </TextBox>
                         <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh (F5)">
                             <c:Icon Data="{StaticResource Icon.RefreshCw}" />
                         </Button>
@@ -271,56 +277,81 @@
                         </ToggleButton>
                     </StackPanel>
 
-                    <!-- Breadcrumb, or an editable path after clicking it -->
-                    <Panel VerticalAlignment="Center" Margin="0,0,8,0">
-                        <Button Theme="{StaticResource GhostButton}" IsVisible="{Binding !IsEditingPath}"
-                                HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="2,0"
-                                Command="{Binding EditPathCommand}" ToolTip.Tip="Click to type a path">
-                            <ItemsControl ItemsSource="{Binding Breadcrumbs}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <StackPanel Orientation="Horizontal" />
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate DataType="sftp:BreadcrumbItem">
-                                        <StackPanel Orientation="Horizontal">
-                                            <Button Classes="crumb" Theme="{StaticResource GhostButton}"
-                                                    Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).NavigateCommand}"
-                                                    CommandParameter="{Binding Path}">
-                                                <TextBlock Text="{Binding Name}" />
-                                            </Button>
-                                            <c:Icon Classes="tertiary" Size="12" VerticalAlignment="Center" Data="{StaticResource Icon.ChevronRight}" />
-                                        </StackPanel>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </Button>
-                        <TextBox IsVisible="{Binding IsEditingPath}" Text="{Binding PathInput}" FontFamily="{StaticResource Font.Mono}"
-                                 MinHeight="28" b:InputBehaviors.FocusOnAttach="{Binding IsEditingPath}">
-                            <TextBox.KeyBindings>
-                                <KeyBinding Gesture="Enter" Command="{Binding SubmitPathCommand}" />
-                                <KeyBinding Gesture="Escape" Command="{Binding CancelPathEditCommand}" />
-                            </TextBox.KeyBindings>
-                        </TextBox>
-                    </Panel>
+                    <TextBox Classes="search" Margin="0,0,6,0" VerticalAlignment="Center" Text="{Binding Filter}" PlaceholderText="Filter">
+                        <TextBox.InnerLeftContent>
+                            <c:Icon Classes="tertiary" Size="13" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
+                        </TextBox.InnerLeftContent>
+                    </TextBox>
                 </DockPanel>
             </Border>
 
             <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0"
                          Background="Transparent" Margin="0,-2,0,0" IsVisible="{Binding IsLoading}" />
 
-            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto">
+            <Grid ColumnDefinitions="Auto,Auto,Auto,Auto,*,Auto,Auto" RowDefinitions="Auto,*,Auto">
                 <!-- Local panel (two-panel mode) -->
-                <Border Grid.Column="0" Width="{Binding LocalPaneWidth}" IsVisible="{Binding IsDualPane}"
+                <Border Grid.Column="0" Grid.RowSpan="3" Width="{Binding LocalPaneWidth}" IsVisible="{Binding IsDualPane}"
                         Background="{DynamicResource Brush.Sidebar}">
                     <ContentControl Content="{Binding Local}" />
                 </Border>
-                <c:ResizeHandle Grid.Column="1" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding IsDualPane}"
+                <c:ResizeHandle Grid.Column="1" Grid.RowSpan="3" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding IsDualPane}"
                                 Value="{Binding LocalPaneWidth}" Minimum="{Binding LocalPaneMinWidth}" Maximum="{Binding LocalPaneMaxWidth}" />
 
+                <!-- Path bar: breadcrumbs, or an editable path after clicking it -->
+                <Border Grid.Column="2" Grid.ColumnSpan="5" Classes="pathBar" Classes.bottom="{Binding IsPathBarAtBottom}"
+                        Height="30" Padding="12,0,6,0" BorderBrush="{DynamicResource Brush.Separator}">
+                    <DockPanel>
+                        <c:Icon DockPanel.Dock="Left" Classes="tertiary" Size="14" Margin="0,0,4,0" VerticalAlignment="Center"
+                                Data="{StaticResource Icon.FolderOpen}" />
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+                            <TextBlock Classes="caption" VerticalAlignment="Center" Margin="8,0,6,0" Text="{Binding StatusDetail}" />
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding EditPathCommand}" ToolTip.Tip="Type a path">
+                                <c:Icon Size="13" Data="{StaticResource Icon.Pencil}" />
+                            </Button>
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding CopyCurrentPathCommand}" ToolTip.Tip="Copy this folder's path">
+                                <c:Icon Size="13" Data="{StaticResource Icon.Copy}" />
+                            </Button>
+                        </StackPanel>
+                        <Panel VerticalAlignment="Center">
+                            <Button Theme="{StaticResource GhostButton}" IsVisible="{Binding !IsEditingPath}"
+                                    HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="0" MinHeight="24"
+                                    Command="{Binding EditPathCommand}" ToolTip.Tip="{Binding CurrentPath}">
+                                <c:TailPanel>
+                                    <ItemsControl ItemsSource="{Binding Breadcrumbs}">
+                                        <ItemsControl.ItemsPanel>
+                                            <ItemsPanelTemplate>
+                                                <StackPanel Orientation="Horizontal" />
+                                            </ItemsPanelTemplate>
+                                        </ItemsControl.ItemsPanel>
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate DataType="sftp:BreadcrumbItem">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <Button Classes="crumb" Theme="{StaticResource GhostButton}"
+                                                            Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).NavigateCommand}"
+                                                            CommandParameter="{Binding Path}">
+                                                        <TextBlock Classes="small" Text="{Binding Name}" />
+                                                    </Button>
+                                                    <c:Icon Classes="tertiary" Size="11" VerticalAlignment="Center" Data="{StaticResource Icon.ChevronRight}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+                                </c:TailPanel>
+                            </Button>
+                            <TextBox IsVisible="{Binding IsEditingPath}" Text="{Binding PathInput}" FontFamily="{StaticResource Font.Mono}"
+                                     FontSize="{StaticResource FontSize.Small}" MinHeight="24" Padding="6,2"
+                                     b:InputBehaviors.FocusOnAttach="{Binding IsEditingPath}">
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Enter" Command="{Binding SubmitPathCommand}" />
+                                    <KeyBinding Gesture="Escape" Command="{Binding CancelPathEditCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                        </Panel>
+                    </DockPanel>
+                </Border>
+
                 <!-- Folder tree -->
-                <Border Grid.Column="2" Width="{Binding TreeWidth}" IsVisible="{Binding ShowFolderTree}" Background="{DynamicResource Brush.Sidebar}">
+                <Border Grid.Column="2" Grid.Row="1" Width="{Binding TreeWidth}" IsVisible="{Binding ShowFolderTree}" Background="{DynamicResource Brush.Sidebar}">
                     <TreeView ItemsSource="{Binding Folders}" SelectedItem="{Binding SelectedFolder}" Padding="0,6">
                         <TreeView.DataTemplates>
                             <TreeDataTemplate DataType="sftp:RemoteFolderNodeViewModel" ItemsSource="{Binding Children}">
@@ -336,11 +367,11 @@
                         </TreeView.DataTemplates>
                     </TreeView>
                 </Border>
-                <c:ResizeHandle Grid.Column="3" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding ShowFolderTree}"
+                <c:ResizeHandle Grid.Column="3" Grid.Row="1" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding ShowFolderTree}"
                                 Value="{Binding TreeWidth}" Minimum="140" Maximum="480" />
 
                 <!-- File list -->
-                <DockPanel Grid.Column="4">
+                <DockPanel Grid.Column="4" Grid.Row="1">
                     <Border DockPanel.Dock="Top" ClipToBounds="True" Height="28" Padding="20,0,20,0"
                             BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
                         <Grid>
@@ -482,9 +513,9 @@
                 </DockPanel>
 
                 <!-- Preview -->
-                <c:ResizeHandle Grid.Column="5" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding IsPreviewOpen}"
+                <c:ResizeHandle Grid.Column="5" Grid.Row="1" Theme="{StaticResource VerticalResizeHandle}" IsVisible="{Binding IsPreviewOpen}"
                                 Value="{Binding PreviewWidth}" Minimum="220" Maximum="900" IsInverted="True" />
-                <Border Grid.Column="6" Width="{Binding PreviewWidth}" IsVisible="{Binding IsPreviewOpen}" Background="{DynamicResource Brush.Sidebar}">
+                <Border Grid.Column="6" Grid.Row="1" Width="{Binding PreviewWidth}" IsVisible="{Binding IsPreviewOpen}" Background="{DynamicResource Brush.Sidebar}">
                     <DockPanel DataContext="{Binding Preview}" x:DataType="sftp:FilePreviewViewModel">
                         <Border DockPanel.Dock="Top" Height="28" Padding="12,0,8,0"
                                 BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">

@@ -92,6 +92,8 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         RememberHistory = s.RememberCommandHistory;
         RestoreTabs = s.RestoreTabsOnStartup;
         AutoReconnect = s.AutoReconnect;
+        IsPathBarAtBottom = s.SftpPathBar == SftpPathBarPosition.Bottom;
+        IsPathBarAtTop = s.SftpPathBar == SftpPathBarPosition.Top;
         ShowServerStats = s.ShowServerStats;
         CheckForUpdates = s.CheckForUpdates;
         HandleSshLinks = _sshLinks?.IsRegistered == true;
@@ -484,6 +486,22 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     [ObservableProperty]
     public partial bool ShowServerStats { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPathBarAtBottom { get; set; }
+
+    [ObservableProperty]
+    public partial bool IsPathBarAtTop { get; set; }
+
+    partial void OnIsPathBarAtBottomChanged(bool value) => ApplyPathBar(value, SftpPathBarPosition.Bottom);
+
+    partial void OnIsPathBarAtTopChanged(bool value) => ApplyPathBar(value, SftpPathBarPosition.Top);
+
+    private void ApplyPathBar(bool isChecked, SftpPathBarPosition position)
+    {
+        if (isChecked && !_loading)
+            _settings.Update(s => s with { SftpPathBar = position });
+    }
 
     [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }

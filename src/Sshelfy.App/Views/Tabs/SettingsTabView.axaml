@@ -57,6 +57,18 @@
             </Grid>
             <Grid Classes="row" ColumnDefinitions="*,Auto">
                 <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="SFTP path bar" />
+                    <TextBlock Classes="hint" Text="Where the file browser shows the current folder: along the bottom or under the toolbar." />
+                </StackPanel>
+                <Border Grid.Column="1" Classes="segmented">
+                    <StackPanel Orientation="Horizontal">
+                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Bottom" IsChecked="{Binding IsPathBarAtBottom}" />
+                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Top" IsChecked="{Binding IsPathBarAtTop}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+            <Grid Classes="row" ColumnDefinitions="*,Auto">
+                <StackPanel VerticalAlignment="Center">
                     <TextBlock Text="Check for updates" />
                     <TextBlock Classes="hint" Text="Once a day, asks GitHub for the latest version number. Nothing else is sent." />
                 </StackPanel>

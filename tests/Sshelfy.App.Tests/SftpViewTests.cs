@@ -21,11 +21,14 @@ public sealed class SftpViewTests
         return (window, tab);
     }
 
-    private static async Task<(Window Window, SftpTabViewModel Tab, MemorySftp Server)> OpenWithServerAsync(double width = 1100, params string[] extraPaths)
+    private static Task<(Window Window, SftpTabViewModel Tab, MemorySftp Server)> OpenWithServerAsync(double width = 1100, params string[] extraPaths) =>
+        OpenWithSettingsAsync(new MemorySettings(), width, extraPaths);
+
+    private static async Task<(Window Window, SftpTabViewModel Tab, MemorySftp Server)> OpenWithSettingsAsync(MemorySettings settings, double width = 1100, params string[] extraPaths)
     {
         var server = new MemorySftp("/home/me", ["/home/me/projects/", "/home/me/projects/app.py", "/home/me/notes.txt", "/home/me/.profile", "/etc/", .. extraPaths]);
         var tab = new SftpTabViewModel(new HostProfile { Address = "server", Username = "me" }, null, null, server, new DirectResolver(),
-            new TransferQueue(), new ScriptedDialogs(), new NoFiles(), new MemorySettings(), new NoClipboard(), new WorkspaceViewModel(),
+            new TransferQueue(), new ScriptedDialogs(), new NoFiles(), settings, new NoClipboard(), new WorkspaceViewModel(),
             new StatusBarViewModel(), new NoActivity(), new NoLocalFiles(), new NoShell());
         var window = UiHelpers.Show(new SftpTabView { DataContext = tab }, width, 700);
         await tab.ConnectAsync();
@@ -115,6 +118,40 @@ public sealed class SftpViewTests
         window.Press(Key.Back, physical: PhysicalKey.Backspace);
         await UiHelpers.SettleAsync();
         Assert.Equal("/home/me", tab.CurrentPath);
+    }
+
+    [AvaloniaFact]
+    public async Task The_path_bar_sits_at_the_bottom_and_moves_under_the_toolbar_when_the_setting_changes()
+    {
+        var settings = new MemorySettings();
+        var (window, tab, _) = await OpenWithSettingsAsync(settings);
+        var bar = window.Find<Border>(b => b.Classes.Contains("pathBar"));
+        var list = window.Find<ListBox>(l => ReferenceEquals(l.ItemsSource, tab.Entries));
+        double Top(Visual v) => v.TranslatePoint(new Point(0, 0), window)!.Value.Y;
+
+        Assert.True(Top(bar) > Top(list), "the bar starts below the list");
+        Assert.Equal(700, Top(bar) + bar.Bounds.Height, 1);
+
+        settings.Update(s => s with { SftpPathBar = Sshelfy.Core.Settings.SftpPathBarPosition.Top });
+        await UiHelpers.SettleAsync();
+
+        Assert.True(Top(bar) < Top(list), "the bar is above the list");
+    }
+
+    [AvaloniaFact]
+    public async Task A_long_path_in_a_narrow_pane_keeps_the_current_folder_in_view()
+    {
+        const string deep = "/home/me/a-long-project-name/releases/2026-11-04-build/artifacts/linux-x64/current";
+        var (window, tab) = await OpenAsync(520, deep + "/");
+
+        await tab.NavigateCommand.ExecuteAsync(deep);
+        await UiHelpers.SettleAsync();
+
+        var tail = window.Find<TailPanel>();
+        var last = tail.Find<Button>(b => b.CommandParameter as string == deep);
+        var right = last.TranslatePoint(new Point(last.Bounds.Width, 0), tail)!.Value.X;
+        var left = last.TranslatePoint(new Point(0, 0), tail)!.Value.X;
+        Assert.True(left >= 0 && right <= tail.Bounds.Width + 12, $"last crumb spans {left}..{right} in a panel {tail.Bounds.Width} wide");
     }
 
     [AvaloniaFact]

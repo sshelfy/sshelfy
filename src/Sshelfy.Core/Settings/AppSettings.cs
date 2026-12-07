@@ -83,6 +83,9 @@ public sealed record AppSettings
     /// <summary>The file browser shows a preview of the selected file.</summary>
     public bool SftpPreview { get; init; }
 
+    /// <summary>Where the file browser shows the current remote path.</summary>
+    public SftpPathBarPosition SftpPathBar { get; init; } = SftpPathBarPosition.Bottom;
+
     /// <summary>After a dropped connection (not a normal logout), keep trying to reconnect with growing pauses.</summary>
     public bool AutoReconnect { get; init; } = true;
 
@@ -109,6 +112,15 @@ public enum DiagnosticLevel
 
     /// <summary>Everything, for troubleshooting.</summary>
     Verbose,
+}
+
+public enum SftpPathBarPosition
+{
+    /// <summary>A bar along the bottom of the file browser.</summary>
+    Bottom,
+
+    /// <summary>A bar under the toolbar.</summary>
+    Top,
 }
 
 public enum SavedTabKind
