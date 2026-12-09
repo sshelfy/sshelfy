@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -16,13 +17,13 @@ public sealed partial class CompareItemViewModel(CompareItem item) : ObservableO
 
     public string StatusText => Item.Status switch
     {
-        CompareStatus.Same => "Same",
-        CompareStatus.OnlyLocal => "Only on this PC",
-        CompareStatus.OnlyRemote => "Only on the server",
-        CompareStatus.LocalNewer => "Newer on this PC",
-        CompareStatus.RemoteNewer => "Newer on the server",
-        CompareStatus.Different => "Different size",
-        _ => "File here, folder there",
+        CompareStatus.Same => Loc.T("Same"),
+        CompareStatus.OnlyLocal => Loc.T("Only on this PC"),
+        CompareStatus.OnlyRemote => Loc.T("Only on the server"),
+        CompareStatus.LocalNewer => Loc.T("Newer on this PC"),
+        CompareStatus.RemoteNewer => Loc.T("Newer on the server"),
+        CompareStatus.Different => Loc.T("Different size"),
+        _ => Loc.T("File here, folder there"),
     };
 
     public string LocalInfo => Item.Local is { } l ? Describe(l.IsDirectory, l.Size, l.Modified) : "—";
@@ -99,7 +100,7 @@ public sealed partial class CompareFoldersDialogViewModel : DialogViewModel<int>
         _ = Completion.ContinueWith(_ => _cts.Cancel(), TaskScheduler.Default);
     }
 
-    public override string Title => "Compare folders";
+    public override string Title => Loc.T("Compare folders");
 
     public override double Width => 760;
 
@@ -132,14 +133,14 @@ public sealed partial class CompareFoldersDialogViewModel : DialogViewModel<int>
         {
             var different = _all.Count(i => i.Item.Status != CompareStatus.Same);
             var same = _all.Count - different;
-            var text = different == 0 ? $"The folders match ({same} files)." : $"{different} difference{(different == 1 ? string.Empty : "s")}, {same} identical.";
+            var text = different == 0 ? Loc.F("The folders match ({0} files).", same) : $"{different} difference{(different == 1 ? string.Empty : "s")}, {same} identical.";
             return _skipped.Count == 0 ? text : $"{text} {_skipped.Count} unreadable folder{(_skipped.Count == 1 ? " was" : "s were")} skipped.";
         }
     }
 
     public int SelectedCount => _all.Count(i => i.Direction is not null);
 
-    public string SyncText => SelectedCount == 0 ? "Copy" : $"Copy {SelectedCount}";
+    public string SyncText => SelectedCount == 0 ? Loc.T("Copy") : $"Copy {SelectedCount}";
 
     partial void OnShowIdenticalChanged(bool value) => ApplyFilter();
 

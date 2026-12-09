@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Sshelfy.App.Services;

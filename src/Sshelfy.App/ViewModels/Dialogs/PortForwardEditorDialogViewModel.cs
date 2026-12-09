@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.Core.Ssh;
@@ -30,7 +31,7 @@ public sealed partial class PortForwardEditorDialogViewModel : DialogViewModel<P
         AutoStart = _original.AutoStart;
     }
 
-    public override string Title => _isNew ? "New tunnel" : "Edit tunnel";
+    public override string Title => _isNew ? Loc.T("New tunnel") : Loc.T("Edit tunnel");
 
     public override double Width => 480;
 
@@ -68,15 +69,15 @@ public sealed partial class PortForwardEditorDialogViewModel : DialogViewModel<P
 
     public bool NeedsDestination => !IsDynamic;
 
-    public string BindLabel => IsRemote ? "Listen on the server" : "Listen on this computer";
+    public string BindLabel => IsRemote ? Loc.T("Listen on the server") : Loc.T("Listen on this computer");
 
-    public string DestinationLabel => IsRemote ? "Forward to (from this computer)" : "Forward to (from the server)";
+    public string DestinationLabel => IsRemote ? Loc.T("Forward to (from this computer)") : Loc.T("Forward to (from the server)");
 
     public string Explanation => Kind switch
     {
-        ForwardKind.Remote => "Connections to a port on the server are forwarded to an address reachable from this computer (ssh -R).",
-        ForwardKind.Dynamic => "A SOCKS5 proxy on this computer; traffic leaves through the server (ssh -D).",
-        _ => "Connections to a port on this computer are forwarded to an address reachable from the server (ssh -L).",
+        ForwardKind.Remote => Loc.T("Connections to a port on the server are forwarded to an address reachable from this computer (ssh -R)."),
+        ForwardKind.Dynamic => Loc.T("A SOCKS5 proxy on this computer; traffic leaves through the server (ssh -D)."),
+        _ => Loc.T("Connections to a port on this computer are forwarded to an address reachable from the server (ssh -L)."),
     };
 
     private ForwardKind Kind => IsRemote ? ForwardKind.Remote : IsDynamic ? ForwardKind.Dynamic : ForwardKind.Local;

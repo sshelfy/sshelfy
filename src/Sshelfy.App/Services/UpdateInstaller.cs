@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Diagnostics;
 using Sshelfy.Core.Services;
 
@@ -29,9 +30,9 @@ public sealed class UpdateInstaller(HttpClient http)
     {
         exe ??= CurrentExe;
         if (exe is null)
-            return "This build cannot update itself. Download the new version from the release page.";
+            return Loc.T("This build cannot update itself. Download the new version from the release page.");
         if (UpdatePackage.WindowsExe(release) is null || UpdatePackage.Checksums(release) is null)
-            return "The release has no Windows download yet.";
+            return Loc.T("The release has no Windows download yet.");
         if (!CanWrite(Path.GetDirectoryName(exe)!))
             return "sshelfy cannot write to its own folder. Download the new version from the release page.";
         return null;
@@ -40,9 +41,9 @@ public sealed class UpdateInstaller(HttpClient http)
     /// <summary>Downloads, checks and puts the new exe in place; then <see cref="Restart"/> starts it.</summary>
     public async Task InstallAsync(ReleaseInfo release, IProgress<double>? progress = null, string? exe = null, CancellationToken cancellationToken = default)
     {
-        exe ??= CurrentExe ?? throw new UpdateInstallException("This build cannot update itself.");
-        var asset = UpdatePackage.WindowsExe(release) ?? throw new UpdateInstallException("The release has no Windows download.");
-        var sums = UpdatePackage.Checksums(release) ?? throw new UpdateInstallException("The release has no checksums.");
+        exe ??= CurrentExe ?? throw new UpdateInstallException(Loc.T("This build cannot update itself."));
+        var asset = UpdatePackage.WindowsExe(release) ?? throw new UpdateInstallException(Loc.T("The release has no Windows download."));
+        var sums = UpdatePackage.Checksums(release) ?? throw new UpdateInstallException(Loc.T("The release has no checksums."));
         var download = exe + DownloadSuffix;
         var old = exe + OldSuffix;
 
@@ -73,7 +74,7 @@ public sealed class UpdateInstaller(HttpClient http)
             await using (var check = File.OpenRead(download))
             {
                 if (UpdatePackage.Sha256(check) != expected)
-                    throw new UpdateInstallException("The download does not match the release checksum. Nothing was changed.");
+                    throw new UpdateInstallException(Loc.T("The download does not match the release checksum. Nothing was changed."));
             }
 
             // A running exe cannot be overwritten on Windows, but it can be renamed.
@@ -91,7 +92,7 @@ public sealed class UpdateInstaller(HttpClient http)
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            throw new UpdateInstallException($"The update could not be installed: {ex.Message}", ex);
+            throw new UpdateInstallException(Loc.F("The update could not be installed: {0}", ex.Message), ex);
         }
         finally
         {
@@ -102,7 +103,7 @@ public sealed class UpdateInstaller(HttpClient http)
     /// <summary>Starts the (new) exe; it waits until this process has exited.</summary>
     public static void Restart(string? exe = null)
     {
-        exe ??= CurrentExe ?? throw new UpdateInstallException("This build cannot update itself.");
+        exe ??= CurrentExe ?? throw new UpdateInstallException(Loc.T("This build cannot update itself."));
         Process.Start(new ProcessStartInfo(exe) { UseShellExecute = false, ArgumentList = { WaitArgument, Environment.ProcessId.ToString() } });
     }
 

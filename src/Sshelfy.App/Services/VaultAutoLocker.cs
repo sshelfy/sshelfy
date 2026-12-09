@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Runtime.InteropServices;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -81,7 +82,7 @@ internal sealed class VaultAutoLocker
             {
                 _vault.Lock();
                 _logger.LogInformation("Vault locked because the screen was locked");
-                Dispatcher.UIThread.Post(() => _status.Set("Vault locked with the screen"));
+                Dispatcher.UIThread.Post(() => _status.Set(Loc.T("Vault locked with the screen")));
             }
 
             return IntPtr.Zero;

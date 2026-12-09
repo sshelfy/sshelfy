@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -81,7 +82,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     public partial string Output { get; private set; } = string.Empty;
 
     [ObservableProperty]
-    public partial string OutputTitle { get; private set; } = "Logs";
+    public partial string OutputTitle { get; private set; } = Loc.T("Logs");
 
     public string EngineName => _engine;
 
@@ -111,7 +112,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
                 var target = await _resolver.ResolveAsync(_host);
                 if (target is null)
                 {
-                    Problem = "Not connected.";
+                    Problem = Loc.T("Not connected.");
                     return;
                 }
                 _connection = await _connections.ConnectAsync(target);
@@ -120,7 +121,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
                 var detect = await _connection.RunCommandAsync(ContainerCommands.DetectEngine);
                 if (detect.ExitCode == ContainerCommands.NotInstalled)
                 {
-                    Problem = "Neither docker nor podman is installed on this server.";
+                    Problem = Loc.T("Neither docker nor podman is installed on this server.");
                     return;
                 }
                 _engine = detect.Output.Trim() == "podman" ? "podman" : "docker";
@@ -131,7 +132,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             if (list.ExitCode != 0)
             {
                 Problem = ContainerCommands.IsPermissionProblem(list.Error)
-                    ? $"Your user may not use {_engine} on this server. Add it to the docker group (sudo usermod -aG docker $USER) and log in again."
+                    ? Loc.F("Your user may not use {0} on this server. Add it to the docker group (sudo usermod -aG docker $USER) and log in again.", _engine)
                     : FirstLine(list.Error) ?? $"{_engine} ps failed with exit code {list.ExitCode}.";
                 return;
             }
@@ -140,7 +141,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             Containers.Clear();
             foreach (var info in ContainerCommands.ParseList(list.Output))
                 Containers.Add(new ContainerItemViewModel(info, this));
-            Problem = Containers.Count == 0 ? $"No containers on this server ({_engine})." : null;
+            Problem = Containers.Count == 0 ? Loc.F("No containers on this server ({0}).", _engine) : null;
             Selected = Containers.FirstOrDefault(c => c.Name == selected);
             OnPropertyChanged(nameof(StatusDetail));
         }
@@ -165,7 +166,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     {
         if ((item ?? Selected) is not { } c || _connection is null)
             return;
-        OutputTitle = $"Logs: {c.Name} (last {LogLines} lines)";
+        OutputTitle = Loc.F("Logs: {0} (last {1} lines)", c.Name, LogLines);
         var result = await _connection.RunCommandAsync(ContainerCommands.Logs(_engine, c.Name, LogLines));
         if (Selected == c || item == c)
             Output = result.Output.Length > 0 ? result.Output : "(no output)";
@@ -205,7 +206,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
         {
             var result = await _connection.RunCommandAsync(ContainerCommands.Run(_engine, action, c.Name));
             OutputTitle = $"{_engine} {verb} {c.Name}";
-            Output = result.ExitCode == 0 ? $"{c.Name}: {verb} done." : (FirstLine(result.Error) ?? $"Exit code {result.ExitCode}");
+            Output = result.ExitCode == 0 ? $"{c.Name}: {verb} done." : (FirstLine(result.Error) ?? Loc.F("Exit code {0}", result.ExitCode));
         }
         finally
         {

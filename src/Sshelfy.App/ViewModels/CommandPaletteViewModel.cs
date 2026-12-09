@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -86,8 +87,8 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
     public bool HasNoResults => Items.Count == 0;
 
     public string Hint => _sender.HasTarget
-        ? $"Enter to run  ·  {Shortcuts.Text("PaletteAlternate")} opens files for a host  ·  commands go to {_sender.TargetName}"
-        : $"Enter to run  ·  {Shortcuts.Text("PaletteAlternate")} opens files for a host  ·  type > for actions only";
+        ? Loc.F("Enter to run  ·  {0} opens files for a host  ·  commands go to {1}", Shortcuts.Text("PaletteAlternate"), _sender.TargetName)
+        : Loc.F("Enter to run  ·  {0} opens files for a host  ·  type > for actions only", Shortcuts.Text("PaletteAlternate"));
 
     /// <summary>App actions are owned by the shell; it hands them over once.</summary>
     public void SetActions(IReadOnlyList<PaletteAction> actions) => _actions = actions;
@@ -204,7 +205,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
             if (!seen.Add(entry.Command) || FuzzyMatcher.Score(query, entry.Command) is not { } score)
                 continue;
             var command = entry.Command;
-            yield return new PaletteItem("Recent commands", command, $"{hostName}  ·  inserts without running", AppIcon.History,
+            yield return new PaletteItem(Loc.T("Recent commands"), command, $"{hostName}  ·  inserts without running", AppIcon.History,
                 () => Task.FromResult(_sender.Send(command, run: false))) { Score = score };
         }
     }

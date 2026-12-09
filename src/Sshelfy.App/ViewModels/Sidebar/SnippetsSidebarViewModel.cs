@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -57,7 +58,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
         Rebuild();
     }
 
-    public override string Title => "Snippets";
+    public override string Title => Loc.T("Snippets");
 
     public override AppIcon Icon => AppIcon.CodeXml;
 
@@ -73,7 +74,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
 
     public bool HasNoResults => !IsLibraryEmpty && Items.Count == 0;
 
-    public string TargetText => _sender.TargetName is { } name ? $"Runs in {name}" : "Open a terminal to run snippets";
+    public string TargetText => _sender.TargetName is { } name ? Loc.F("Runs in {0}", name) : Loc.T("Open a terminal to run snippets");
 
     partial void OnSearchTextChanged(string value) => Rebuild();
 
@@ -111,7 +112,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
     private async Task Delete(SnippetItemViewModel? item)
     {
         item ??= SelectedItem;
-        if (item is not null && await _dialogs.ConfirmAsync("Delete snippet", $"Delete \"{item.Name}\"?", "Delete", isDestructive: true))
+        if (item is not null && await _dialogs.ConfirmAsync(Loc.T("Delete snippet"), $"Delete \"{item.Name}\"?", Loc.T("Delete"), isDestructive: true))
             await _library.DeleteAsync(item.Snippet.Id);
     }
 

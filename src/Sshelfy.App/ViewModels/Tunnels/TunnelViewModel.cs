@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -30,8 +31,8 @@ public sealed partial class TunnelViewModel : ViewModelBase
 
     public string KindLabel => Rule.Kind switch
     {
-        ForwardKind.Local => "Local",
-        ForwardKind.Remote => "Remote",
+        ForwardKind.Local => Loc.T("Local"),
+        ForwardKind.Remote => Loc.T("Remote"),
         _ => "SOCKS",
     };
 
@@ -65,10 +66,10 @@ public sealed partial class TunnelViewModel : ViewModelBase
 
     public string Detail => State switch
     {
-        TunnelState.Active when Error is not null => $"Active  ·  last error: {Error}",
-        TunnelState.Active => ConnectionCount == 1 ? "Active  ·  1 connection" : $"Active  ·  {ConnectionCount} connections",
-        TunnelState.Failed => Error ?? "Failed",
-        _ => _session.IsConnected ? "Stopped" : "Waiting for the session",
+        TunnelState.Active when Error is not null => Loc.F("Active  ·  last error: {0}", Error),
+        TunnelState.Active => ConnectionCount == 1 ? Loc.T("Active  ·  1 connection") : Loc.F("Active  ·  {0} connections", ConnectionCount),
+        TunnelState.Failed => Error ?? Loc.T("Failed"),
+        _ => _session.IsConnected ? Loc.T("Stopped") : Loc.T("Waiting for the session"),
     };
 
     private bool CanStart => !IsBusy && State != TunnelState.Active && _session.IsConnected;
@@ -99,7 +100,7 @@ public sealed partial class TunnelViewModel : ViewModelBase
         {
             Error = ex.Message;
             State = TunnelState.Failed;
-            _session.LogActivity(Sshelfy.Core.Activity.ActivityKind.TunnelFailed, $"Tunnel {Description}: {ex.Message}");
+            _session.LogActivity(Sshelfy.Core.Activity.ActivityKind.TunnelFailed, Loc.F("Tunnel {0}: {1}", Description, ex.Message));
         }
         finally
         {

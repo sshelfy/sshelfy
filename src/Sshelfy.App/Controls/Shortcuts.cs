@@ -95,7 +95,7 @@ public sealed class ShortcutExtension(string name) : MarkupExtension
     public bool AsText { get; set; }
 
     public override object ProvideValue(IServiceProvider serviceProvider) =>
-        Label is not null ? $"{Label} ({Shortcuts.Text(name)})"
+        Label is not null ? $"{Localization.Loc.T(Label)} ({Shortcuts.Text(name)})"
         : AsText ? Shortcuts.Text(name)
         : Shortcuts.Get(name);
 }

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Globalization;
 using Avalonia;
 using Avalonia.Controls;
@@ -762,7 +763,7 @@ public sealed class TerminalView : Control
         if (link != _hoverLink)
         {
             _hoverLink = link;
-            ToolTip.SetTip(this, link is null ? null : $"{link.Uri}\n{(OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}+click to open");
+            ToolTip.SetTip(this, link is null ? null : $"{link.Uri}\n{(OperatingSystem.IsMacOS() ? Loc.T("Cmd") : Loc.T("Ctrl"))}+click to open");
             InvalidateVisual();
         }
 
@@ -933,14 +934,14 @@ public sealed class TerminalView : Control
 
     private ContextMenu BuildContextMenu()
     {
-        var copy = new MenuItem { Header = "Copy", InputGesture = Shortcuts.Get("Copy") };
+        var copy = new MenuItem { Header = Loc.T("Copy"), InputGesture = Shortcuts.Get("Copy") };
         copy.Click += async (_, _) => await CopySelectionAsync();
-        var paste = new MenuItem { Header = "Paste", InputGesture = Shortcuts.Get("Paste") };
+        var paste = new MenuItem { Header = Loc.T("Paste"), InputGesture = Shortcuts.Get("Paste") };
         paste.Click += async (_, _) => await PasteAsync();
-        var find = new MenuItem { Header = "Find…", InputGesture = Shortcuts.Get("FindInTerminal") };
+        var find = new MenuItem { Header = Loc.T("Find…"), InputGesture = Shortcuts.Get("FindInTerminal") };
         find.Click += (_, _) => FindCommand?.Execute(null);
-        var openLink = new MenuItem { Header = "Open link" };
-        var copyLink = new MenuItem { Header = "Copy link" };
+        var openLink = new MenuItem { Header = Loc.T("Open link") };
+        var copyLink = new MenuItem { Header = Loc.T("Copy link") };
         var linkSeparator = new Separator();
         TerminalLink? menuLink = null;
         openLink.Click += (_, _) =>
@@ -953,9 +954,9 @@ public sealed class TerminalView : Control
             if (menuLink is not null && TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard)
                 await clipboard.SetTextAsync(menuLink.Uri);
         };
-        var selectAll = new MenuItem { Header = "Select all" };
+        var selectAll = new MenuItem { Header = Loc.T("Select all") };
         selectAll.Click += (_, _) => SelectAll();
-        var clear = new MenuItem { Header = "Clear scrollback" };
+        var clear = new MenuItem { Header = Loc.T("Clear scrollback") };
         clear.Click += (_, _) => ClearScrollback();
 
         var menu = new ContextMenu { ItemsSource = new object[] { openLink, copyLink, linkSeparator, copy, paste, new Separator(), find, selectAll, clear } };

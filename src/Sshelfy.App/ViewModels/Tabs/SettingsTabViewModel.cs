@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Avalonia.Threading;
@@ -59,7 +60,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         _vault = vault;
         _dialogs = dialogs;
 
-        Title = "Settings";
+        Title = Loc.T("Settings");
         ThemePreview = BuildThemePreview();
         Load();
         _ = CheckHelloAsync();
@@ -232,7 +233,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     [RelayCommand]
     private async Task ImportTerminalTheme()
     {
-        var files = await _files.OpenFilesAsync("Import color scheme (Windows Terminal, iTerm2, base16)");
+        var files = await _files.OpenFilesAsync(Loc.T("Import color scheme (Windows Terminal, iTerm2, base16)"));
         if (files.Count == 0)
             return;
 
@@ -246,7 +247,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
                 TerminalThemeName = imported[0].Name,
             });
             LoadTerminalThemes(imported[0].Name);
-            ThemeImportMessage = imported.Count == 1 ? $"Imported {imported[0].Name}." : $"Imported {imported.Count} color schemes.";
+            ThemeImportMessage = imported.Count == 1 ? Loc.F("Imported {0}.", imported[0].Name) : Loc.F("Imported {0} color schemes.", imported.Count);
         }
         catch (Exception ex) when (ex is TerminalThemeImportException or IOException or UnauthorizedAccessException)
         {
@@ -315,7 +316,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         }
 
         if (_vault.State != VaultState.Unlocked &&
-            !await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, "Enter the master password to set up Windows Hello.")))
+            !await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, Loc.T("Enter the master password to set up Windows Hello."))))
         {
             SyncVaultToggles();
             return;
@@ -325,9 +326,9 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         HelloMessage = status switch
         {
             HelloStatus.Success => null,
-            HelloStatus.Cancelled => "Windows Hello was cancelled.",
-            HelloStatus.Unavailable => "Windows Hello is not set up on this computer.",
-            _ => "Windows Hello could not be set up.",
+            HelloStatus.Cancelled => Loc.T("Windows Hello was cancelled."),
+            HelloStatus.Unavailable => Loc.T("Windows Hello is not set up on this computer."),
+            _ => Loc.T("Windows Hello could not be set up."),
         };
         SyncVaultToggles();
     }
@@ -343,6 +344,26 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     [ObservableProperty]
     public partial bool IsSystemTheme { get; set; }
+
+    /// <summary>System, English, Polski.</summary>
+    public IReadOnlyList<KeyValuePair<string, string>> Languages { get; } =
+        [.. Loc.Languages.Select(l => l.Key.Length == 0 ? new KeyValuePair<string, string>(l.Key, Loc.T(l.Value)) : l)];
+
+    public KeyValuePair<string, string> SelectedLanguage
+    {
+        get => Languages.FirstOrDefault(l => l.Key == (_settings.Current.Language ?? string.Empty));
+        set
+        {
+            if (value.Key == (_settings.Current.Language ?? string.Empty))
+                return;
+            _settings.Update(s => s with { Language = value.Key.Length == 0 ? null : value.Key });
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(LanguageNeedsRestart));
+        }
+    }
+
+    /// <summary>The language is applied at start-up.</summary>
+    public bool LanguageNeedsRestart => Loc.Resolve(_settings.Current.Language) != Loc.Language;
 
     [ObservableProperty]
     public partial bool IsLightTheme { get; set; }
@@ -367,7 +388,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     public IReadOnlyList<LogLevelOption> LogLevels { get; } =
     [
-        new(DiagnosticLevel.Errors, "Errors only"),
+        new(DiagnosticLevel.Errors, Loc.T("Errors only")),
         new(DiagnosticLevel.Normal, "Normal"),
         new(DiagnosticLevel.Verbose, "Verbose"),
     ];
@@ -386,8 +407,8 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     public IReadOnlyList<SessionLogFormatOption> SessionLogFormats { get; } =
     [
-        new(Sshelfy.Core.Terminal.SessionLogFormat.PlainText, "Plain text (.log)"),
-        new(Sshelfy.Core.Terminal.SessionLogFormat.Asciicast, "Replayable (.cast)"),
+        new(Sshelfy.Core.Terminal.SessionLogFormat.PlainText, Loc.T("Plain text (.log)")),
+        new(Sshelfy.Core.Terminal.SessionLogFormat.Asciicast, Loc.T("Replayable (.cast)")),
     ];
 
     [ObservableProperty]
@@ -440,7 +461,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     [RelayCommand]
     private async Task ChangeSessionLogFolder()
     {
-        var folder = await _files.PickFolderAsync("Folder for session recordings", SessionLogDirectory);
+        var folder = await _files.PickFolderAsync(Loc.T("Folder for session recordings"), SessionLogDirectory);
         if (folder is null)
             return;
         _settings.Update(s => s with { SessionLogDirectory = folder });
@@ -453,10 +474,10 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     public IReadOnlyList<AutoLockOption> AutoLockOptions { get; } =
     [
         new(0, "Never"),
-        new(5, "After 5 minutes"),
-        new(15, "After 15 minutes"),
-        new(30, "After 30 minutes"),
-        new(60, "After 1 hour"),
+        new(5, Loc.T("After 5 minutes")),
+        new(15, Loc.T("After 15 minutes")),
+        new(30, Loc.T("After 30 minutes")),
+        new(60, Loc.T("After 1 hour")),
     ];
 
     [ObservableProperty]
@@ -537,7 +558,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            SshLinksError = "Could not change the link handler: " + ex.Message;
+            SshLinksError = Loc.T("Could not change the link handler: ") + ex.Message;
         }
 
         _loading = true;
@@ -561,16 +582,16 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     public partial bool UnlockOnDevice { get; set; }
 
     public static string DeviceUnlockHint => OperatingSystem.IsWindows()
-        ? "The vault key is protected by your Windows account."
-        : "The vault key is sealed with a key kept in your desktop keyring.";
+        ? Loc.T("The vault key is protected by your Windows account.")
+        : Loc.T("The vault key is sealed with a key kept in your desktop keyring.");
 
     public bool CanRememberOnDevice => _vault.CanRememberOnDevice && _vault.State != VaultState.NotCreated;
 
     public string VaultStatus => _vault.State switch
     {
-        VaultState.Unlocked => "Unlocked",
-        VaultState.Locked => "Locked",
-        _ => "Not set up. You will be asked for a master password the first time you save a secret",
+        VaultState.Unlocked => Loc.T("Unlocked"),
+        VaultState.Locked => Loc.T("Locked"),
+        _ => Loc.T("Not set up. You will be asked for a master password the first time you save a secret"),
     };
 
     partial void OnIsSystemThemeChanged(bool value) => ApplyTheme(value, AppTheme.System);
@@ -627,7 +648,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         // Remembering needs the key in memory, so the vault has to be unlocked once more.
         if (_vault.State != VaultState.Unlocked || !await _vault.RememberOnDeviceAsync())
         {
-            var unlocked = await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, "Enter the master password to remember it on this device."));
+            var unlocked = await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, Loc.T("Enter the master password to remember it on this device.")));
             if (!unlocked || !await _vault.RememberOnDeviceAsync())
             {
                 _loading = true;
@@ -658,7 +679,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     [RelayCommand]
     private async Task TurnOffSync()
     {
-        if (Sync is not null && await _dialogs.ConfirmAsync("Turn off sync", "This device stops syncing. Your data and the sync file stay as they are.", "Turn off"))
+        if (Sync is not null && await _dialogs.ConfirmAsync(Loc.T("Turn off sync"), Loc.T("This device stops syncing. Your data and the sync file stay as they are."), Loc.T("Turn off")))
             await Sync.DisableAsync();
     }
 
@@ -668,5 +689,5 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     /// <summary>Sync keeps its password in the vault and copies passwords and keys, so the vault must be open.</summary>
     private async Task<bool> _vaultGateOrUnlocked() =>
         _vault.State == VaultState.Unlocked
-        || await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, "Sync copies saved passwords and keys, so it needs the vault. Enter the master password."));
+        || await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, Loc.T("Sync copies saved passwords and keys, so it needs the vault. Enter the master password.")));
 }

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -62,7 +63,7 @@ public sealed partial class HistorySidebarViewModel : SidebarSectionViewModel
         Rebuild();
     }
 
-    public override string Title => "History";
+    public override string Title => Loc.T("History");
 
     public override AppIcon Icon => AppIcon.History;
 
@@ -79,7 +80,7 @@ public sealed partial class HistorySidebarViewModel : SidebarSectionViewModel
 
     public bool IsGlobal => !IsHostScoped;
 
-    public string ScopeText => _workspace.LastTerminal is { } terminal ? terminal.Host.DisplayName : "All hosts";
+    public string ScopeText => _workspace.LastTerminal is { } terminal ? terminal.Host.DisplayName : Loc.T("All hosts");
 
     public bool IsEmpty => Items.Count == 0 && SearchText.Length == 0 && !IsLocked;
 
@@ -113,7 +114,7 @@ public sealed partial class HistorySidebarViewModel : SidebarSectionViewModel
         if (item is null)
             return;
         await _clipboard.SetTextAsync(item.Command);
-        _status.Set("Copied command");
+        _status.Set(Loc.T("Copied command"));
     }
 
     [RelayCommand]
@@ -136,7 +137,7 @@ public sealed partial class HistorySidebarViewModel : SidebarSectionViewModel
     {
         if (_workspace.LastTerminal is not { } terminal)
             return;
-        if (await _dialogs.ConfirmAsync("Clear history", $"Forget all remembered commands for {terminal.Host.DisplayName}?", "Clear", isDestructive: true))
+        if (await _dialogs.ConfirmAsync(Loc.T("Clear history"), Loc.F("Forget all remembered commands for {0}?", terminal.Host.DisplayName), Loc.T("Clear"), isDestructive: true))
             _history.Clear(terminal.HistoryKey);
     }
 

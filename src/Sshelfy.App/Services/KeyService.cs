@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Hosts;
 using Sshelfy.Core.Security;
@@ -78,14 +79,14 @@ internal sealed class KeyService : IKeyService
 
     public async Task<SshKeyProfile?> GenerateAsync()
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("New keys are stored in the encrypted vault."))
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("New keys are stored in the encrypted vault.")))
             return null;
         return await _dialogs.ShowAsync(new GenerateKeyDialogViewModel(_generator, _catalog, _clipboard));
     }
 
     public async Task<string?> PublicKeyAsync(SshKeyProfile key)
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("The key is stored in the encrypted vault."))
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("The key is stored in the encrypted vault.")))
             return null;
         var material = await _vault.GetAsync(SecretKeys.KeyMaterial(key.Id));
         return material is null ? null : _inspector.PublicKey(material, await _vault.GetAsync(SecretKeys.KeyPassphrase(key.Id)), key.Name);
@@ -96,13 +97,13 @@ internal sealed class KeyService : IKeyService
         if (await PublicKeyAsync(key) is { } line)
         {
             await _clipboard.SetTextAsync(line);
-            _status.Set($"Copied the public key of {key.Name}", ViewModels.StatusLevel.Ok);
+            _status.Set(Loc.F("Copied the public key of {0}", key.Name), ViewModels.StatusLevel.Ok);
         }
     }
 
     public async Task<SshKeyProfile?> ImportAsync()
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("Keys are stored in the encrypted vault."))
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("Keys are stored in the encrypted vault.")))
             return null;
         var key = await _dialogs.ShowAsync(new KeyImportDialogViewModel(_catalog, _files));
         if (key is not null)
@@ -113,32 +114,32 @@ internal sealed class KeyService : IKeyService
     public async Task ExportPublicKeyAsync(SshKeyProfile key)
     {
         if (await PublicKeyAsync(key) is not { } line
-            || await _files.SaveFileAsync("Export public key", FileNameFor(key) + ".pub") is not { } path)
+            || await _files.SaveFileAsync(Loc.T("Export public key"), FileNameFor(key) + ".pub") is not { } path)
             return;
 
         await WriteAsync(path, line, isPrivate: false);
-        _status.Set($"Saved the public key of {key.Name} to {path}", ViewModels.StatusLevel.Ok);
+        _status.Set(Loc.F("Saved the public key of {0} to {1}", key.Name, path), ViewModels.StatusLevel.Ok);
     }
 
     public async Task ExportPrivateKeyAsync(SshKeyProfile key)
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("The key is stored in the encrypted vault."))
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("The key is stored in the encrypted vault.")))
             return;
 
         var protection = key.HasPassphrase
-            ? "The file stays protected by the key's passphrase."
-            : "This key has no passphrase, so the file is not encrypted.";
-        if (!await _dialogs.ConfirmAsync("Export private key",
-                $"Anyone who has this file can log in wherever {key.Name} is installed. {protection} Keep it somewhere only you can read.",
-                "Choose file…"))
+            ? Loc.T("The file stays protected by the key's passphrase.")
+            : Loc.T("This key has no passphrase, so the file is not encrypted.");
+        if (!await _dialogs.ConfirmAsync(Loc.T("Export private key"),
+                Loc.F("Anyone who has this file can log in wherever {0} is installed. {1} Keep it somewhere only you can read.", key.Name, protection),
+                Loc.T("Choose file…")))
             return;
 
         if (await _vault.GetAsync(SecretKeys.KeyMaterial(key.Id)) is not { } material
-            || await _files.SaveFileAsync("Export private key", FileNameFor(key)) is not { } path)
+            || await _files.SaveFileAsync(Loc.T("Export private key"), FileNameFor(key)) is not { } path)
             return;
 
         await WriteAsync(path, material, isPrivate: true);
-        _status.Set($"Saved the private key of {key.Name} to {path}", ViewModels.StatusLevel.Ok);
+        _status.Set(Loc.F("Saved the private key of {0} to {1}", key.Name, path), ViewModels.StatusLevel.Ok);
     }
 
     public async Task DeleteAsync(SshKeyProfile key)
@@ -146,11 +147,11 @@ internal sealed class KeyService : IKeyService
         var users = _catalog.Hosts.Count(h => h.KeyId == key.Id);
         var detail = users switch
         {
-            0 => "No saved host uses it.",
+            0 => Loc.T("No saved host uses it."),
             1 => "1 host uses it and will need another way to log in.",
             _ => $"{users} hosts use it and will need another way to log in.",
         };
-        if (!await _dialogs.ConfirmAsync("Delete key", $"Delete {key.Name} from the vault? {detail} This cannot be undone.", "Delete", isDestructive: true))
+        if (!await _dialogs.ConfirmAsync(Loc.T("Delete key"), Loc.F("Delete {0} from the vault? {1} This cannot be undone.", key.Name, detail), Loc.T("Delete"), isDestructive: true))
             return;
 
         await _catalog.DeleteKeyAsync(key.Id);
@@ -190,7 +191,7 @@ internal sealed class KeyService : IKeyService
     public async Task InstallOnHostAsync(HostProfile host)
     {
         if (await _dialogs.ShowAsync(new InstallKeyDialogViewModel(host, _catalog, this)) is { } installed)
-            _status.Set($"Installed {installed.Name} on {host.DisplayName}", ViewModels.StatusLevel.Ok);
+            _status.Set(Loc.F("Installed {0} on {1}", installed.Name, host.DisplayName), ViewModels.StatusLevel.Ok);
     }
 
     public async Task<string?> InstallAsync(HostProfile host, SshKeyProfile key)
@@ -198,7 +199,7 @@ internal sealed class KeyService : IKeyService
         string line;
         try
         {
-            line = await PublicKeyAsync(key) ?? throw new InvalidOperationException("The private key could not be read from the vault.");
+            line = await PublicKeyAsync(key) ?? throw new InvalidOperationException(Loc.T("The private key could not be read from the vault."));
         }
         catch (InvalidOperationException ex)
         {

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using Sshelfy.App.ViewModels;
 using Sshelfy.Core.History;
@@ -44,7 +45,7 @@ internal sealed class TerminalCommandSender : ITerminalCommandSender
         var terminal = _workspace.LastTerminal;
         if (terminal is null || !terminal.SendCommand(command, run))
         {
-            _status.Set("Open a connected terminal to run commands", StatusLevel.Error);
+            _status.Set(Loc.T("Open a connected terminal to run commands"), StatusLevel.Error);
             return false;
         }
 

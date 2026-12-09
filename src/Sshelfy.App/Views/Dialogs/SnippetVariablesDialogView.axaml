@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:b="using:Sshelfy.App.Behaviors"
@@ -27,14 +28,14 @@
         </ItemsControl>
 
         <StackPanel>
-            <TextBlock Classes="label" Text="Command" />
+            <TextBlock Classes="label" Text="{l:Tr 'Command'}" />
             <Border Background="{DynamicResource Brush.Fill.Selected}" CornerRadius="{StaticResource Radius.Md}" Padding="10,8">
                 <TextBlock Classes="mono small" Text="{Binding Preview}" TextWrapping="Wrap" MaxHeight="140" />
             </Border>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
             <Button Theme="{StaticResource PrimaryButton}" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" IsDefault="True" />
         </StackPanel>
     </StackPanel>

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
@@ -32,11 +33,11 @@ public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
 
     public override double Width => 520;
 
-    public string Intro => $"You have {AppInfo.Version}. Version {_release.Version} is available.";
+    public string Intro => Loc.F("You have {0}. Version {1} is available.", AppInfo.Version, _release.Version);
 
     public string Notes => _release.Notes is { Length: > 0 } notes
         ? notes.Length > MaxNotes ? notes[..MaxNotes] + "…" : notes
-        : "No release notes.";
+        : Loc.T("No release notes.");
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
@@ -56,7 +57,7 @@ public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
     [NotifyPropertyChangedFor(nameof(InstallText))]
     public partial bool IsInstalled { get; private set; }
 
-    public string InstallText => IsInstalled ? "Restart now" : "Install and restart";
+    public string InstallText => IsInstalled ? Loc.T("Restart now") : Loc.T("Install and restart");
 
     [RelayCommand]
     private void OpenReleasePage() => _shell.OpenUrl(_release.Url);

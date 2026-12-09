@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Sshelfy.Core.Hosts;
@@ -82,7 +83,7 @@ public sealed class HostNodeViewModel : HostTreeNodeViewModel
     public bool HasColor => Host.Color is not null;
 
     /// <summary>Says what the red tile means; null shows no tooltip.</summary>
-    public string? TileTip => Host.IsProduction ? "Production server" : null;
+    public string? TileTip => Host.IsProduction ? Loc.T("Production server") : null;
 
     public string? KeyName { get; }
 

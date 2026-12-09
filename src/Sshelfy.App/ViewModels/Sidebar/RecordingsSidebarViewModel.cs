@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -63,7 +64,7 @@ public sealed partial class RecordingsSidebarViewModel : SidebarSectionViewModel
         };
     }
 
-    public override string Title => "Recordings";
+    public override string Title => Loc.T("Recordings");
 
     public override AppIcon Icon => AppIcon.ScrollText;
 
@@ -150,7 +151,7 @@ public sealed partial class RecordingsSidebarViewModel : SidebarSectionViewModel
             return;
         }
 
-        if (item.IsEncrypted && !await _vaultGate.EnsureUnlockedAsync("This recording is encrypted with a key from the vault."))
+        if (item.IsEncrypted && !await _vaultGate.EnsureUnlockedAsync(Loc.T("This recording is encrypted with a key from the vault.")))
             return;
 
         try
@@ -160,7 +161,7 @@ public sealed partial class RecordingsSidebarViewModel : SidebarSectionViewModel
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or FormatException or System.Security.Cryptography.CryptographicException)
         {
-            _status.Set($"Could not open the recording: {ex.Message}", StatusLevel.Error);
+            _status.Set(Loc.F("Could not open the recording: {0}", ex.Message), StatusLevel.Error);
         }
     }
 
@@ -170,7 +171,7 @@ public sealed partial class RecordingsSidebarViewModel : SidebarSectionViewModel
         item ??= SelectedItem;
         if (item is null)
             return;
-        if (!await _dialogs.ConfirmAsync("Delete recording", $"Delete the recording of {item.HostName} from {item.Info.Started:yyyy-MM-dd HH:mm}?", "Delete", isDestructive: true))
+        if (!await _dialogs.ConfirmAsync(Loc.T("Delete recording"), Loc.F("Delete the recording of {0} from {1:yyyy-MM-dd HH:mm}?", item.HostName, item.Info.Started), Loc.T("Delete"), isDestructive: true))
             return;
 
         if (_workspace.Find<LogViewerTabViewModel>(t => t.Info.FilePath == item.Info.FilePath) is { } open)

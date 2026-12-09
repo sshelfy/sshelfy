@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -94,7 +95,7 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
 
     public string Location => RemotePath.Parent(_entry.FullPath);
 
-    public string Kind => _entry.IsSymlink ? (_entry.IsDirectory ? "Link to a folder" : "Link") : _entry.IsDirectory ? "Folder" : "File";
+    public string Kind => _entry.IsSymlink ? (_entry.IsDirectory ? Loc.T("Link to a folder") : Loc.T("Link")) : _entry.IsDirectory ? Loc.T("Folder") : Loc.T("File");
 
     public string SizeText => _entry.IsDirectory ? "–" : $"{ByteSize.Format(_entry.Size)} ({_entry.Size.ToString("N0", CultureInfo.CurrentCulture)} bytes)";
 
@@ -140,14 +141,14 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
     {
         if (UnixPermissions.ParseOctal(Octal) is null)
         {
-            Error = "Permissions must be three or four octal digits, e.g. 644 or 2755.";
+            Error = Loc.T("Permissions must be three or four octal digits, e.g. 644 or 2755.");
             return;
         }
 
         if (!int.TryParse(UserId, NumberStyles.None, CultureInfo.InvariantCulture, out var uid) ||
             !int.TryParse(GroupId, NumberStyles.None, CultureInfo.InvariantCulture, out var gid))
         {
-            Error = "Owner and group are numeric ids (e.g. 1000).";
+            Error = Loc.T("Owner and group are numeric ids (e.g. 1000).");
             return;
         }
 
@@ -175,7 +176,7 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
         {
             IsBusy = false;
             Error = ex.Message == "Permission denied." && (uid != _details.UserId || gid != _details.GroupId)
-                ? "Permission denied. Changing the owner usually needs root on the server."
+                ? Loc.T("Permission denied. Changing the owner usually needs root on the server.")
                 : ex.Message;
         }
     }

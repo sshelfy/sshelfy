@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -103,7 +104,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         Title = localShell?.Name ?? host.DisplayName;
         Subtitle = localShell is null ? host.Endpoint
             : localShell.Id.StartsWith("ssh:", StringComparison.Ordinal) ? $"{host.Endpoint}  ·  OpenSSH"
-            : $"Local  ·  {localShell.Executable}";
+            : Loc.F("Local  ·  {0}", localShell.Executable);
 
         foreach (var rule in host.PortForwards)
             Tunnels.Add(new TunnelViewModel(this, rule, isTemporary: false));
@@ -152,7 +153,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             await tunnel.StartOnAsync(connection);
             OnPropertyChanged(nameof(StatusDetail));
             if (tunnel.IsFailed)
-                _status.Set($"Tunnel {tunnel.Description}: {tunnel.Error}", StatusLevel.Error);
+                _status.Set(Loc.F("Tunnel {0}: {1}", tunnel.Description, tunnel.Error), StatusLevel.Error);
         }
     }
 
@@ -225,9 +226,9 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     public bool ShowOverlay => State is SessionState.Connecting or SessionState.Failed;
 
     public string ConnectingText =>
-        LocalShell is { } local ? $"Starting {local.Name}…"
-        : _host.JumpHostId is { } jumpId && _catalog.FindHost(jumpId) is { } jump ? $"Connecting to {_host.Endpoint} via {jump.DisplayName}…"
-        : $"Connecting to {_host.Endpoint}…";
+        LocalShell is { } local ? Loc.F("Starting {0}…", local.Name)
+        : _host.JumpHostId is { } jumpId && _catalog.FindHost(jumpId) is { } jump ? Loc.F("Connecting to {0} via {1}…", _host.Endpoint, jump.DisplayName)
+        : Loc.F("Connecting to {0}…", _host.Endpoint);
 
     public override bool IsRecording => _recorder is not null;
 
@@ -279,7 +280,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             if (target is null)
             {
                 if (!background)
-                    Fail("Connection cancelled.");
+                    Fail(Loc.T("Connection cancelled."));
                 return ConnectResult.Stopped;
             }
 
@@ -305,10 +306,10 @@ public sealed partial class TerminalTabViewModel : TabViewModel
                 shell.Write(System.Text.Encoding.UTF8.GetBytes(" " + startup + "\r"));
 
             State = SessionState.Connected;
-            _status.Set($"Connected to {_host.Endpoint}", StatusLevel.Ok);
+            _status.Set(Loc.F("Connected to {0}", _host.Endpoint), StatusLevel.Ok);
             _connectedAt = DateTimeOffset.Now;
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName,
-                $"Terminal session to {target.Route} ({target.Endpoint})");
+                Loc.F("Terminal session to {0} ({1})", target.Route, target.Endpoint));
 
             foreach (var tunnel in Tunnels)
             {
@@ -374,7 +375,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     private void CancelReconnect()
     {
         CancelAutoReconnect();
-        _status.Set($"Stopped reconnecting to {_host.Endpoint}");
+        _status.Set(Loc.F("Stopped reconnecting to {0}", _host.Endpoint));
     }
 
     private void CancelAutoReconnect()
@@ -398,11 +399,11 @@ public sealed partial class TerminalTabViewModel : TabViewModel
                 var delay = ReconnectDelays[Math.Min(attempt - 1, ReconnectDelays.Length - 1)];
                 for (var left = delay; left > 0; left--)
                 {
-                    ReconnectText = $"Connection lost. Reconnecting in {left} s  ·  attempt {attempt} of {MaxReconnectAttempts}";
+                    ReconnectText = Loc.F("Connection lost. Reconnecting in {0} s  ·  attempt {1} of {2}", left, attempt, MaxReconnectAttempts);
                     await Task.Delay(TimeSpan.FromSeconds(1), token);
                 }
 
-                ReconnectText = $"Reconnecting…  ·  attempt {attempt} of {MaxReconnectAttempts}";
+                ReconnectText = Loc.F("Reconnecting…  ·  attempt {0} of {1}", attempt, MaxReconnectAttempts);
                 var result = await ConnectCoreAsync(forcePasswordPrompt: false, background: true);
                 if (token.IsCancellationRequested)
                     return;
@@ -413,7 +414,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
                     break;
             }
 
-            var message = $"Could not reconnect after {MaxReconnectAttempts} attempts";
+            var message = Loc.F("Could not reconnect after {0} attempts", MaxReconnectAttempts);
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.ConnectionFailed, _host.DisplayName, message);
             _status.Set($"{message} to {_host.Endpoint}", StatusLevel.Error);
         }
@@ -495,15 +496,14 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         var s = _settings.Current;
         if (askFirst && !s.SessionLoggingAcknowledged)
         {
-            var message = "Recordings can contain sensitive information: anything shown in the terminal, " +
-                          "such as file contents or secrets printed by commands. They are saved to " +
-                          $"{_logs.Directory}{(s.EncryptSessionLogs ? ", encrypted with your vault key" : string.Empty)}.";
-            if (!await _dialogs.ConfirmAsync("Record session", message, "Start recording"))
+            var message = Loc.F("Recordings can contain sensitive information: anything shown in the terminal, such as file contents or secrets printed by commands. They are saved to {0}{1}.",
+                _logs.Directory, s.EncryptSessionLogs ? Loc.T(", encrypted with your vault key") : string.Empty);
+            if (!await _dialogs.ConfirmAsync(Loc.T("Record session"), message, Loc.T("Start recording")))
                 return;
             _settings.Update(x => x with { SessionLoggingAcknowledged = true });
         }
 
-        if (s.EncryptSessionLogs && !await _vaultGate.EnsureUnlockedAsync("Session logs are encrypted with a key from the vault."))
+        if (s.EncryptSessionLogs && !await _vaultGate.EnsureUnlockedAsync(Loc.T("Session logs are encrypted with a key from the vault.")))
             return;
 
         try
@@ -514,15 +514,15 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             recorder.LimitReached += (_, _) => Dispatcher.UIThread.Post(async () =>
             {
                 await StopRecordingAsync();
-                _status.Set("Recording stopped: the log reached its size limit", StatusLevel.Error);
+                _status.Set(Loc.T("Recording stopped: the log reached its size limit"), StatusLevel.Error);
             });
             _recorder = recorder;
             NotifyRecordingChanged();
-            _status.Set($"Recording to {Path.GetFileName(sink.FilePath)}", StatusLevel.Ok);
+            _status.Set(Loc.F("Recording to {0}", Path.GetFileName(sink.FilePath)), StatusLevel.Ok);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Sshelfy.Core.Security.VaultLockedException)
         {
-            _status.Set($"Could not start recording: {ex.Message}", StatusLevel.Error);
+            _status.Set(Loc.F("Could not start recording: {0}", ex.Message), StatusLevel.Error);
         }
     }
 
@@ -535,7 +535,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         NotifyRecordingChanged();
         await recorder.DisposeAsync();
         if (!recorder.ReachedLimit)
-            _status.Set($"Recording saved: {Path.GetFileName(recorder.FilePath)}");
+            _status.Set(Loc.F("Recording saved: {0}", Path.GetFileName(recorder.FilePath)));
     }
 
     private void NotifyRecordingChanged()
@@ -808,7 +808,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         _ = StopRecordingAsync();
         Terminal.Feed($"\r\n\x1b[2m[Session closed{(message is null ? string.Empty : ": " + message)}]\x1b[0m\r\n");
         if (IsActive)
-            _status.Set(LocalShell is { } local && !IsExternalSsh ? $"{local.Name} exited" : $"Disconnected from {_host.Endpoint}");
+            _status.Set(LocalShell is { } local && !IsExternalSsh ? $"{local.Name} exited" : Loc.F("Disconnected from {0}", _host.Endpoint));
     }
 
     private async Task TearDownAsync()

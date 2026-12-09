@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -12,20 +13,20 @@
                        RenderOptions.BitmapInterpolationMode="HighQuality" />
                 <TextBlock Classes="display" Text="sshelfy" />
                 <TextBlock Classes="secondary" TextWrapping="Wrap"
-                           Text="SSH sessions and file transfers in one place. Save a host once, connect with a click." />
+                           Text="{l:Tr 'SSH sessions and file transfers in one place. Save a host once, connect with a click.'}" />
             </StackPanel>
 
             <StackPanel Orientation="Horizontal" Spacing="8">
                 <Button Theme="{StaticResource PrimaryButton}" Command="{Binding NewHostCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <c:Icon Size="14" Data="{StaticResource Icon.Plus}" />
-                        <TextBlock Text="New host" />
+                        <TextBlock Text="{l:Tr 'New host'}" />
                     </StackPanel>
                 </Button>
                 <Button Theme="{StaticResource SecondaryButton}" Command="{Binding QuickConnectCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="8">
                         <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />
-                        <TextBlock Text="Quick connect" />
+                        <TextBlock Text="{l:Tr 'Quick connect'}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
@@ -40,29 +41,29 @@
                         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
                     </Style>
                 </Grid.Styles>
-                <TextBlock Grid.Row="0" Classes="secondary" Text="New host" />
+                <TextBlock Grid.Row="0" Classes="secondary" Text="{l:Tr 'New host'}" />
                 <TextBlock Grid.Row="0" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut NewHost, AsText=True}" />
-                <TextBlock Grid.Row="1" Classes="secondary" Text="Quick connect" />
+                <TextBlock Grid.Row="1" Classes="secondary" Text="{l:Tr 'Quick connect'}" />
                 <TextBlock Grid.Row="1" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut QuickConnect, AsText=True}" />
-                <TextBlock Grid.Row="2" Classes="secondary" Text="Toggle sidebar" />
+                <TextBlock Grid.Row="2" Classes="secondary" Text="{l:Tr 'Toggle sidebar'}" />
                 <TextBlock Grid.Row="2" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut ToggleSidebar, AsText=True}" />
-                <TextBlock Grid.Row="3" Classes="secondary" Text="Toggle bottom panel" />
+                <TextBlock Grid.Row="3" Classes="secondary" Text="{l:Tr 'Toggle bottom panel'}" />
                 <TextBlock Grid.Row="3" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut ToggleBottomPanel, AsText=True}" />
-                <TextBlock Grid.Row="4" Classes="secondary" Text="Find in terminal" />
+                <TextBlock Grid.Row="4" Classes="secondary" Text="{l:Tr 'Find in terminal'}" />
                 <TextBlock Grid.Row="4" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut FindInTerminal, AsText=True}" />
-                <TextBlock Grid.Row="5" Classes="secondary" Text="Split terminal" />
+                <TextBlock Grid.Row="5" Classes="secondary" Text="{l:Tr 'Split terminal'}" />
                 <TextBlock Grid.Row="5" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut SplitRight, AsText=True}" />
-                <TextBlock Grid.Row="6" Classes="secondary" Text="Command palette" />
+                <TextBlock Grid.Row="6" Classes="secondary" Text="{l:Tr 'Command palette'}" />
                 <TextBlock Grid.Row="6" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut CommandPalette, AsText=True}" />
-                <TextBlock Grid.Row="7" Classes="secondary" Text="Local terminal" />
+                <TextBlock Grid.Row="7" Classes="secondary" Text="{l:Tr 'Local terminal'}" />
                 <TextBlock Grid.Row="7" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut NewLocalTerminal, AsText=True}" />
-                <TextBlock Grid.Row="8" Classes="secondary" Text="Next tab" />
+                <TextBlock Grid.Row="8" Classes="secondary" Text="{l:Tr 'Next tab'}" />
                 <TextBlock Grid.Row="8" Grid.Column="1" Classes="key" HorizontalAlignment="Right" Text="{c:Shortcut NextTab, AsText=True}" />
             </Grid>
             <!-- Negative left margin keeps the text in line with the column while the hover fill gets room around it. -->
             <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="8,4" Margin="-8,4,0,0"
                     Command="{Binding AboutCommand}" IsVisible="{Binding AboutCommand, Converter={x:Static ObjectConverters.IsNotNull}}">
-                <TextBlock Classes="hint" Text="{Binding VersionText, StringFormat='{}{0}  ·  About'}" />
+                <TextBlock Classes="hint" Text="{Binding VersionText}" />
             </Button>
         </StackPanel>
     </Grid>

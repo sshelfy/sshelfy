@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -107,9 +108,9 @@ public sealed partial class SftpTabViewModel : TabViewModel
     {
         Follow(value ? PickTerminal() : null);
         if (value && _followed is null)
-            _status.Set($"Open a terminal to {_host.DisplayName} to follow its folder.", StatusLevel.Error);
+            _status.Set(Loc.F("Open a terminal to {0} to follow its folder.", _host.DisplayName), StatusLevel.Error);
         else if (value && _followed?.WorkingDirectory is null)
-            _status.Set("The shell does not report its folder yet. The README explains how to turn this on (OSC 7).");
+            _status.Set(Loc.T("The shell does not report its folder yet. The README explains how to turn this on (OSC 7)."));
     }
 
     /// <summary>The most recently used terminal for this host.</summary>
@@ -252,7 +253,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             return;
         if (string.IsNullOrEmpty(folder))
         {
-            _status.Set("Open a folder in the local panel first.", StatusLevel.Error);
+            _status.Set(Loc.T("Open a folder in the local panel first."), StatusLevel.Error);
             return;
         }
 
@@ -322,7 +323,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
 
     public bool HasSingleSelection => SelectedEntries.Count == 1;
 
-    public string ConnectingText => $"Opening SFTP session to {_host.Endpoint}…";
+    public string ConnectingText => Loc.F("Opening SFTP session to {0}…", _host.Endpoint);
 
     public override string? StatusDetail => IsReady
         ? $"{Entries.Count} items{(SelectedEntries.Count > 0 ? $"  ·  {SelectedEntries.Count} selected" : string.Empty)}"
@@ -340,7 +341,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             var target = await _resolver.ResolveAsync(_host, _password, forcePasswordPrompt, _closed.Token);
             if (target is null)
             {
-                Fail("Connection cancelled.");
+                Fail(Loc.T("Connection cancelled."));
                 return;
             }
 
@@ -351,12 +352,12 @@ public sealed partial class SftpTabViewModel : TabViewModel
                 if (State == SessionState.Connected)
                 {
                     State = SessionState.Disconnected;
-                    ErrorMessage = message ?? "The SFTP session was closed.";
+                    ErrorMessage = message ?? Loc.T("The SFTP session was closed.");
                 }
             });
 
             State = SessionState.Connected;
-            _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName, $"SFTP session to {target.Route} ({target.Endpoint})");
+            _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName, Loc.F("SFTP session to {0} ({1})", target.Route, target.Endpoint));
             var root = new RemoteFolderNodeViewModel(this, "/", "/");
             Folders.Add(root);
             await NavigateToAsync(_startPath ?? _session.HomeDirectory, addToHistory: false);
@@ -589,12 +590,12 @@ public sealed partial class SftpTabViewModel : TabViewModel
         if (_session is null)
             return;
 
-        var name = await _dialogs.PromptAsync("New folder", "Name", confirmText: "Create");
+        var name = await _dialogs.PromptAsync(Loc.T("New folder"), Loc.T("Name"), confirmText: Loc.T("Create"));
         if (name is null)
             return;
         if (!RemotePath.IsValidName(name))
         {
-            _status.Set("That is not a valid folder name.", StatusLevel.Error);
+            _status.Set(Loc.T("That is not a valid folder name."), StatusLevel.Error);
             return;
         }
 
@@ -609,12 +610,12 @@ public sealed partial class SftpTabViewModel : TabViewModel
         if (_session is null || entry is null)
             return;
 
-        var name = await _dialogs.PromptAsync("Rename", "New name", entry.Name, "Rename");
+        var name = await _dialogs.PromptAsync("Rename", Loc.T("New name"), entry.Name, "Rename");
         if (name is null || name == entry.Name)
             return;
         if (!RemotePath.IsValidName(name))
         {
-            _status.Set("That is not a valid name.", StatusLevel.Error);
+            _status.Set(Loc.T("That is not a valid name."), StatusLevel.Error);
             return;
         }
 
@@ -633,7 +634,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : $"{targets.Count} items";
         var includesFolder = targets.Any(t => t.IsDirectory);
         var message = $"Delete {what} on {_host.DisplayName}?{(includesFolder ? " Folders are deleted with all of their contents." : string.Empty)} This cannot be undone.";
-        if (!await _dialogs.ConfirmAsync("Delete", message, "Delete", isDestructive: true))
+        if (!await _dialogs.ConfirmAsync(Loc.T("Delete"), message, Loc.T("Delete"), isDestructive: true))
             return;
 
         await RunAsync(async () =>
@@ -659,7 +660,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             return;
         }
 
-        var folder = await _files.PickFolderAsync("Download to", _settings.Current.LastLocalDirectory ?? DefaultDownloads());
+        var folder = await _files.PickFolderAsync(Loc.T("Download to"), _settings.Current.LastLocalDirectory ?? DefaultDownloads());
         if (folder is null)
             return;
 
@@ -671,14 +672,14 @@ public sealed partial class SftpTabViewModel : TabViewModel
     [RelayCommand]
     private async Task Upload()
     {
-        var paths = await _files.OpenFilesAsync("Upload files", allowMultiple: true, _settings.Current.LastLocalDirectory);
+        var paths = await _files.OpenFilesAsync(Loc.T("Upload files"), allowMultiple: true, _settings.Current.LastLocalDirectory);
         UploadPaths(paths, CurrentPath);
     }
 
     [RelayCommand]
     private async Task UploadFolder()
     {
-        var folder = await _files.PickFolderAsync("Upload folder", _settings.Current.LastLocalDirectory);
+        var folder = await _files.PickFolderAsync(Loc.T("Upload folder"), _settings.Current.LastLocalDirectory);
         if (folder is not null)
             UploadPaths([folder], CurrentPath);
     }
@@ -743,7 +744,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         {
             foreach (var entry in entries)
                 await _session.RenameAsync(entry.Entry.FullPath, RemotePath.Combine(targetDirectory, entry.Name));
-        }, $"Moved {entries.Count} item(s) to {targetDirectory}");
+        }, Loc.F("Moved {0} item(s) to {1}", entries.Count, targetDirectory));
         InvalidateTree(CurrentPath);
         InvalidateTree(targetDirectory);
     }
@@ -828,7 +829,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             var bytes = buffer.ToArray();
             if (EditorTabViewModel.LooksBinary(bytes))
             {
-                if (await _dialogs.ConfirmAsync("Binary file", $"\"{entry.Name}\" does not look like text. Download it instead?", "Download"))
+                if (await _dialogs.ConfirmAsync(Loc.T("Binary file"), $"\"{entry.Name}\" does not look like text. Download it instead?", Loc.T("Download")))
                     await Download();
                 return;
             }
@@ -850,7 +851,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
     {
         if (_session is null || Local?.CurrentPath is not { Length: > 0 } localRoot)
         {
-            _status.Set("Open a folder in the local panel first.", StatusLevel.Error);
+            _status.Set(Loc.T("Open a folder in the local panel first."), StatusLevel.Error);
             return;
         }
 
@@ -890,7 +891,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
                 return;
             }
 
-            _status.Set($"Editing {entry.Name}: saved changes upload to {_host.DisplayName} while this tab is open", StatusLevel.Ok);
+            _status.Set(Loc.F("Editing {0}: saved changes upload to {1} while this tab is open", entry.Name, _host.DisplayName), StatusLevel.Ok);
         }
         catch (Exception ex) when (ex is SftpOperationException or IOException or UnauthorizedAccessException)
         {
@@ -909,7 +910,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SftpOperationException or ObjectDisposedException)
             {
-                _status.Set($"Could not upload {RemotePath.Name(edit.RemotePath)}: {ex.Message}", StatusLevel.Error);
+                _status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(edit.RemotePath), ex.Message), StatusLevel.Error);
             }
         }
 
@@ -920,18 +921,18 @@ public sealed partial class SftpTabViewModel : TabViewModel
     private sealed class ExternalEditCallbacks(SftpTabViewModel tab) : IExternalEditCallbacks
     {
         public Task<bool> ConfirmOverwriteAsync(string remotePath) => Dispatcher.UIThread.InvokeAsync(() =>
-            tab._dialogs.ConfirmAsync("File changed on the server",
+            tab._dialogs.ConfirmAsync(Loc.T("File changed on the server"),
                 $"{RemotePath.Name(remotePath)} changed on {tab._host.DisplayName} since you opened it. Upload your version over it?",
                 "Overwrite", isDestructive: true));
 
         public void Uploaded(string remotePath) => Dispatcher.UIThread.Post(() =>
         {
-            tab._status.Set($"Uploaded {RemotePath.Name(remotePath)} to {tab._host.DisplayName}", StatusLevel.Ok);
+            tab._status.Set(Loc.F("Uploaded {0} to {1}", RemotePath.Name(remotePath), tab._host.DisplayName), StatusLevel.Ok);
             _ = tab.RefreshIfShowingAsync(RemotePath.Parent(remotePath));
         });
 
         public void Failed(string remotePath, string message) =>
-            Dispatcher.UIThread.Post(() => tab._status.Set($"Could not upload {RemotePath.Name(remotePath)}: {message}", StatusLevel.Error));
+            Dispatcher.UIThread.Post(() => tab._status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(remotePath), message), StatusLevel.Error));
     }
 
     /// <summary>Keeps the session alive while an editor tab still uses it.</summary>

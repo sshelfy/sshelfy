@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -56,7 +57,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         Rebuild();
     }
 
-    public override string Title => "Hosts";
+    public override string Title => Loc.T("Hosts");
 
     public override AppIcon Icon => AppIcon.Server;
 
@@ -116,7 +117,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     private async Task NewGroup(HostTreeNodeViewModel? context)
     {
         Guid? parentId = context is GroupNodeViewModel g ? g.Id : null;
-        var name = await _dialogs.PromptAsync(parentId is null ? "New group" : "New subgroup", "Name", confirmText: "Create");
+        var name = await _dialogs.PromptAsync(parentId is null ? Loc.T("New group") : Loc.T("New subgroup"), Loc.T("Name"), confirmText: Loc.T("Create"));
         if (name is null)
             return;
 
@@ -144,7 +145,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
                 break;
 
             case GroupNodeViewModel g:
-                var name = await _dialogs.PromptAsync("Rename group", "Name", g.Name, "Rename");
+                var name = await _dialogs.PromptAsync(Loc.T("Rename group"), "Name", g.Name, "Rename");
                 if (name is not null && name != g.Name)
                     await _catalog.SaveGroupAsync(g.Group with { Name = name });
                 break;
@@ -175,7 +176,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         switch (node ?? SelectedNode)
         {
             case HostNodeViewModel h:
-                if (await _dialogs.ConfirmAsync("Delete host", $"Delete \"{h.Name}\" and its saved password? This cannot be undone.", "Delete", true))
+                if (await _dialogs.ConfirmAsync(Loc.T("Delete host"), $"Delete \"{h.Name}\" and its saved password? This cannot be undone.", Loc.T("Delete"), true))
                 {
                     await _catalog.DeleteHostAsync(h.Id);
                     _status.Set($"Deleted {h.Name}");
@@ -187,7 +188,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
                 var message = g.HostCount == 0
                     ? $"Delete the group \"{g.Name}\"?"
                     : $"Delete the group \"{g.Name}\"? Its {g.HostCount} host(s) will move to the parent group.";
-                if (await _dialogs.ConfirmAsync("Delete group", message, "Delete", true))
+                if (await _dialogs.ConfirmAsync(Loc.T("Delete group"), message, Loc.T("Delete"), true))
                     await _catalog.DeleteGroupAsync(g.Id);
                 break;
         }
@@ -274,7 +275,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         _status.Set($"Imported {string.Join(", ", parts)}", StatusLevel.Ok);
 
         if (result.Warnings.Count > 0)
-            await _dialogs.ConfirmAsync("Imported with notes", string.Join("\n\n", result.Warnings), "OK");
+            await _dialogs.ConfirmAsync(Loc.T("Imported with notes"), string.Join("\n\n", result.Warnings), "OK");
     }
 
     private void Select(Guid id)

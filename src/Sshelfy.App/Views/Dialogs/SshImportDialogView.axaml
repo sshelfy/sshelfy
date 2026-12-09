@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -7,7 +8,7 @@
     <StackPanel Margin="24,4,24,20" Spacing="14">
         <!-- Source -->
         <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasSeveralSources}">
-            <TextBlock Classes="label" Margin="0,0,16,0" VerticalAlignment="Center" Text="From" />
+            <TextBlock Classes="label" Margin="0,0,16,0" VerticalAlignment="Center" Text="{l:Tr 'From'}" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Sources}" SelectedItem="{Binding SelectedSource}" HorizontalAlignment="Stretch">
                 <ComboBox.ItemTemplate>
                     <DataTemplate DataType="dialogs:ImportSourceOption">
@@ -19,7 +20,7 @@
         <DockPanel>
             <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,2" MinHeight="22"
                     IsVisible="{Binding CanChooseFile}" Command="{Binding ChooseFileCommand}">
-                <TextBlock Classes="small secondary" Text="Choose file…" />
+                <TextBlock Classes="small secondary" Text="{l:Tr 'Choose file…'}" />
             </Button>
             <TextBlock Classes="hint mono" VerticalAlignment="Center" Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" />
         </DockPanel>
@@ -27,7 +28,7 @@
         <!-- Cloud account: a token, used once -->
         <StackPanel IsVisible="{Binding IsCloud}" Spacing="6">
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox Height="30" PasswordChar="•" Text="{Binding CloudToken}" PlaceholderText="API token">
+                <TextBox Height="30" PasswordChar="•" Text="{Binding CloudToken}" PlaceholderText="{l:Tr 'API token'}">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding LoadCloudCommand}" />
                     </TextBox.KeyBindings>
@@ -35,7 +36,7 @@
                 <Button Grid.Column="1" Theme="{StaticResource SecondaryButton}" Height="30" Command="{Binding LoadCloudCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <ProgressBar IsIndeterminate="True" Width="20" MinWidth="20" VerticalAlignment="Center" IsVisible="{Binding IsFetching}" />
-                        <TextBlock Text="Load" />
+                        <TextBlock Text="{l:Tr 'Load'}" />
                     </StackPanel>
                 </Button>
             </Grid>
@@ -51,9 +52,9 @@
         <!-- Host list -->
         <DockPanel IsVisible="{Binding HasCandidates}">
             <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,2" MinHeight="22" Command="{Binding SelectAllCommand}">
-                <TextBlock Classes="small secondary" Text="Select all / none" />
+                <TextBlock Classes="small secondary" Text="{l:Tr 'Select all / none'}" />
             </Button>
-            <TextBlock Classes="label" Margin="0" VerticalAlignment="Center" Text="Hosts" />
+            <TextBlock Classes="label" Margin="0" VerticalAlignment="Center" Text="{l:Tr 'Hosts'}" />
         </DockPanel>
         <Border IsVisible="{Binding HasCandidates}" Background="{DynamicResource Brush.SurfaceSunken}"
                 CornerRadius="{StaticResource Radius.Md}" MaxHeight="260">
@@ -68,7 +69,7 @@
                                             <c:Icon Classes="tertiary" Size="12" Data="{StaticResource Icon.KeyRound}" />
                                             <TextBlock Classes="caption" Text="{Binding KeyName}" />
                                         </StackPanel>
-                                        <TextBlock Classes="caption" IsVisible="{Binding AlreadyExists}" Text="Already saved" />
+                                        <TextBlock Classes="caption" IsVisible="{Binding AlreadyExists}" Text="{l:Tr 'Already saved'}" />
                                     </StackPanel>
                                     <StackPanel Spacing="1">
                                         <TextBlock FontWeight="Medium" Text="{Binding Alias}" TextTrimming="CharacterEllipsis" />
@@ -83,7 +84,7 @@
         </Border>
 
         <Grid ColumnDefinitions="Auto,*" IsVisible="{Binding HasCandidates}">
-            <TextBlock Classes="label" Margin="0,0,16,0" VerticalAlignment="Center" Text="Add to" />
+            <TextBlock Classes="label" Margin="0,0,16,0" VerticalAlignment="Center" Text="{l:Tr 'Add to'}" />
             <ComboBox Grid.Column="1" ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalAlignment="Stretch">
                 <ComboBox.ItemTemplate>
                     <DataTemplate DataType="dialogs:ImportGroupOption">
@@ -100,17 +101,17 @@
         <Border IsVisible="{Binding HasWarnings}" Background="{DynamicResource Brush.SurfaceSunken}"
                 CornerRadius="{StaticResource Radius.Md}" Padding="12,8">
             <StackPanel Spacing="4">
-                <TextBlock Classes="label" Margin="0" Text="Notes" />
+                <TextBlock Classes="label" Margin="0" Text="{l:Tr 'Notes'}" />
                 <TextBlock Classes="hint" Text="{Binding WarningsText}" />
             </StackPanel>
         </Border>
 
         <TextBlock Classes="hint" IsVisible="{Binding HasCandidates}"
-                   Text="Key files are copied into the encrypted vault; hosts without a usable key use password login. Passwords are not imported." />
+                   Text="{l:Tr 'Key files are copied into the encrypted vault; hosts without a usable key use password login. Passwords are not imported.'}" />
 
         <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
                 <Button Theme="{StaticResource PrimaryButton}" Content="{Binding ImportButtonText}" Command="{Binding ImportCommand}" IsDefault="True" />
             </StackPanel>
             <TextBlock Classes="error" VerticalAlignment="Center" Margin="0,0,12,0"

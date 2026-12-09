@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
@@ -20,7 +21,7 @@ public sealed partial class KeyImportDialogViewModel : DialogViewModel<SshKeyPro
         _files = files;
     }
 
-    public override string Title => "Import private key";
+    public override string Title => Loc.T("Import private key");
 
     public override double Width => 520;
 
@@ -41,14 +42,14 @@ public sealed partial class KeyImportDialogViewModel : DialogViewModel<SshKeyPro
     private async Task Browse()
     {
         var sshDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".ssh");
-        var paths = await _files.OpenFilesAsync("Choose a private key", startDirectory: sshDir);
+        var paths = await _files.OpenFilesAsync(Loc.T("Choose a private key"), startDirectory: sshDir);
         if (paths.Count == 0)
             return;
 
         var info = new FileInfo(paths[0]);
         if (info.Length > MaxKeyFileSize)
         {
-            Error = "That file is too large to be a private key.";
+            Error = Loc.T("That file is too large to be a private key.");
             return;
         }
 
@@ -77,7 +78,7 @@ public sealed partial class KeyImportDialogViewModel : DialogViewModel<SshKeyPro
         }
         catch (VaultLockedException)
         {
-            Error = "Unlock the vault first.";
+            Error = Loc.T("Unlock the vault first.");
         }
         finally
         {

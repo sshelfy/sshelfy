@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -35,7 +36,7 @@ public sealed partial class SnippetVariablesDialogViewModel : DialogViewModel<IR
     public SnippetVariablesDialogViewModel(Snippet snippet, bool run)
     {
         _snippet = snippet;
-        ConfirmText = run ? "Run" : "Insert";
+        ConfirmText = run ? Loc.T("Run") : Loc.T("Insert");
 
         var variables = SnippetTemplate.Variables(snippet.Command);
         for (var i = 0; i < variables.Count; i++)
@@ -46,7 +47,7 @@ public sealed partial class SnippetVariablesDialogViewModel : DialogViewModel<IR
         }
     }
 
-    public override string Title => _snippet.Name.Length > 0 ? _snippet.Name : "Run snippet";
+    public override string Title => _snippet.Name.Length > 0 ? _snippet.Name : Loc.T("Run snippet");
 
     public override double Width => 480;
 

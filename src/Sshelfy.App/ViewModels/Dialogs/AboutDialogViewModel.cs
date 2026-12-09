@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
@@ -7,18 +8,18 @@ namespace Sshelfy.App.ViewModels.Dialogs;
 /// <summary>Version, license, project links, the update check and problem reports.</summary>
 public sealed partial class AboutDialogViewModel(IShellIntegration shell, string dataDirectory, UpdateService? updates = null) : DialogViewModel<bool>
 {
-    public override string Title => "About sshelfy";
+    public override string Title => Loc.T("About sshelfy");
 
     public override double Width => 420;
 
-    public string Version => $"Version {AppInfo.Version}";
+    public string Version => Loc.F("Version {0}", AppInfo.Version);
 
     public string Copyright => AppInfo.Copyright;
 
     public string Runtime => $".NET {Environment.Version}  ·  {System.Runtime.InteropServices.RuntimeInformation.OSDescription}";
 
     /// <summary>Shown when the data travels with the program (a sshelfy-data folder next to it).</summary>
-    public string? PortableNote => DataLocation.IsPortable ? $"Portable: data in {dataDirectory}" : null;
+    public string? PortableNote => DataLocation.IsPortable ? Loc.F("Portable: data in {0}", dataDirectory) : null;
 
     public bool CanCheckForUpdates => updates is not null;
 
@@ -41,7 +42,7 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
         if (updates is null || IsChecking)
             return;
         IsChecking = true;
-        UpdateStatus = "Checking…";
+        UpdateStatus = Loc.T("Checking…");
         try
         {
             var result = await updates.CheckNowAsync();
@@ -49,8 +50,8 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
             UpdateStatus = result switch
             {
                 UpdateCheckResult.Available => updates.UpdateText,
-                UpdateCheckResult.UpToDate => "You have the latest version.",
-                _ => "No release found (offline, or none published yet).",
+                UpdateCheckResult.UpToDate => Loc.T("You have the latest version."),
+                _ => Loc.T("No release found (offline, or none published yet)."),
             };
         }
         finally

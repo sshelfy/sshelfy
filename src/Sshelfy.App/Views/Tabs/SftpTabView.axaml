@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:sftp="using:Sshelfy.App.ViewModels.Sftp"
@@ -66,28 +67,28 @@
                         BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
                     <DockPanel>
                         <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Theme="{StaticResource IconButton}" Command="{Binding GoUpCommand}" ToolTip.Tip="Parent folder">
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding GoUpCommand}" ToolTip.Tip="{l:Tr 'Parent folder'}">
                                 <c:Icon Size="14" Data="{StaticResource Icon.ArrowUp}" />
                             </Button>
-                            <Button Theme="{StaticResource IconButton}" Command="{Binding GoHomeCommand}" ToolTip.Tip="Home folder">
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding GoHomeCommand}" ToolTip.Tip="{l:Tr 'Home folder'}">
                                 <c:Icon Size="14" Data="{StaticResource Icon.House}" />
                             </Button>
                         </StackPanel>
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Theme="{StaticResource IconButton}" Command="{Binding NewFolderCommand}" ToolTip.Tip="New folder">
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding NewFolderCommand}" ToolTip.Tip="{l:Tr 'New folder'}">
                                 <c:Icon Size="14" Data="{StaticResource Icon.FolderPlus}" />
                             </Button>
-                            <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding ShowHidden}" ToolTip.Tip="Show hidden files">
+                            <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding ShowHidden}" ToolTip.Tip="{l:Tr 'Show hidden files'}">
                                 <c:Icon Size="14" Data="{StaticResource Icon.Eye}" />
                             </ToggleButton>
                             <Button Theme="{StaticResource IconButton}" IsEnabled="{Binding HasSelection}"
                                     Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).CopyToRemoteCommand, FallbackValue={x:Null}}"
-                                    ToolTip.Tip="Upload selected to the server (F5)">
+                                    ToolTip.Tip="{l:Tr 'Upload selected to the server (F5)'}">
                                 <c:Icon Size="14" Classes="accent" Data="{StaticResource Icon.Upload}" />
                             </Button>
                         </StackPanel>
                         <TextBox Classes="search" Margin="4,0" Text="{Binding PathInput}"
-                                 PlaceholderText="This PC" ToolTip.Tip="{Binding DisplayPath}">
+                                 PlaceholderText="{l:Tr 'This PC'}" ToolTip.Tip="{Binding DisplayPath}">
                             <TextBox.KeyBindings>
                                 <KeyBinding Gesture="Enter" Command="{Binding SubmitPathCommand}" />
                             </TextBox.KeyBindings>
@@ -105,7 +106,7 @@
                         <Button Grid.Column="0" Classes="sortHeader" Theme="{StaticResource GhostButton}" Margin="20,0,0,0"
                                 Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Name}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Classes="columnHeader" Text="This computer" />
+                                <TextBlock Classes="columnHeader" Text="{l:Tr 'This computer'}" />
                                 <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.NameArrow, Converter={x:Static conv:IconConverter.Instance}}" />
                             </StackPanel>
                         </Button>
@@ -113,13 +114,13 @@
                                 Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Size}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
                                 <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.SizeArrow, Converter={x:Static conv:IconConverter.Instance}}" />
-                                <TextBlock Classes="columnHeader" Text="Size" />
+                                <TextBlock Classes="columnHeader" Text="{l:Tr 'Size'}" />
                             </StackPanel>
                         </Button>
                         <Button Grid.Column="2" Classes="sortHeader" Theme="{StaticResource GhostButton}" Margin="-4,0,0,0"
                                 Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Modified}">
                             <StackPanel Orientation="Horizontal" Spacing="4">
-                                <TextBlock Classes="columnHeader" Text="Modified" />
+                                <TextBlock Classes="columnHeader" Text="{l:Tr 'Modified'}" />
                                 <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.ModifiedArrow, Converter={x:Static conv:IconConverter.Instance}}" />
                             </StackPanel>
                         </Button>
@@ -159,19 +160,19 @@
                                         b:DragDropBehaviors.ItemsCommand="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).DropOnLocalCommand}">
                                     <Border.ContextMenu>
                                         <ContextMenu>
-                                            <MenuItem Header="Open" InputGesture="Enter"
+                                            <MenuItem Header="{l:Tr 'Open'}" InputGesture="Enter"
                                                       Command="{Binding $parent[ListBox].((sftp:LocalPaneViewModel)DataContext).OpenCommand, FallbackValue={x:Null}}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="Upload to the server" InputGesture="F5"
+                                            <MenuItem Header="{l:Tr 'Upload to the server'}" InputGesture="F5"
                                                       Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).CopyToRemoteCommand, FallbackValue={x:Null}}" />
-                                            <MenuItem Header="Show in file manager"
+                                            <MenuItem Header="{l:Tr 'Show in file manager'}"
                                                       Command="{Binding $parent[ListBox].((sftp:LocalPaneViewModel)DataContext).RevealCommand, FallbackValue={x:Null}}"
                                                       CommandParameter="{Binding}" />
                                             <Separator />
-                                            <MenuItem Header="Rename" InputGesture="F2"
+                                            <MenuItem Header="{l:Tr 'Rename'}" InputGesture="F2"
                                                       Command="{Binding $parent[ListBox].((sftp:LocalPaneViewModel)DataContext).RenameCommand, FallbackValue={x:Null}}"
                                                       CommandParameter="{Binding}" />
-                                            <MenuItem Header="Delete" InputGesture="Delete"
+                                            <MenuItem Header="{l:Tr 'Delete'}" InputGesture="Delete"
                                                       Command="{Binding $parent[ListBox].((sftp:LocalPaneViewModel)DataContext).DeleteCommand, FallbackValue={x:Null}}" />
                                         </ContextMenu>
                                     </Border.ContextMenu>
@@ -198,7 +199,7 @@
                     </ListBox>
 
                     <TextBlock Classes="secondary" HorizontalAlignment="Center" VerticalAlignment="Center"
-                               IsVisible="{Binding IsEmpty}" Text="This folder is empty" />
+                               IsVisible="{Binding IsEmpty}" Text="{l:Tr 'This folder is empty'}" />
 
                     <Border Classes="dropHint" IsVisible="False" IsHitTestVisible="False" Margin="10"
                             BorderBrush="{DynamicResource Brush.Accent}" BorderThickness="1.5" CornerRadius="{StaticResource Radius.Lg}"
@@ -220,64 +221,64 @@
                     BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
                 <DockPanel>
                     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoBackCommand}" ToolTip.Tip="Back">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoBackCommand}" ToolTip.Tip="{l:Tr 'Back'}">
                             <c:Icon Data="{StaticResource Icon.ChevronLeft}" />
                         </Button>
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoForwardCommand}" ToolTip.Tip="Forward">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoForwardCommand}" ToolTip.Tip="{l:Tr 'Forward'}">
                             <c:Icon Data="{StaticResource Icon.ChevronRight}" />
                         </Button>
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoUpCommand}" ToolTip.Tip="Parent folder (Backspace)">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoUpCommand}" ToolTip.Tip="{l:Tr 'Parent folder (Backspace)'}">
                             <c:Icon Data="{StaticResource Icon.ArrowUp}" />
                         </Button>
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoHomeCommand}" ToolTip.Tip="Home folder">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding GoHomeCommand}" ToolTip.Tip="{l:Tr 'Home folder'}">
                             <c:Icon Data="{StaticResource Icon.House}" />
                         </Button>
                         <Border Classes="vline" Height="18" Margin="6,0" />
                     </StackPanel>
 
                     <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh (F5)">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip.Tip="{l:Tr 'Refresh (F5)'}">
                             <c:Icon Data="{StaticResource Icon.RefreshCw}" />
                         </Button>
-                        <Button Theme="{StaticResource IconButton}" Command="{Binding NewFolderCommand}" ToolTip.Tip="New folder">
+                        <Button Theme="{StaticResource IconButton}" Command="{Binding NewFolderCommand}" ToolTip.Tip="{l:Tr 'New folder'}">
                             <c:Icon Data="{StaticResource Icon.FolderPlus}" />
                         </Button>
-                        <Button Theme="{StaticResource IconButton}" ToolTip.Tip="Upload">
+                        <Button Theme="{StaticResource IconButton}" ToolTip.Tip="{l:Tr 'Upload'}">
                             <c:Icon Data="{StaticResource Icon.Upload}" />
                             <Button.Flyout>
                                 <MenuFlyout Placement="BottomEdgeAlignedRight">
-                                    <MenuItem Header="Upload files…" Command="{Binding UploadCommand}" />
-                                    <MenuItem Header="Upload folder…" Command="{Binding UploadFolderCommand}" />
+                                    <MenuItem Header="{l:Tr 'Upload files…'}" Command="{Binding UploadCommand}" />
+                                    <MenuItem Header="{l:Tr 'Upload folder…'}" Command="{Binding UploadFolderCommand}" />
                                 </MenuFlyout>
                             </Button.Flyout>
                         </Button>
                         <Button Theme="{StaticResource IconButton}" Command="{Binding DownloadCommand}" IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Download selected">
+                                ToolTip.Tip="{l:Tr 'Download selected'}">
                             <c:Icon Data="{StaticResource Icon.Download}" />
                         </Button>
                         <Button Theme="{StaticResource IconButton}" Command="{Binding DeleteCommand}" IsEnabled="{Binding HasSelection}"
-                                ToolTip.Tip="Delete selected (Del)">
+                                ToolTip.Tip="{l:Tr 'Delete selected (Del)'}">
                             <c:Icon Data="{StaticResource Icon.Trash2}" />
                         </Button>
-                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding ShowHidden}" ToolTip.Tip="Show hidden files">
+                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding ShowHidden}" ToolTip.Tip="{l:Tr 'Show hidden files'}">
                             <c:Icon Data="{StaticResource Icon.Eye}" />
                         </ToggleButton>
-                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding FollowTerminal}" ToolTip.Tip="Follow the terminal's current folder">
+                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding FollowTerminal}" ToolTip.Tip="{l:Tr 'Follow the terminal’s current folder'}">
                             <c:Icon Data="{StaticResource Icon.FolderSync}" />
                         </ToggleButton>
-                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding IsPreviewOpen}" ToolTip.Tip="Preview the selected file">
+                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding IsPreviewOpen}" ToolTip.Tip="{l:Tr 'Preview the selected file'}">
                             <c:Icon Data="{StaticResource Icon.PanelRight}" />
                         </ToggleButton>
                         <Button Theme="{StaticResource IconButton}" IsVisible="{Binding IsDualPane}" Command="{Binding CompareFoldersCommand}"
-                                ToolTip.Tip="Compare the two folders and copy what differs">
+                                ToolTip.Tip="{l:Tr 'Compare the two folders and copy what differs'}">
                             <c:Icon Data="{StaticResource Icon.ArrowLeftRight}" />
                         </Button>
-                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding IsDualPane}" ToolTip.Tip="Two panels: this computer and the server">
+                        <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding IsDualPane}" ToolTip.Tip="{l:Tr 'Two panels: this computer and the server'}">
                             <c:Icon Data="{StaticResource Icon.Columns2}" />
                         </ToggleButton>
                     </StackPanel>
 
-                    <TextBox Classes="search" Margin="0,0,6,0" VerticalAlignment="Center" Text="{Binding Filter}" PlaceholderText="Filter">
+                    <TextBox Classes="search" Margin="0,0,6,0" VerticalAlignment="Center" Text="{Binding Filter}" PlaceholderText="{l:Tr 'Filter'}">
                         <TextBox.InnerLeftContent>
                             <c:Icon Classes="tertiary" Size="13" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
                         </TextBox.InnerLeftContent>
@@ -305,10 +306,10 @@
                                 Data="{StaticResource Icon.FolderOpen}" />
                         <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                             <TextBlock Classes="caption" VerticalAlignment="Center" Margin="8,0,6,0" Text="{Binding StatusDetail}" />
-                            <Button Theme="{StaticResource IconButton}" Command="{Binding EditPathCommand}" ToolTip.Tip="Type a path">
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding EditPathCommand}" ToolTip.Tip="{l:Tr 'Type a path'}">
                                 <c:Icon Size="13" Data="{StaticResource Icon.Pencil}" />
                             </Button>
-                            <Button Theme="{StaticResource IconButton}" Command="{Binding CopyCurrentPathCommand}" ToolTip.Tip="Copy this folder's path">
+                            <Button Theme="{StaticResource IconButton}" Command="{Binding CopyCurrentPathCommand}" ToolTip.Tip="{l:Tr 'Copy this folder’s path'}">
                                 <c:Icon Size="13" Data="{StaticResource Icon.Copy}" />
                             </Button>
                         </StackPanel>
@@ -384,7 +385,7 @@
                             <Button Grid.Column="0" Classes="sortHeader" Theme="{StaticResource GhostButton}" Margin="20,0,0,0"
                                     Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Name}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Classes="columnHeader" Text="Name" />
+                                    <TextBlock Classes="columnHeader" Text="{l:Tr 'Name'}" />
                                     <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.NameArrow, Converter={x:Static conv:IconConverter.Instance}}" />
                                 </StackPanel>
                             </Button>
@@ -392,17 +393,17 @@
                                     Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Size}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
                                     <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.SizeArrow, Converter={x:Static conv:IconConverter.Instance}}" />
-                                    <TextBlock Classes="columnHeader" Text="Size" />
+                                    <TextBlock Classes="columnHeader" Text="{l:Tr 'Size'}" />
                                 </StackPanel>
                             </Button>
                             <Button Grid.Column="2" Classes="sortHeader" Theme="{StaticResource GhostButton}" Margin="-4,0,0,0"
                                     Command="{Binding Sort.SortByCommand}" CommandParameter="{x:Static sftp:FileSortColumn.Modified}">
                                 <StackPanel Orientation="Horizontal" Spacing="4">
-                                    <TextBlock Classes="columnHeader" Text="Modified" />
+                                    <TextBlock Classes="columnHeader" Text="{l:Tr 'Modified'}" />
                                     <c:Icon Size="11" Classes="tertiary" Data="{Binding Sort.ModifiedArrow, Converter={x:Static conv:IconConverter.Instance}}" />
                                 </StackPanel>
                             </Button>
-                            <TextBlock Grid.Column="3" Classes="columnHeader" Text="Permissions" />
+                            <TextBlock Grid.Column="3" Classes="columnHeader" Text="{l:Tr 'Permissions'}" />
                         </Grid>
                     </Border>
 
@@ -443,29 +444,29 @@
                                             b:DragDropBehaviors.FilesCommand="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).DropFilesCommand}">
                                         <Border.ContextMenu>
                                             <ContextMenu>
-                                                <MenuItem Header="Open" InputGesture="Enter"
+                                                <MenuItem Header="{l:Tr 'Open'}" InputGesture="Enter"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).OpenCommand, FallbackValue={x:Null}}"
                                                           CommandParameter="{Binding}" />
-                                                <MenuItem Header="Edit in external editor" IsVisible="{Binding !IsDirectory}"
+                                                <MenuItem Header="{l:Tr 'Edit in external editor'}" IsVisible="{Binding !IsDirectory}"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).EditExternallyCommand, FallbackValue={x:Null}}"
                                                           CommandParameter="{Binding}" />
-                                                <MenuItem Header="Download…"
+                                                <MenuItem Header="{l:Tr 'Download…'}"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).DownloadCommand, FallbackValue={x:Null}}" />
-                                                <MenuItem Header="Copy to local panel" InputGesture="F5"
+                                                <MenuItem Header="{l:Tr 'Copy to local panel'}" InputGesture="F5"
                                                           IsVisible="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).IsDualPane, FallbackValue=False}"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).CopyToLocalCommand, FallbackValue={x:Null}}" />
                                                 <Separator />
-                                                <MenuItem Header="Rename" InputGesture="F2"
+                                                <MenuItem Header="{l:Tr 'Rename'}" InputGesture="F2"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).RenameCommand, FallbackValue={x:Null}}"
                                                           CommandParameter="{Binding}" />
-                                                <MenuItem Header="Copy path"
+                                                <MenuItem Header="{l:Tr 'Copy path'}"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).CopyPathCommand, FallbackValue={x:Null}}"
                                                           CommandParameter="{Binding}" />
-                                                <MenuItem Header="Properties…" InputGesture="Alt+Enter"
+                                                <MenuItem Header="{l:Tr 'Properties…'}" InputGesture="Alt+Enter"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).PropertiesCommand, FallbackValue={x:Null}}"
                                                           CommandParameter="{Binding}" />
                                                 <Separator />
-                                                <MenuItem Header="Delete" InputGesture="Delete"
+                                                <MenuItem Header="{l:Tr 'Delete'}" InputGesture="Delete"
                                                           Command="{Binding $parent[UserControl].((tabs:SftpTabViewModel)DataContext).DeleteCommand, FallbackValue={x:Null}}" />
                                             </ContextMenu>
                                         </Border.ContextMenu>
@@ -496,8 +497,8 @@
 
                         <StackPanel IsVisible="{Binding IsEmptyFolder}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
                             <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.FolderOpen}" />
-                            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="This folder is empty" />
-                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="Drop files here to upload them" />
+                            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'This folder is empty'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{l:Tr 'Drop files here to upload them'}" />
                         </StackPanel>
 
                         <!-- Shown while files are dragged over the list -->
@@ -521,7 +522,7 @@
                                 BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
                             <DockPanel>
                                 <ToggleButton DockPanel.Dock="Right" Theme="{StaticResource IconToggleButton}" IsVisible="{Binding IsText}"
-                                              IsChecked="{Binding IsFollowing}" ToolTip.Tip="Follow: show lines as they are added (like tail -f)">
+                                              IsChecked="{Binding IsFollowing}" ToolTip.Tip="{l:Tr 'Follow: show lines as they are added (like tail -f)'}">
                                     <c:Icon Size="14" Data="{StaticResource Icon.ArrowDownToLine}" />
                                 </ToggleButton>
                                 <TextBlock Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
@@ -555,13 +556,13 @@
                 <Border Width="40" Height="40" CornerRadius="20" HorizontalAlignment="Center" Background="{DynamicResource Brush.Danger.Subtle}">
                     <c:Icon Size="20" Foreground="{DynamicResource Brush.Danger}" Data="{StaticResource Icon.CircleAlert}" />
                 </Border>
-                <TextBlock Classes="title" HorizontalAlignment="Center" Text="SFTP session unavailable" />
+                <TextBlock Classes="title" HorizontalAlignment="Center" Text="{l:Tr 'SFTP session unavailable'}" />
                 <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0">
-                    <Button Theme="{StaticResource SecondaryButton}" Content="Close tab"
+                    <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Close tab'}"
                             Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand}"
                             CommandParameter="{Binding}" />
-                    <Button Theme="{StaticResource PrimaryButton}" Content="Try again" Command="{Binding ReconnectCommand}" />
+                    <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Try again'}" Command="{Binding ReconnectCommand}" />
                 </StackPanel>
             </StackPanel>
         </Panel>

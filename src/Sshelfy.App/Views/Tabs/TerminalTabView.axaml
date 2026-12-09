@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:vm="using:Sshelfy.App.ViewModels"
@@ -32,7 +33,7 @@
                 <KeyBinding Gesture="Escape" Command="{Binding Search.CloseCommand}" />
             </Border.KeyBindings>
             <StackPanel Orientation="Horizontal" Spacing="4">
-                <TextBox Classes="search" Width="220" PlaceholderText="Find"
+                <TextBox Classes="search" Width="220" PlaceholderText="{l:Tr 'Find'}"
                          Text="{Binding Search.Query}"
                          b:InputBehaviors.FocusTrigger="{Binding Search.FocusRequest}">
                     <TextBox.InnerLeftContent>
@@ -43,22 +44,22 @@
                         <KeyBinding Gesture="Shift+Enter" Command="{Binding Search.NextCommand}" />
                     </TextBox.KeyBindings>
                 </TextBox>
-                <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding Search.MatchCase}" ToolTip.Tip="Match case">
-                    <TextBlock Classes="small" Text="Aa" FontWeight="Medium" />
+                <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding Search.MatchCase}" ToolTip.Tip="{l:Tr 'Match case'}">
+                    <TextBlock Classes="small" Text="{l:Tr 'Aa'}" FontWeight="Medium" />
                 </ToggleButton>
-                <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding Search.UseRegex}" ToolTip.Tip="Regular expression">
+                <ToggleButton Theme="{StaticResource IconToggleButton}" IsChecked="{Binding Search.UseRegex}" ToolTip.Tip="{l:Tr 'Regular expression'}">
                     <TextBlock Classes="small mono" Text=".*" FontWeight="Medium" />
                 </ToggleButton>
                 <TextBlock Classes="small" MinWidth="70" TextAlignment="Center" VerticalAlignment="Center"
                            Text="{Binding Search.Summary}"
                            Foreground="{DynamicResource Brush.Text.Secondary}" />
-                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.PreviousCommand}" ToolTip.Tip="Previous match (Enter)">
+                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.PreviousCommand}" ToolTip.Tip="{l:Tr 'Previous match (Enter)'}">
                     <c:Icon Size="14" Data="{StaticResource Icon.ChevronUp}" />
                 </Button>
-                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.NextCommand}" ToolTip.Tip="Next match (Shift+Enter)">
+                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.NextCommand}" ToolTip.Tip="{l:Tr 'Next match (Shift+Enter)'}">
                     <c:Icon Size="14" Data="{StaticResource Icon.ChevronDown}" />
                 </Button>
-                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.CloseCommand}" ToolTip.Tip="Close (Esc)">
+                <Button Theme="{StaticResource IconButton}" Command="{Binding Search.CloseCommand}" ToolTip.Tip="{l:Tr 'Close (Esc)'}">
                     <c:Icon Size="14" Data="{StaticResource Icon.X}" />
                 </Button>
             </StackPanel>
@@ -77,13 +78,13 @@
                             Background="{DynamicResource Brush.Danger.Subtle}">
                         <c:Icon Size="20" Foreground="{DynamicResource Brush.Danger}" Data="{StaticResource Icon.CircleAlert}" />
                     </Border>
-                    <TextBlock Classes="title" HorizontalAlignment="Center" Text="Couldn't connect" />
+                    <TextBlock Classes="title" HorizontalAlignment="Center" Text="{l:Tr 'Couldn’t connect'}" />
                     <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding ErrorMessage}" />
                     <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Spacing="8" Margin="0,8,0,0">
-                        <Button Theme="{StaticResource SecondaryButton}" Content="Close tab"
+                        <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Close tab'}"
                                 Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).Workspace.CloseTabCommand}"
                                 CommandParameter="{Binding}" />
-                        <Button Theme="{StaticResource PrimaryButton}" Content="Try again" Command="{Binding ReconnectCommand}" />
+                        <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Try again'}" Command="{Binding ReconnectCommand}" />
                     </StackPanel>
                 </StackPanel>
             </Panel>
@@ -100,12 +101,12 @@
                 <StackPanel Orientation="Horizontal" Spacing="14" IsVisible="{Binding ShowSessionEnded}">
                     <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                         <Ellipse Width="7" Height="7" Fill="{DynamicResource Brush.Text.Tertiary}" />
-                        <TextBlock Classes="secondary" Text="Session ended" VerticalAlignment="Center" />
+                        <TextBlock Classes="secondary" Text="{l:Tr 'Session ended'}" VerticalAlignment="Center" />
                     </StackPanel>
                     <Button Theme="{StaticResource SecondaryButton}" Command="{Binding ReconnectCommand}">
                         <StackPanel Orientation="Horizontal" Spacing="6">
                             <c:Icon Size="13" Data="{StaticResource Icon.RefreshCw}" />
-                            <TextBlock Text="Reconnect" />
+                            <TextBlock Text="{l:Tr 'Reconnect'}" />
                         </StackPanel>
                     </Button>
                 </StackPanel>
@@ -114,13 +115,13 @@
                         <c:Icon Size="14" Foreground="{DynamicResource Brush.Warning}" Data="{StaticResource Icon.WifiOff}" />
                         <TextBlock Classes="secondary" Text="{Binding ReconnectText}" VerticalAlignment="Center" />
                     </StackPanel>
-                    <Button Theme="{StaticResource SecondaryButton}" Content="Reconnect now" Command="{Binding ReconnectCommand}" />
-                    <Button Theme="{StaticResource GhostButton}" Content="Cancel" Command="{Binding CancelReconnectCommand}" />
+                    <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Reconnect now'}" Command="{Binding ReconnectCommand}" />
+                    <Button Theme="{StaticResource GhostButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelReconnectCommand}" />
                 </StackPanel>
             </Panel>
         </Border>
         <!-- Production servers get a red bar along the top of the terminal, above the overlays. -->
         <Border VerticalAlignment="Top" Height="3" Background="{DynamicResource Brush.Danger}"
-                IsVisible="{Binding IsProduction}" ToolTip.Tip="Production server" />
+                IsVisible="{Binding IsProduction}" ToolTip.Tip="{l:Tr 'Production server'}" />
     </Panel>
 </UserControl>

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
@@ -40,19 +41,19 @@
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
     <StackPanel Margin="32,28,32,40" MaxWidth="720" Spacing="24">
-        <TextBlock Classes="title" Text="Settings" />
+        <TextBlock Classes="title" Text="{l:Tr 'Settings'}" />
 
         <!-- General -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="General" />
-            <TextBlock Classes="groupHint" Text="Sessions, updates and helper apps." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'General'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Sessions, updates and helper apps.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Reopen tabs from the last session" />
-                                <TextBlock Classes="hint" Text="Terminal and SFTP tabs of saved hosts reconnect on start." />
+                                <TextBlock Text="{l:Tr 'Reopen tabs from the last session'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Terminal and SFTP tabs of saved hosts reconnect on start.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding RestoreTabs}" OnContent="" OffContent="" />
                         </Grid>
@@ -60,8 +61,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Reconnect dropped sessions" />
-                                <TextBlock Classes="hint" Text="Retries with growing pauses when a connection is lost (not after exit or logout)." />
+                                <TextBlock Text="{l:Tr 'Reconnect dropped sessions'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Retries with growing pauses when a connection is lost (not after exit or logout).'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoReconnect}" OnContent="" OffContent="" />
                         </Grid>
@@ -69,8 +70,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Check for updates" />
-                                <TextBlock Classes="hint" Text="Once a day, asks GitHub for the latest version number. Nothing else is sent." />
+                                <TextBlock Text="{l:Tr 'Check for updates'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Once a day, asks GitHub for the latest version number. Nothing else is sent.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckForUpdates}" OnContent="" OffContent="" />
                         </Grid>
@@ -78,8 +79,8 @@
                     <Border Classes="row" IsVisible="{Binding CanHandleSshLinks}">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Open ssh:// links" />
-                                <TextBlock Classes="hint" Text="Links like ssh://user@host open in sshelfy (registered for your Windows user). Unknown hosts open Quick connect first." />
+                                <TextBlock Text="{l:Tr 'Open ssh:// links'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Links like ssh://user@host open in sshelfy (registered for your Windows user). Unknown hosts open Quick connect first.'}" />
                                 <TextBlock Classes="error" Text="{Binding SshLinksError}"
                                            IsVisible="{Binding SshLinksError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             </StackPanel>
@@ -89,8 +90,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="External editor" />
-                                <TextBlock Classes="hint" Text="Saves upload back to the server. Empty uses the default app." />
+                                <TextBlock Text="{l:Tr 'External editor'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Saves upload back to the server. Empty uses the default app.'}" />
                             </StackPanel>
                             <TextBox Grid.Column="1" Text="{Binding ExternalEditor}" PlaceholderText="code" />
                         </Grid>
@@ -98,8 +99,8 @@
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="X11 display" />
-                                <TextBlock Classes="hint" Text="Where your X server listens, for hosts with X11 forwarding." />
+                                <TextBlock Text="{l:Tr 'X11 display'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Where your X server listens, for hosts with X11 forwarding.'}" />
                             </StackPanel>
                             <TextBox Grid.Column="1" Text="{Binding X11Display}" />
                         </Grid>
@@ -110,18 +111,18 @@
 
         <!-- Appearance -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Appearance" />
-            <TextBlock Classes="groupHint" Text="How the app and the file browser look." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Appearance'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'How the app and the file browser look.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Theme" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Theme'}" />
                             <Border Grid.Column="1" Classes="segmented">
                                 <UniformGrid Rows="1">
-                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="System" IsChecked="{Binding IsSystemTheme}" />
-                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Light" IsChecked="{Binding IsLightTheme}" />
-                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Dark" IsChecked="{Binding IsDarkTheme}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="{l:Tr 'System'}" IsChecked="{Binding IsSystemTheme}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="{l:Tr 'Light'}" IsChecked="{Binding IsLightTheme}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="{l:Tr 'Dark'}" IsChecked="{Binding IsDarkTheme}" />
                                 </UniformGrid>
                             </Border>
                         </Grid>
@@ -129,13 +130,23 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="SFTP path bar" />
-                                <TextBlock Classes="hint" Text="Where the file browser shows the current folder." />
+                                <TextBlock Text="{l:Tr 'Language'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Restart sshelfy to switch the language.'}" IsVisible="{Binding LanguageNeedsRestart}" />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" HorizontalAlignment="Stretch" ItemsSource="{Binding Languages}" SelectedItem="{Binding SelectedLanguage}"
+                                      DisplayMemberBinding="{Binding Value}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{l:Tr 'SFTP path bar'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Where the file browser shows the current folder.'}" />
                             </StackPanel>
                             <Border Grid.Column="1" Classes="segmented">
                                 <UniformGrid Rows="1">
-                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Bottom" IsChecked="{Binding IsPathBarAtBottom}" />
-                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Top" IsChecked="{Binding IsPathBarAtTop}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="{l:Tr 'Bottom'}" IsChecked="{Binding IsPathBarAtBottom}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="{l:Tr 'Top'}" IsChecked="{Binding IsPathBarAtTop}" />
                                 </UniformGrid>
                             </Border>
                         </Grid>
@@ -143,8 +154,8 @@
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Show server resources" />
-                                <TextBlock Classes="hint" Text="CPU, memory, disk and uptime of the active Linux server in the status bar." />
+                                <TextBlock Text="{l:Tr 'Show server resources'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'CPU, memory, disk and uptime of the active Linux server in the status bar.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowServerStats}" OnContent="" OffContent="" />
                         </Grid>
@@ -155,15 +166,15 @@
 
         <!-- Terminal -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Terminal" />
-            <TextBlock Classes="groupHint" Text="Colors, font and scrollback." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Terminal'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Colors, font and scrollback.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row flush">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Colors" />
-                                <TextBlock Classes="hint" Text="Import schemes from Windows Terminal, iTerm2 or base16." />
+                                <TextBlock Text="{l:Tr 'Colors'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Import schemes from Windows Terminal, iTerm2 or base16.'}" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding TerminalThemeNames}" SelectedItem="{Binding SelectedTerminalTheme}" />
                         </Grid>
@@ -179,9 +190,9 @@
                             </Border>
                             <DockPanel>
                                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Remove" Command="{Binding RemoveTerminalThemeCommand}"
+                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Remove'}" Command="{Binding RemoveTerminalThemeCommand}"
                                             IsVisible="{Binding IsCustomTerminalTheme}" />
-                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Import scheme…" Command="{Binding ImportTerminalThemeCommand}" />
+                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Import scheme…'}" Command="{Binding ImportTerminalThemeCommand}" />
                                 </StackPanel>
                                 <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ThemeImportMessage}" />
                             </DockPanel>
@@ -189,21 +200,21 @@
                     </Border>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Font" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Font'}" />
                             <TextBox Grid.Column="1" Text="{Binding TerminalFontFamily}" />
                         </Grid>
                     </Border>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Font size" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Font size'}" />
                             <NumericUpDown Grid.Column="1" Value="{Binding TerminalFontSize}" Minimum="8" Maximum="32" Increment="1" FormatString="0" />
                         </Grid>
                     </Border>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Scrollback lines" />
-                                <TextBlock Classes="hint" Text="Applies to new sessions." />
+                                <TextBlock Text="{l:Tr 'Scrollback lines'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Applies to new sessions.'}" />
                             </StackPanel>
                             <NumericUpDown Grid.Column="1" Value="{Binding ScrollbackLines}" Minimum="500" Maximum="100000" Increment="1000" FormatString="0" />
                         </Grid>
@@ -214,8 +225,8 @@
 
         <!-- Highlights -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Highlights and notifications" />
-            <TextBlock Classes="groupHint" Text="Regular expressions that color matching terminal text." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Highlights and notifications'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Regular expressions that color matching terminal text.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <ItemsControl ItemsSource="{Binding HighlightRules}">
@@ -224,9 +235,9 @@
                                 <Border Classes="row" Padding="16,10">
                                     <StackPanel Spacing="8">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                            <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="Enabled" VerticalAlignment="Center" />
+                                            <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="{l:Tr 'Enabled'}" VerticalAlignment="Center" />
                                             <TextBox Grid.Column="1" Classes="mono" Text="{Binding Pattern}" PlaceholderText="Regular expression, e.g. \bERROR\b" />
-                                            <Button Grid.Column="2" Theme="{StaticResource IconButton}" ToolTip.Tip="Remove rule"
+                                            <Button Grid.Column="2" Theme="{StaticResource IconButton}" ToolTip.Tip="{l:Tr 'Remove rule'}"
                                                     Command="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).RemoveHighlightRuleCommand}"
                                                     CommandParameter="{Binding}">
                                                 <c:Icon Size="14" Data="{StaticResource Icon.Trash2}" />
@@ -235,9 +246,9 @@
                                         <StackPanel Orientation="Horizontal" Spacing="16" Margin="28,0,0,0">
                                             <ComboBox Width="120" SelectedItem="{Binding Color}"
                                                       ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}" />
-                                            <CheckBox Content="Background" IsChecked="{Binding Background}" VerticalAlignment="Center" />
-                                            <CheckBox Content="Match case" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
-                                            <CheckBox Content="Notify" IsChecked="{Binding Notify}" VerticalAlignment="Center" />
+                                            <CheckBox Content="{l:Tr 'Background'}" IsChecked="{Binding Background}" VerticalAlignment="Center" />
+                                            <CheckBox Content="{l:Tr 'Match case'}" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
+                                            <CheckBox Content="{l:Tr 'Notify'}" IsChecked="{Binding Notify}" VerticalAlignment="Center" />
                                         </StackPanel>
                                         <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" Margin="28,0,0,0" />
                                     </StackPanel>
@@ -247,16 +258,16 @@
                     </ItemsControl>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock Classes="hint" VerticalAlignment="Center" Text="With Notify, a match in a background tab marks the tab and flashes the taskbar." />
-                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Add rule"
+                            <TextBlock Classes="hint" VerticalAlignment="Center" Text="{l:Tr 'With Notify, a match in a background tab marks the tab and flashes the taskbar.'}" />
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Add rule'}"
                                     Command="{Binding AddHighlightRuleCommand}" />
                         </Grid>
                     </Border>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Notify when a long command finishes" />
-                                <TextBlock Classes="hint" Text="Seconds a command must run in a background tab; 0 turns it off." />
+                                <TextBlock Text="{l:Tr 'Notify when a long command finishes'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Seconds a command must run in a background tab; 0 turns it off.'}" />
                             </StackPanel>
                             <NumericUpDown Grid.Column="1" Value="{Binding NotifyLongCommandSeconds}" Minimum="0" Maximum="86400" Increment="10" FormatString="0" />
                         </Grid>
@@ -267,15 +278,15 @@
 
         <!-- Privacy and security -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Privacy and security" />
-            <TextBlock Classes="groupHint" Text="Command history and the vault." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Privacy and security'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Command history and the vault.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Remember command history" />
-                                <TextBlock Classes="hint" Text="Stored per host. Commands starting with a space are never saved." />
+                                <TextBlock Text="{l:Tr 'Remember command history'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Stored per host. Commands starting with a space are never saved.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding RememberHistory}" OnContent="" OffContent="" />
                         </Grid>
@@ -283,7 +294,7 @@
                     <Border Classes="row" IsVisible="{Binding CanRememberOnDevice}">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Unlock vault automatically" />
+                                <TextBlock Text="{l:Tr 'Unlock vault automatically'}" />
                                 <TextBlock Classes="hint" Text="{Binding DeviceUnlockHint}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockOnDevice}" OnContent="" OffContent="" />
@@ -292,8 +303,8 @@
                     <Border Classes="row" IsVisible="{Binding IsHelloAvailable}">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Unlock with Windows Hello" />
-                                <TextBlock Classes="hint" Text="Fingerprint, face or PIN instead of the master password, which stays as the fallback." />
+                                <TextBlock Text="{l:Tr 'Unlock with Windows Hello'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Fingerprint, face or PIN instead of the master password, which stays as the fallback.'}" />
                                 <TextBlock Classes="error" Text="{Binding HelloMessage}" IsVisible="{Binding HelloMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockWithHello}" OnContent="" OffContent="" />
@@ -302,8 +313,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Lock the vault when idle" />
-                                <TextBlock Classes="hint" Text="No typing or clicks in sshelfy for this long. Sessions stay open." />
+                                <TextBlock Text="{l:Tr 'Lock the vault when idle'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'No typing or clicks in sshelfy for this long. Sessions stay open.'}" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding AutoLockOptions}" SelectedItem="{Binding SelectedAutoLock}">
                                 <ComboBox.ItemTemplate>
@@ -317,15 +328,15 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Lock the vault with the screen" />
-                                <TextBlock Classes="hint" Text="When you lock the computer (Win+L), the vault locks too." />
+                                <TextBlock Text="{l:Tr 'Lock the vault with the screen'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'When you lock the computer (Win+L), the vault locks too.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding LockWithScreen}" OnContent="" OffContent="" />
                         </Grid>
                     </Border>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" Text="Vault" />
+                            <TextBlock VerticalAlignment="Center" Text="{l:Tr 'Vault'}" />
                             <TextBlock Grid.Column="1" Classes="secondary small" VerticalAlignment="Center" HorizontalAlignment="Right"
                                        TextWrapping="Wrap" TextAlignment="Right" Text="{Binding VaultStatus}" />
                         </Grid>
@@ -336,13 +347,13 @@
 
         <!-- Session recordings -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Session recordings" />
-            <TextBlock Classes="groupHint" Text="What recorded sessions contain and how long they stay." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Session recordings'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'What recorded sessions contain and how long they stay.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Format" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Format'}" />
                             <ComboBox Grid.Column="1" ItemsSource="{Binding SessionLogFormats}" SelectedItem="{Binding SelectedSessionLogFormat}">
                                 <ComboBox.ItemTemplate>
                                     <DataTemplate DataType="tabs:SessionLogFormatOption">
@@ -355,8 +366,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Time stamp every line" />
-                                <TextBlock Classes="hint" Text="Plain text format only." />
+                                <TextBlock Text="{l:Tr 'Time stamp every line'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Plain text format only.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding SessionLogTimestamps}" OnContent="" OffContent="" />
                         </Grid>
@@ -364,8 +375,8 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Encrypt recordings" />
-                                <TextBlock Classes="hint" Text="Uses a key from the vault; reading them needs the vault unlocked." />
+                                <TextBlock Text="{l:Tr 'Encrypt recordings'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Uses a key from the vault; reading them needs the vault unlocked.'}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding EncryptSessionLogs}" OnContent="" OffContent="" />
                         </Grid>
@@ -373,28 +384,28 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Keep recordings for (days)" />
-                                <TextBlock Classes="hint" Text="0 keeps them forever." />
+                                <TextBlock Text="{l:Tr 'Keep recordings for (days)'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr '0 keeps them forever.'}" />
                             </StackPanel>
                             <NumericUpDown Grid.Column="1" Value="{Binding SessionLogRetentionDays}" Minimum="0" Maximum="3650" Increment="7" FormatString="0" />
                         </Grid>
                     </Border>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Maximum size per recording (MB)" />
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Maximum size per recording (MB)'}" />
                             <NumericUpDown Grid.Column="1" Value="{Binding SessionLogMaxMegabytes}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" />
                         </Grid>
                     </Border>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Folder" />
+                                <TextBlock Text="{l:Tr 'Folder'}" />
                                 <TextBlock Classes="hint mono" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding SessionLogDirectory}"
                                            ToolTip.Tip="{Binding SessionLogDirectory}" />
                             </StackPanel>
                             <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
-                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Change…" Command="{Binding ChangeSessionLogFolderCommand}" />
-                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Open" Command="{Binding OpenSessionLogFolderCommand}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Change…'}" Command="{Binding ChangeSessionLogFolderCommand}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Open'}" Command="{Binding OpenSessionLogFolderCommand}" />
                             </UniformGrid>
                         </Grid>
                     </Border>
@@ -404,18 +415,18 @@
 
         <!-- Sync -->
         <StackPanel IsVisible="{Binding HasSync}">
-            <TextBlock Classes="groupTitle" Text="Sync" />
-            <TextBlock Classes="groupHint" Text="Keep hosts, keys and snippets the same on all your devices, without an account." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Sync'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Keep hosts, keys and snippets the same on all your devices, without an account.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row last" IsVisible="{Binding !Sync.IsEnabled, FallbackValue=False}">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Sync through a folder" />
+                                <TextBlock Text="{l:Tr 'Sync through a folder'}" />
                                 <TextBlock Classes="hint" TextWrapping="Wrap"
-                                           Text="An encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar." />
+                                           Text="{l:Tr 'An encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar.'}" />
                             </StackPanel>
-                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Turn on…" Command="{Binding TurnOnSyncCommand}" />
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Turn on…'}" Command="{Binding TurnOnSyncCommand}" />
                         </Grid>
                     </Border>
                     <Border Classes="row" IsVisible="{Binding Sync.IsEnabled, FallbackValue=False}">
@@ -427,17 +438,17 @@
                             <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
                                 <Button Classes="field" Theme="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}">
                                     <Panel>
-                                        <TextBlock Text="Sync now" IsVisible="{Binding !Sync.IsSyncing, FallbackValue=True}" HorizontalAlignment="Center" />
+                                        <TextBlock Text="{l:Tr 'Sync now'}" IsVisible="{Binding !Sync.IsSyncing, FallbackValue=True}" HorizontalAlignment="Center" />
                                         <ProgressBar IsIndeterminate="True" MinWidth="40" Width="40" IsVisible="{Binding Sync.IsSyncing, FallbackValue=False}" />
                                     </Panel>
                                 </Button>
-                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Turn off" Command="{Binding TurnOffSyncCommand}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Turn off'}" Command="{Binding TurnOffSyncCommand}" />
                             </UniformGrid>
                         </Grid>
                     </Border>
                     <Border Classes="row last" IsVisible="{Binding Sync.IsEnabled, FallbackValue=False}">
                         <TextBlock Classes="hint" TextWrapping="Wrap"
-                                   Text="Syncs when something changes, when another device updates the file, and every 5 minutes while the vault is unlocked. If an item changed on two devices, the device that syncs second keeps its version." />
+                                   Text="{l:Tr 'Syncs when something changes, when another device updates the file, and every 5 minutes while the vault is unlocked. If an item changed on two devices, the device that syncs second keeps its version.'}" />
                     </Border>
                     <Border Classes="row last" IsVisible="{Binding Sync.Problem, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
                         <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding Sync.Problem, FallbackValue=''}" />
@@ -448,19 +459,19 @@
 
         <!-- Backup -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Backup" />
-            <TextBlock Classes="groupHint" Text="Move your data to another computer." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Backup'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'Move your data to another computer.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Export or import your data" />
-                                <TextBlock Classes="hint" Text="Hosts, groups, keys, snippets and settings in an encrypted file with its own password." />
+                                <TextBlock Text="{l:Tr 'Export or import your data'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Hosts, groups, keys, snippets and settings in an encrypted file with its own password.'}" />
                             </StackPanel>
                             <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
-                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Import…" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ImportDataCommand, FallbackValue={x:Null}}" />
-                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Export…" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ExportDataCommand, FallbackValue={x:Null}}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Import…'}" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ImportDataCommand, FallbackValue={x:Null}}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Export…'}" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ExportDataCommand, FallbackValue={x:Null}}" />
                             </UniformGrid>
                         </Grid>
                     </Border>
@@ -470,15 +481,15 @@
 
         <!-- Diagnostics -->
         <StackPanel>
-            <TextBlock Classes="groupTitle" Text="Diagnostics" />
-            <TextBlock Classes="groupHint" Text="For troubleshooting and bug reports." />
+            <TextBlock Classes="groupTitle" Text="{l:Tr 'Diagnostics'}" />
+            <TextBlock Classes="groupHint" Text="{l:Tr 'For troubleshooting and bug reports.'}" />
             <Border Classes="card">
                 <StackPanel>
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
-                                <TextBlock Text="Diagnostic log" />
-                                <TextBlock Classes="hint" Text="Connection events and errors. Never passwords, keys or terminal output." />
+                                <TextBlock Text="{l:Tr 'Diagnostic log'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Connection events and errors. Never passwords, keys or terminal output.'}" />
                             </StackPanel>
                             <ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding SelectedLogLevel}">
                                 <ComboBox.ItemTemplate>
@@ -491,8 +502,8 @@
                     </Border>
                     <Border Classes="row last">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
-                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Log folder" />
-                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Open log folder"
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Log folder'}" />
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Open log folder'}"
                                     Command="{Binding OpenLogFolderCommand}" />
                         </Grid>
                     </Border>

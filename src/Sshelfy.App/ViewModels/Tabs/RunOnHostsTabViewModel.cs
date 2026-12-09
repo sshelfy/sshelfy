@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -58,11 +59,11 @@ public sealed partial class RunTargetViewModel(HostProfile host) : ViewModelBase
 
     public string StateText => State switch
     {
-        RunState.Waiting => "Waiting",
-        RunState.Running => "Running",
+        RunState.Waiting => Loc.T("Waiting"),
+        RunState.Running => Loc.T("Running"),
         RunState.Succeeded => "OK",
-        RunState.Failed => ExitCode is { } code ? $"Exit {code}" : "Failed",
-        RunState.Skipped => "Skipped",
+        RunState.Failed => ExitCode is { } code ? $"Exit {code}" : Loc.T("Failed"),
+        RunState.Skipped => Loc.T("Skipped"),
         _ => string.Empty,
     };
 
@@ -114,7 +115,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         _dialogs = dialogs;
         _clipboard = clipboard;
 
-        Title = "Run on hosts";
+        Title = Loc.T("Run on hosts");
         Command = command ?? string.Empty;
         var chosen = preselected.ToHashSet();
         foreach (var host in hosts.OrderBy(h => h.DisplayName, StringComparer.OrdinalIgnoreCase))
@@ -165,7 +166,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         {
             var ran = Results.Where(t => t.IsDone).ToList();
             if (ran.Count == 0)
-                return CheckedCount switch { 0 => "Choose hosts", 1 => "1 host selected", var n => $"{n} hosts selected" };
+                return CheckedCount switch { 0 => Loc.T("Choose hosts"), 1 => "1 host selected", var n => $"{n} hosts selected" };
 
             var ok = ran.Count(t => t.State == RunState.Succeeded);
             var failed = ran.Count(t => t.State == RunState.Failed);
@@ -230,7 +231,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
     {
         var targets = All.Where(t => t.IsChecked).ToList();
         var production = targets.Where(t => t.IsProduction).Select(t => t.Name).ToList();
-        if (production.Count > 0 && !await _dialogs.ConfirmAsync("Run on production",
+        if (production.Count > 0 && !await _dialogs.ConfirmAsync(Loc.T("Run on production"),
                 $"{string.Join(", ", production)} {(production.Count == 1 ? "is a production host" : "are production hosts")}. Run the command there?",
                 "Run", isDestructive: true))
             return;
@@ -272,7 +273,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
 
                 if (resolved is null)
                 {
-                    Finish(target, RunState.Skipped, null, "Cancelled while asking for credentials.", TimeSpan.Zero);
+                    Finish(target, RunState.Skipped, null, Loc.T("Cancelled while asking for credentials."), TimeSpan.Zero);
                     continue;
                 }
 
@@ -340,7 +341,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
     private void Stop() => _run?.Cancel();
 
     public override async Task<bool> ConfirmCloseAsync() =>
-        !IsRunning || await _dialogs.ConfirmAsync("Stop the command?", "The command is still running on some hosts. Close the tab and stop waiting for it?", "Close");
+        !IsRunning || await _dialogs.ConfirmAsync(Loc.T("Stop the command?"), Loc.T("The command is still running on some hosts. Close the tab and stop waiting for it?"), Loc.T("Close"));
 
     public override ValueTask DisposeAsync()
     {

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -96,16 +97,16 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
                 ImportSource.PuTTY => "PuTTY",
                 ImportSource.WinScp => "WinSCP",
                 ImportSource.MobaXterm => "MobaXterm",
-                ImportSource.Ansible => "Ansible inventory",
-                ImportSource.Hetzner => "Hetzner Cloud",
+                ImportSource.Ansible => Loc.T("Ansible inventory"),
+                ImportSource.Hetzner => Loc.T("Hetzner Cloud"),
                 ImportSource.DigitalOcean => "DigitalOcean",
-                _ => "SSH config",
+                _ => Loc.T("SSH config"),
             }))
             .ToList();
         SelectedSource = Sources[0];
     }
 
-    public override string Title => "Import hosts";
+    public override string Title => Loc.T("Import hosts");
 
     public override double Width => 560;
 
@@ -147,14 +148,14 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
 
     public string EmptyText => (SelectedSource.Source, ConfigFound) switch
     {
-        (ImportSource.OpenSsh, false) => "No SSH config file was found.",
-        (ImportSource.OpenSsh, true) => "The config file has no concrete Host entries.",
-        (ImportSource.MobaXterm, false) => "MobaXterm.ini was not found. Choose it if MobaXterm runs portable.",
-        (ImportSource.Ansible, false) => "Choose an Ansible inventory file (INI or YAML).",
-        (ImportSource.Ansible, true) => "The inventory has no hosts sshelfy can connect to.",
-        (ImportSource.Hetzner or ImportSource.DigitalOcean, false) => CloudError ?? "Paste an API token and choose Load.",
-        (ImportSource.Hetzner or ImportSource.DigitalOcean, true) => "The account has no servers.",
-        _ => $"No SSH sessions from {SelectedSource.Name} were found.",
+        (ImportSource.OpenSsh, false) => Loc.T("No SSH config file was found."),
+        (ImportSource.OpenSsh, true) => Loc.T("The config file has no concrete Host entries."),
+        (ImportSource.MobaXterm, false) => Loc.T("MobaXterm.ini was not found. Choose it if MobaXterm runs portable."),
+        (ImportSource.Ansible, false) => Loc.T("Choose an Ansible inventory file (INI or YAML)."),
+        (ImportSource.Ansible, true) => Loc.T("The inventory has no hosts sshelfy can connect to."),
+        (ImportSource.Hetzner or ImportSource.DigitalOcean, false) => CloudError ?? Loc.T("Paste an API token and choose Load."),
+        (ImportSource.Hetzner or ImportSource.DigitalOcean, true) => Loc.T("The account has no servers."),
+        _ => Loc.F("No SSH sessions from {0} were found.", SelectedSource.Name),
     };
 
     /// <summary>MobaXterm keeps its file next to a portable install, so the user can point at it.</summary>
@@ -176,7 +177,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
 
     public bool HasKnownHosts => KnownHostsEntries > 0;
 
-    public string KnownHostsText => $"Also trust the {KnownHostsEntries} host key(s) from known_hosts";
+    public string KnownHostsText => Loc.F("Also trust the {0} host key(s) from known_hosts", KnownHostsEntries);
 
     public ObservableCollection<ImportItemViewModel> Items { get; } = [];
 
@@ -190,15 +191,15 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     public partial bool ImportKnownHosts { get; set; }
 
     /// <summary>The group a "new group" choice creates, named after the source.</summary>
-    public string NewGroupName => SelectedSource.Source == ImportSource.OpenSsh ? "SSH config" : SelectedSource.Name;
+    public string NewGroupName => SelectedSource.Source == ImportSource.OpenSsh ? Loc.T("SSH config") : SelectedSource.Name;
 
     public int SelectedCount => Items.Count(i => i.IsSelected && i.CanImport);
 
     public string ImportButtonText => SelectedCount switch
     {
-        0 => ImportKnownHosts ? "Import host keys" : "Import",
-        1 => "Import 1 host",
-        var n => $"Import {n} hosts",
+        0 => ImportKnownHosts ? Loc.T("Import host keys") : Loc.T("Import"),
+        1 => Loc.T("Import 1 host"),
+        var n => Loc.F("Import {0} hosts", n),
     };
 
     partial void OnSelectedSourceChanged(ImportSourceOption value) => Load();
@@ -251,8 +252,8 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         }
 
         Groups.Clear();
-        Groups.Add(new ImportGroupOption(null, $"New group “{NewGroupName}”", true));
-        Groups.Add(new ImportGroupOption(null, "No group", false));
+        Groups.Add(new ImportGroupOption(null, Loc.F("New group “{0}”", NewGroupName), true));
+        Groups.Add(new ImportGroupOption(null, Loc.T("No group"), false));
         foreach (var group in _catalog.Groups.OrderBy(g => g.Name, StringComparer.CurrentCultureIgnoreCase))
             Groups.Add(new ImportGroupOption(group.Id, group.Name, false));
         SelectedGroup = Groups[0];
@@ -268,7 +269,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         if (_files is null)
             return;
         var ansible = SelectedSource.Source == ImportSource.Ansible;
-        var paths = await _files.OpenFilesAsync(ansible ? "Choose an Ansible inventory" : "Choose MobaXterm.ini");
+        var paths = await _files.OpenFilesAsync(ansible ? Loc.T("Choose an Ansible inventory") : Loc.T("Choose MobaXterm.ini"));
         if (paths.Count == 0)
             return;
         if (ansible)
@@ -312,7 +313,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         catch (TaskCanceledException)
         {
             _cloud.Remove(source);
-            CloudError = "The API did not answer in time.";
+            CloudError = Loc.T("The API did not answer in time.");
         }
         finally
         {
@@ -336,7 +337,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     private async Task Import()
     {
         var selected = Items.Where(i => i.IsSelected && i.CanImport).Select(i => i.Candidate).ToList();
-        if (selected.Any(c => c.KeyPath is not null) && !await _vaultGate.EnsureUnlockedAsync("Imported keys are stored in the encrypted vault."))
+        if (selected.Any(c => c.KeyPath is not null) && !await _vaultGate.EnsureUnlockedAsync(Loc.T("Imported keys are stored in the encrypted vault.")))
             return;
 
         IsBusy = true;
@@ -370,9 +371,9 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         var result = await _dialogs.ShowAsync(new CredentialPromptDialogViewModel(
             Path.GetFileName(path),
             canSave: false,
-            problem == SshKeyProblem.WrongPassphrase ? "The passphrase is incorrect." : "This key is encrypted.",
-            label: $"Passphrase for {Path.GetFileName(path)}",
-            confirmText: "Unlock key"));
+            problem == SshKeyProblem.WrongPassphrase ? Loc.T("The passphrase is incorrect.") : Loc.T("This key is encrypted."),
+            label: Loc.F("Passphrase for {0}", Path.GetFileName(path)),
+            confirmText: Loc.T("Unlock key")));
         return result?.Password;
     }
 

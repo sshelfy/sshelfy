@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:b="using:Sshelfy.App.Behaviors"
@@ -6,14 +7,14 @@
              x:DataType="dialogs:OtherConnectionDialogViewModel">
     <StackPanel Margin="24,8,24,20" Spacing="14">
         <StackPanel Orientation="Horizontal" Spacing="16">
-            <RadioButton GroupName="kind" Content="Telnet" IsChecked="{Binding IsTelnet}" />
-            <RadioButton GroupName="kind" Content="Serial port" IsChecked="{Binding IsSerial}" />
+            <RadioButton GroupName="kind" Content="{l:Tr 'Telnet'}" IsChecked="{Binding IsTelnet}" />
+            <RadioButton GroupName="kind" Content="{l:Tr 'Serial port'}" IsChecked="{Binding IsSerial}" />
         </StackPanel>
 
         <StackPanel Spacing="10" IsVisible="{Binding IsTelnet}">
             <Grid ColumnDefinitions="*,110" ColumnSpacing="10">
                 <StackPanel>
-                    <TextBlock Classes="label" Text="Host" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Host'}" />
                     <TextBox Text="{Binding Host}" PlaceholderText="switch.example.com" FontFamily="{StaticResource Font.Mono}"
                              b:InputBehaviors.FocusOnAttach="True">
                         <TextBox.KeyBindings>
@@ -22,52 +23,52 @@
                     </TextBox>
                 </StackPanel>
                 <StackPanel Grid.Column="1">
-                    <TextBlock Classes="label" Text="Port" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Port'}" />
                     <NumericUpDown Value="{Binding TelnetPort}" Minimum="1" Maximum="65535" Increment="1" FormatString="0" />
                 </StackPanel>
             </Grid>
             <TextBlock Classes="hint" TextWrapping="Wrap"
-                       Text="Telnet is not encrypted: everything you type, passwords too, can be read on the network. Use it for devices that have nothing else." />
+                       Text="{l:Tr 'Telnet is not encrypted: everything you type, passwords too, can be read on the network. Use it for devices that have nothing else.'}" />
         </StackPanel>
 
         <StackPanel Spacing="10" IsVisible="{Binding IsSerial}">
             <StackPanel>
-                <TextBlock Classes="label" Text="Port" />
+                <TextBlock Classes="label" Text="{l:Tr 'Port'}" />
                 <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Ports}" SelectedItem="{Binding SerialPortName}"
-                              PlaceholderText="No serial ports found" />
-                    <Button Grid.Column="1" Theme="{StaticResource SecondaryButton}" Content="Refresh" Command="{Binding RefreshPortsCommand}" />
+                              PlaceholderText="{l:Tr 'No serial ports found'}" />
+                    <Button Grid.Column="1" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Refresh'}" Command="{Binding RefreshPortsCommand}" />
                 </Grid>
                 <TextBlock Classes="hint" Margin="0,4,0,0" IsVisible="{Binding HasNoPorts}" TextWrapping="Wrap"
-                           Text="Plug in the USB serial adapter (and install its driver), then Refresh." />
+                           Text="{l:Tr 'Plug in the USB serial adapter (and install its driver), then Refresh.'}" />
             </StackPanel>
             <Grid ColumnDefinitions="*,*,*" ColumnSpacing="10" RowDefinitions="Auto,Auto" RowSpacing="10">
                 <StackPanel>
-                    <TextBlock Classes="label" Text="Speed (baud)" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Speed (baud)'}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding BaudRates}" SelectedItem="{Binding BaudRate}" />
                 </StackPanel>
                 <StackPanel Grid.Column="1">
-                    <TextBlock Classes="label" Text="Data bits" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Data bits'}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding DataBitOptions}" SelectedItem="{Binding DataBits}" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Parity" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Parity'}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Parities}" SelectedItem="{Binding Parity}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1">
-                    <TextBlock Classes="label" Text="Stop bits" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Stop bits'}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding StopBitOptions}" SelectedItem="{Binding StopBitChoice}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2">
-                    <TextBlock Classes="label" Text="Flow control" />
+                    <TextBlock Classes="label" Text="{l:Tr 'Flow control'}" />
                     <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding FlowControls}" SelectedItem="{Binding FlowControl}" />
                 </StackPanel>
             </Grid>
         </StackPanel>
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Theme="{StaticResource PrimaryButton}" Content="Open" Command="{Binding OpenCommand}" IsDefault="True" />
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Open'}" Command="{Binding OpenCommand}" IsDefault="True" />
         </StackPanel>
     </StackPanel>
 </UserControl>

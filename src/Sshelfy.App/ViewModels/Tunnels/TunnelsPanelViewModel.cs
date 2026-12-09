@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using CommunityToolkit.Mvvm.Input;
@@ -52,7 +53,7 @@ public sealed partial class TunnelsPanelViewModel : ViewModelBase
 
     public bool CanAdd => _workspace.LastTerminal is { IsLocal: false };
 
-    public string AddHint => _workspace.LastTerminal is { IsLocal: false } terminal ? $"New tunnel for {terminal.Host.DisplayName}" : "Open an SSH session to add a tunnel";
+    public string AddHint => _workspace.LastTerminal is { IsLocal: false } terminal ? Loc.F("New tunnel for {0}", terminal.Host.DisplayName) : Loc.T("Open an SSH session to add a tunnel");
 
     /// <summary>Adds a tunnel to the most recently used terminal session.</summary>
     [RelayCommand(CanExecute = nameof(CanAdd))]
@@ -84,7 +85,7 @@ public sealed partial class TunnelsPanelViewModel : ViewModelBase
 
         if (!tunnel.IsTemporary)
         {
-            _status.Set("Saved tunnels are removed in the host editor; stopping it instead.");
+            _status.Set(Loc.T("Saved tunnels are removed in the host editor; stopping it instead."));
             await tunnel.StopAsync();
             return;
         }

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Sshelfy.App.ViewModels.Dialogs;
 
 namespace Sshelfy.App.Services;

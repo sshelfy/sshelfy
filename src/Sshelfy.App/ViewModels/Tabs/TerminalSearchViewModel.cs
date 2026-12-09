@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
@@ -54,9 +55,9 @@ public sealed partial class TerminalSearchViewModel : ViewModelBase
 
     public TerminalMatch? ActiveMatch => CurrentIndex >= 0 && CurrentIndex < Matches.Count ? Matches[CurrentIndex] : null;
 
-    public string Summary => IsInvalid ? "Invalid pattern"
+    public string Summary => IsInvalid ? Loc.T("Invalid pattern")
         : Query.Length == 0 ? string.Empty
-        : Matches.Count == 0 ? "No results"
+        : Matches.Count == 0 ? Loc.T("No results")
         : Matches.Count >= TerminalSearch.MaxMatches ? $"{CurrentIndex + 1} of {TerminalSearch.MaxMatches}+"
         : $"{CurrentIndex + 1} of {Matches.Count}";
 

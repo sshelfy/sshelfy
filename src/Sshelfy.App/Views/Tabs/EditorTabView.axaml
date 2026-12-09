@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -17,7 +18,7 @@
                         ToolTip.Tip="{c:Shortcut Save, Label='Save to server'}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:Icon Size="13" Data="{StaticResource Icon.Upload}" />
-                        <TextBlock Text="Save" />
+                        <TextBlock Text="{l:Tr 'Save'}" />
                     </StackPanel>
                 </Button>
                 <DockPanel VerticalAlignment="Center">

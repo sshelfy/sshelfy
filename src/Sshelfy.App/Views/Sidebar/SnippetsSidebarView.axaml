@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sidebar="using:Sshelfy.App.ViewModels.Sidebar"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -18,13 +19,13 @@
         <StackPanel DockPanel.Dock="Top" Spacing="8" Margin="0,0,0,6">
             <DockPanel Height="{StaticResource Size.TabStrip}" Margin="16,0,8,0">
                 <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Command="{Binding NewCommand}"
-                        VerticalAlignment="Center" ToolTip.Tip="New snippet" AutomationProperties.Name="New snippet">
+                        VerticalAlignment="Center" ToolTip.Tip="{l:Tr 'New snippet'}" AutomationProperties.Name="{l:Tr 'New snippet'}">
                     <c:Icon Data="{StaticResource Icon.Plus}" />
                 </Button>
                 <TextBlock Classes="title" VerticalAlignment="Center" Text="{Binding Title}" />
             </DockPanel>
 
-            <TextBox Classes="search" Margin="12,0" Text="{Binding SearchText}" PlaceholderText="Search snippets">
+            <TextBox Classes="search" Margin="12,0" Text="{Binding SearchText}" PlaceholderText="{l:Tr 'Search snippets'}">
                 <TextBox.InnerLeftContent>
                     <c:Icon Classes="tertiary" Size="14" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
                 </TextBox.InnerLeftContent>
@@ -55,20 +56,20 @@
                                    b:InputBehaviors.DoubleTapCommandParameter="{Binding}">
                             <DockPanel.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Run" InputGesture="Enter" Command="{Binding Owner.RunCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Insert without running" Command="{Binding Owner.InsertCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Run on hosts…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Copy" Command="{Binding Owner.CopyCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Run'}" InputGesture="Enter" Command="{Binding Owner.RunCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Insert without running'}" Command="{Binding Owner.InsertCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Run on hosts…'}" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Copy'}" Command="{Binding Owner.CopyCommand}" CommandParameter="{Binding}" />
                                     <Separator />
-                                    <MenuItem Header="Edit" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Delete" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Edit'}" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Delete'}" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
                                 </ContextMenu>
                             </DockPanel.ContextMenu>
 
                             <StackPanel DockPanel.Dock="Right" Classes="rowActions" Orientation="Horizontal" VerticalAlignment="Center">
                                 <Button Theme="{StaticResource IconButton}" Width="24" Height="24"
                                         Command="{Binding Owner.RunCommand}" CommandParameter="{Binding}"
-                                        ToolTip.Tip="Run in terminal" AutomationProperties.Name="Run snippet">
+                                        ToolTip.Tip="{l:Tr 'Run in terminal'}" AutomationProperties.Name="{l:Tr 'Run snippet'}">
                                     <c:Icon Size="13" Data="{StaticResource Icon.Play}" />
                                 </Button>
                             </StackPanel>
@@ -88,19 +89,19 @@
 
             <StackPanel IsVisible="{Binding IsLibraryEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" Margin="24">
                 <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.CodeXml}" />
-                <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="No snippets yet" />
+                <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'No snippets yet'}" />
                 <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
-                           Text="Save commands you run often and send them to any session with a click." />
+                           Text="{l:Tr 'Save commands you run often and send them to any session with a click.'}" />
                 <Button Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Margin="0,4,0,0" Command="{Binding NewCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:Icon Size="13" Data="{StaticResource Icon.Plus}" />
-                        <TextBlock Text="New snippet" />
+                        <TextBlock Text="{l:Tr 'New snippet'}" />
                     </StackPanel>
                 </Button>
             </StackPanel>
 
             <TextBlock IsVisible="{Binding HasNoResults}" Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Top"
-                       Margin="24,32" Text="No snippets match your search" />
+                       Margin="24,32" Text="{l:Tr 'No snippets match your search'}" />
         </Panel>
     </DockPanel>
 </UserControl>

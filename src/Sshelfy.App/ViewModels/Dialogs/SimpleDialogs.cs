@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 
@@ -7,9 +8,9 @@ public sealed partial class ConfirmDialogViewModel : DialogViewModel<bool>
 {
     public ConfirmDialogViewModel(string title, string message, string confirmText, bool isDestructive)
     {
-        Title = title;
-        Message = message;
-        ConfirmText = confirmText;
+        Title = Loc.T(title);
+        Message = Loc.T(message);
+        ConfirmText = Loc.T(confirmText);
         IsDestructive = isDestructive;
     }
 
@@ -31,10 +32,10 @@ public sealed partial class TextPromptDialogViewModel : DialogViewModel<string>
 {
     public TextPromptDialogViewModel(string title, string label, string? initialValue, string confirmText)
     {
-        Title = title;
-        Label = label;
+        Title = Loc.T(title);
+        Label = Loc.T(label);
         Value = initialValue ?? string.Empty;
-        ConfirmText = confirmText;
+        ConfirmText = Loc.T(confirmText);
     }
 
     public override string Title { get; }

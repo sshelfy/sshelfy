@@ -1,4 +1,5 @@
 ﻿<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              x:Class="Sshelfy.App.Views.Dialogs.AboutDialogView"
@@ -13,25 +14,25 @@
         </StackPanel>
 
         <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="A free, open-source SSH and SFTP client. Released under the MIT License." />
+                   Text="{l:Tr 'A free, open-source SSH and SFTP client. Released under the MIT License.'}" />
 
         <StackPanel Orientation="Horizontal" Spacing="8" IsVisible="{Binding CanCheckForUpdates}">
-            <Button Theme="{StaticResource SecondaryButton}" Content="Check for updates" Command="{Binding CheckForUpdatesCommand}"
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Check for updates'}" Command="{Binding CheckForUpdatesCommand}"
                     IsEnabled="{Binding !IsChecking}" />
-            <Button Theme="{StaticResource PrimaryButton}" Content="Download" Command="{Binding OpenUpdateCommand}"
+            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Download'}" Command="{Binding OpenUpdateCommand}"
                     IsVisible="{Binding IsUpdateAvailable}" />
             <TextBlock Classes="hint" VerticalAlignment="Center" TextWrapping="Wrap" MaxWidth="200" Text="{Binding UpdateStatus}"
                        IsVisible="{Binding HasUpdateStatus}" />
         </StackPanel>
 
         <StackPanel Spacing="2">
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="Source code on GitHub" Command="{Binding OpenRepositoryCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="Support sshelfy on Ko-fi" Command="{Binding OpenSupportCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="What's new" Command="{Binding OpenChangelogCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="License" Command="{Binding OpenLicenseCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="Third-party notices" Command="{Binding OpenNoticesCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="Report a problem" Command="{Binding ReportProblemCommand}" />
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="Open data folder" Command="{Binding OpenDataFolderCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'Source code on GitHub'}" Command="{Binding OpenRepositoryCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'Support sshelfy on Ko-fi'}" Command="{Binding OpenSupportCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'What’s new'}" Command="{Binding OpenChangelogCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'License'}" Command="{Binding OpenLicenseCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'Third-party notices'}" Command="{Binding OpenNoticesCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'Report a problem'}" Command="{Binding ReportProblemCommand}" />
+            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="0,2" Content="{l:Tr 'Open data folder'}" Command="{Binding OpenDataFolderCommand}" />
         </StackPanel>
 
         <StackPanel Spacing="2">
@@ -41,6 +42,6 @@
                        IsVisible="{Binding PortableNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>
 
-        <Button Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Content="Close" Command="{Binding DoneCommand}" IsDefault="True" />
+        <Button Theme="{StaticResource PrimaryButton}" HorizontalAlignment="Right" Content="{l:Tr 'Close'}" Command="{Binding DoneCommand}" IsDefault="True" />
     </StackPanel>
 </UserControl>

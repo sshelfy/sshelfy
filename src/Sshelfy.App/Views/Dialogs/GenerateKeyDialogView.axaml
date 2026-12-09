@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:b="using:Sshelfy.App.Behaviors"
@@ -7,11 +8,11 @@
     <Panel Margin="24,4,24,20">
         <StackPanel Spacing="14" IsVisible="{Binding !IsGenerated}">
             <StackPanel>
-                <TextBlock Classes="label" Text="Name" />
+                <TextBlock Classes="label" Text="{l:Tr 'Name'}" />
                 <TextBox Text="{Binding Name}" b:InputBehaviors.FocusOnAttach="True" />
             </StackPanel>
             <StackPanel>
-                <TextBlock Classes="label" Text="Type" />
+                <TextBlock Classes="label" Text="{l:Tr 'Type'}" />
                 <ComboBox ItemsSource="{Binding Types}" SelectedItem="{Binding SelectedType}" HorizontalAlignment="Stretch">
                     <ComboBox.ItemTemplate>
                         <DataTemplate DataType="dialogs:KeyTypeOption">
@@ -22,29 +23,29 @@
                 <TextBlock Classes="hint" Margin="0,6,0,0" Text="{Binding SelectedType.Hint}" />
             </StackPanel>
             <StackPanel>
-                <TextBlock Classes="label" Text="Comment" />
+                <TextBlock Classes="label" Text="{l:Tr 'Comment'}" />
                 <TextBox Text="{Binding Comment}" />
-                <TextBlock Classes="hint" Margin="0,6,0,0" Text="Shown next to the key in authorized_keys, to recognise it later." />
+                <TextBlock Classes="hint" Margin="0,6,0,0" Text="{l:Tr 'Shown next to the key in authorized_keys, to recognise it later.'}" />
             </StackPanel>
             <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
                 <ProgressBar IsIndeterminate="True" Width="80" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
-                <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Theme="{StaticResource PrimaryButton}" Content="Generate" Command="{Binding GenerateCommand}" IsDefault="{Binding !IsGenerated}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Generate'}" Command="{Binding GenerateCommand}" IsDefault="{Binding !IsGenerated}" />
             </StackPanel>
         </StackPanel>
 
         <StackPanel Spacing="14" IsVisible="{Binding IsGenerated}">
             <TextBlock Classes="secondary" TextWrapping="Wrap"
-                       Text="The private key is saved in the vault. Put the public key on servers you want to log in to (or use “Install public key…” on a host)." />
+                       Text="{l:Tr 'The private key is saved in the vault. Put the public key on servers you want to log in to (or use “Install public key…” on a host).'}" />
             <StackPanel>
-                <TextBlock Classes="label" Text="Public key" />
+                <TextBlock Classes="label" Text="{l:Tr 'Public key'}" />
                 <TextBox Classes="mono" Text="{Binding PublicKey}" IsReadOnly="True" TextWrapping="Wrap" MaxHeight="120" />
                 <TextBlock Classes="hint mono" Margin="0,6,0,0" Text="{Binding Fingerprint}" />
             </StackPanel>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Theme="{StaticResource SecondaryButton}" Content="Copy public key" Command="{Binding CopyCommand}" />
-                <Button Theme="{StaticResource PrimaryButton}" Content="Done" Command="{Binding DoneCommand}" IsDefault="{Binding IsGenerated}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Copy public key'}" Command="{Binding CopyCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Done'}" Command="{Binding DoneCommand}" IsDefault="{Binding IsGenerated}" />
             </StackPanel>
         </StackPanel>
     </Panel>

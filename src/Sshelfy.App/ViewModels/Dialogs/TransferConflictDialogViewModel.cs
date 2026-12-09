@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -8,7 +9,7 @@ namespace Sshelfy.App.ViewModels.Dialogs;
 /// <summary>"The file already exists": overwrite, skip, keep both or resume.</summary>
 public sealed partial class TransferConflictDialogViewModel(TransferConflict conflict) : DialogViewModel<ConflictDecision>
 {
-    public override string Title => "File already exists";
+    public override string Title => Loc.T("File already exists");
 
     public override double Width => 480;
 
@@ -22,7 +23,7 @@ public sealed partial class TransferConflictDialogViewModel(TransferConflict con
 
     public bool CanResume => conflict.CanResume;
 
-    public string ResumeHint => $"The existing file looks like an interrupted copy: {ByteSize.Format(conflict.ExistingSize)} of {ByteSize.Format(conflict.SourceSize)}.";
+    public string ResumeHint => Loc.F("The existing file looks like an interrupted copy: {0} of {1}.", ByteSize.Format(conflict.ExistingSize), ByteSize.Format(conflict.SourceSize));
 
     /// <summary>Only offered while copying a folder, where more conflicts may follow.</summary>
     public bool CanApplyToAll => conflict.IsPartOfFolder;

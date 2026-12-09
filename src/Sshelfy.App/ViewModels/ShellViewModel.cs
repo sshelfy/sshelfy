@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -195,9 +196,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private void RefreshPaletteActions()
     {
         var actions = new List<PaletteAction>(_paletteActions);
-        actions.InsertRange(0, LocalShells.Select(s => new PaletteAction($"New terminal: {s.Name}", AppIcon.Terminal, () => _launcher.OpenLocalAsync(s))));
-        actions.AddRange(Layouts.Select(l => new PaletteAction($"Open layout: {l.Name}", AppIcon.Columns2, () => OpenLayout(l))));
-        actions.AddRange(Layouts.Select(l => new PaletteAction($"Delete layout: {l.Name}", AppIcon.Columns2, () => DeleteLayout(l))));
+        actions.InsertRange(0, LocalShells.Select(s => new PaletteAction(Loc.F("New terminal: {0}", s.Name), AppIcon.Terminal, () => _launcher.OpenLocalAsync(s))));
+        actions.AddRange(Layouts.Select(l => new PaletteAction(Loc.F("Open layout: {0}", l.Name), AppIcon.Columns2, () => OpenLayout(l))));
+        actions.AddRange(Layouts.Select(l => new PaletteAction(Loc.F("Delete layout: {0}", l.Name), AppIcon.Columns2, () => DeleteLayout(l))));
         CommandPalette.SetActions(actions);
     }
 
@@ -214,11 +215,11 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         var tabs = _layouts.Capture();
         if (tabs.Count == 0)
         {
-            StatusBar.Set("Open saved hosts or local terminals first: other tabs are not kept in a layout.", StatusLevel.Error);
+            StatusBar.Set(Loc.T("Open saved hosts or local terminals first: other tabs are not kept in a layout."), StatusLevel.Error);
             return;
         }
 
-        var name = await Dialogs.PromptAsync("Save layout", "Name", $"Layout {Layouts.Count + 1}");
+        var name = await Dialogs.PromptAsync(Loc.T("Save layout"), "Name", $"Layout {Layouts.Count + 1}");
         if (string.IsNullOrWhiteSpace(name))
             return;
 
@@ -236,13 +237,13 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             return;
         var opened = await _layouts.OpenAsync(layout.Tabs);
         if (opened == 0)
-            StatusBar.Set($"Nothing to open in {layout.Name}: its hosts were deleted.", StatusLevel.Error);
+            StatusBar.Set(Loc.F("Nothing to open in {0}: its hosts were deleted.", layout.Name), StatusLevel.Error);
     }
 
     [RelayCommand]
     private async Task DeleteLayout(SavedLayout? layout)
     {
-        if (layout is null || !await Dialogs.ConfirmAsync("Delete layout", $"Delete the layout {layout.Name}? Hosts are not affected.", "Delete", isDestructive: true))
+        if (layout is null || !await Dialogs.ConfirmAsync(Loc.T("Delete layout"), Loc.F("Delete the layout {0}? Hosts are not affected.", layout.Name), Loc.T("Delete"), isDestructive: true))
             return;
         _settings.Update(s => s with { Layouts = s.Layouts.Where(l => l.Name != layout.Name).ToList() });
         ReloadLayouts();
@@ -288,7 +289,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     {
         var path = await Dialogs.ShowAsync(new ExportDataDialogViewModel(_backup, _backupFile, _files, _vaultGate, _vault));
         if (path is not null)
-            StatusBar.Set($"Exported to {path}", StatusLevel.Ok);
+            StatusBar.Set(Loc.F("Exported to {0}", path), StatusLevel.Ok);
     }
 
     [RelayCommand]
@@ -297,7 +298,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         var result = await Dialogs.ShowAsync(new ImportDataDialogViewModel(_backup, _backupFile, _files, _vaultGate));
         if (result is not null)
         {
-            StatusBar.Set($"Imported {result.Imported}, replaced {result.Replaced}, skipped {result.Skipped}" +
+            StatusBar.Set(Loc.F("Imported {0}, replaced {1}, skipped {2}", result.Imported, result.Replaced, result.Skipped) +
                           (result.SecretsSkipped ? ". Passwords and keys were not imported (vault locked)" : string.Empty), StatusLevel.Ok);
         }
     }
@@ -308,7 +309,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private List<PaletteAction> BuildPaletteActions(HostsSidebarViewModel hosts, SnippetsSidebarViewModel snippets, HistorySidebarViewModel history, RecordingsSidebarViewModel recordings)
     {
         static PaletteAction Command(string name, AppIcon icon, System.Windows.Input.ICommand command, string? shortcut = null) =>
-            new(name, icon, async () =>
+            new(Loc.T(name), icon, async () =>
             {
                 if (command is IAsyncRelayCommand async)
                     await async.ExecuteAsync(null);
@@ -333,39 +334,39 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         return
         [
             Command("New host", AppIcon.Server, hosts.NewHostCommand, Shortcuts.Text("NewHost")),
-            Command("New group", AppIcon.Folder, hosts.NewGroupCommand),
+            Command(Loc.T("New group"), AppIcon.Folder, hosts.NewGroupCommand),
             Command("Quick connect", AppIcon.Zap, QuickConnectCommand, Shortcuts.Text("QuickConnect")),
-            Command("Telnet connection", AppIcon.RadioTower, OpenTelnetCommand),
-            Command("Serial console", AppIcon.Link, OpenSerialCommand),
-            Command("Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)", AppIcon.FileText, hosts.ImportSshConfigCommand),
-            Command("New snippet", AppIcon.CodeXml, snippets.NewCommand),
+            Command(Loc.T("Telnet connection"), AppIcon.RadioTower, OpenTelnetCommand),
+            Command(Loc.T("Serial console"), AppIcon.Link, OpenSerialCommand),
+            Command(Loc.T("Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)"), AppIcon.FileText, hosts.ImportSshConfigCommand),
+            Command(Loc.T("New snippet"), AppIcon.CodeXml, snippets.NewCommand),
             Command("Find in terminal", AppIcon.SquareTerminal, FindInTerminalCommand, Shortcuts.Text("FindInTerminal")),
             Command("Split terminal right", AppIcon.Columns2, SplitRightCommand, Shortcuts.Text("SplitRight")),
             Command("Split terminal down", AppIcon.Rows2, SplitDownCommand, Shortcuts.Text("SplitDown")),
             Command("Open SFTP to the right", AppIcon.FolderTree, SplitSftpRightCommand, Shortcuts.Text("SplitSftpRight")),
-            Command("Open SFTP below", AppIcon.FolderTree, SplitSftpDownCommand),
-            Command("Save open tabs as a layout", AppIcon.Columns2, SaveLayoutCommand),
-            Command("Record session / stop recording", AppIcon.ScrollText, ToggleRecordingForActiveCommand),
-            Command("Browse files on this host (SFTP)", AppIcon.FolderTree, OpenSftpForActiveCommand),
+            Command(Loc.T("Open SFTP below"), AppIcon.FolderTree, SplitSftpDownCommand),
+            Command(Loc.T("Save open tabs as a layout"), AppIcon.Columns2, SaveLayoutCommand),
+            Command(Loc.T("Record session / stop recording"), AppIcon.ScrollText, ToggleRecordingForActiveCommand),
+            Command(Loc.T("Browse files on this host (SFTP)"), AppIcon.FolderTree, OpenSftpForActiveCommand),
             Command("Close tab or pane", AppIcon.SquareTerminal, Workspace.CloseActiveCommand, Shortcuts.Text("CloseTab")),
             Command("Next tab", AppIcon.SquareTerminal, Workspace.NextTabCommand, Shortcuts.Text("NextTab")),
             Command("Previous tab", AppIcon.SquareTerminal, Workspace.PreviousTabCommand, Shortcuts.Text("PreviousTab")),
-            Show("Show hosts", AppIcon.Server, hosts),
-            Show("Show snippets", AppIcon.CodeXml, snippets),
-            Show("Show command history", AppIcon.History, history),
-            Show("Show recordings", AppIcon.ScrollText, recordings),
-            Panel("Show transfers", AppIcon.ArrowLeftRight, BottomPanel.ShowTransfers),
-            Panel("Show tunnels", AppIcon.Zap, BottomPanel.ShowTunnels),
-            Panel("Show activity log", AppIcon.Activity, BottomPanel.ShowActivity),
+            Show(Loc.T("Show hosts"), AppIcon.Server, hosts),
+            Show(Loc.T("Show snippets"), AppIcon.CodeXml, snippets),
+            Show(Loc.T("Show command history"), AppIcon.History, history),
+            Show(Loc.T("Show recordings"), AppIcon.ScrollText, recordings),
+            Panel(Loc.T("Show transfers"), AppIcon.ArrowLeftRight, BottomPanel.ShowTransfers),
+            Panel(Loc.T("Show tunnels"), AppIcon.Zap, BottomPanel.ShowTunnels),
+            Panel(Loc.T("Show activity log"), AppIcon.Activity, BottomPanel.ShowActivity),
             Command("Toggle sidebar", AppIcon.Settings, ToggleSidebarCommand, Shortcuts.Text("ToggleSidebar")),
             Command("Toggle bottom panel", AppIcon.Settings, ToggleBottomPanelCommand, Shortcuts.Text("ToggleBottomPanel")),
-            Command("Switch theme (system / light / dark)", AppIcon.SunMoon, CycleThemeCommand),
-            Command("Lock or unlock the vault", AppIcon.Lock, ToggleVaultCommand),
+            Command(Loc.T("Switch theme (system / light / dark)"), AppIcon.SunMoon, CycleThemeCommand),
+            Command(Loc.T("Lock or unlock the vault"), AppIcon.Lock, ToggleVaultCommand),
             Command("Open settings", AppIcon.Settings, OpenSettingsCommand, Shortcuts.Text("Settings")),
-            Command("Export data (backup)", AppIcon.Download, ExportDataCommand),
-            Command("Import data from a backup", AppIcon.Upload, ImportDataCommand),
-            Command("About sshelfy", AppIcon.Settings, ShowAboutCommand),
-            Command("Report a problem", AppIcon.Settings, ReportProblemCommand),
+            Command(Loc.T("Export data (backup)"), AppIcon.Download, ExportDataCommand),
+            Command(Loc.T("Import data from a backup"), AppIcon.Upload, ImportDataCommand),
+            Command(Loc.T("About sshelfy"), AppIcon.Settings, ShowAboutCommand),
+            Command(Loc.T("Report a problem"), AppIcon.Settings, ReportProblemCommand),
         ];
     }
 
@@ -410,9 +411,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
     public string ThemeLabel => _theme.Current switch
     {
-        AppTheme.Light => "Light",
-        AppTheme.Dark => "Dark",
-        _ => "System",
+        AppTheme.Light => Loc.T("Light"),
+        AppTheme.Dark => Loc.T("Dark"),
+        _ => Loc.T("System"),
     };
 
     [ObservableProperty]
@@ -422,9 +423,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
     public string VaultTooltip => _vault.State switch
     {
-        VaultState.Unlocked => "Vault unlocked. Click to lock",
-        VaultState.Locked => "Vault locked. Click to unlock",
-        _ => "Set a master password to store secrets",
+        VaultState.Unlocked => Loc.T("Vault unlocked. Click to lock"),
+        VaultState.Locked => Loc.T("Vault locked. Click to unlock"),
+        _ => Loc.T("Set a master password to store secrets"),
     };
 
     [RelayCommand]
@@ -469,12 +470,12 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         if (_vault.State == VaultState.Unlocked)
         {
             _vault.Lock();
-            StatusBar.Set("Vault locked");
+            StatusBar.Set(Loc.T("Vault locked"));
             return;
         }
 
         if (await Dialogs.ShowAsync(new VaultDialogViewModel(_vault)))
-            StatusBar.Set("Vault unlocked", StatusLevel.Ok);
+            StatusBar.Set(Loc.T("Vault unlocked"), StatusLevel.Ok);
     }
 
     [RelayCommand]
@@ -499,7 +500,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         {
             var message = string.Join(", ", parts) + ". Quit sshelfy anyway?";
             message = char.ToUpperInvariant(message[0]) + message[1..];
-            if (!await Dialogs.ConfirmAsync("Quit sshelfy", message, "Quit", isDestructive: true))
+            if (!await Dialogs.ConfirmAsync(Loc.T("Quit sshelfy"), message, Loc.T("Quit"), isDestructive: true))
                 return false;
         }
 
@@ -577,7 +578,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     {
         if (group is null)
             return;
-        var name = await Dialogs.PromptAsync("Name the group", "Name", group.Name);
+        var name = await Dialogs.PromptAsync(Loc.T("Name the group"), "Name", group.Name);
         if (!string.IsNullOrWhiteSpace(name))
             group.Name = name.Trim();
     }
@@ -599,9 +600,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         {
             var production = split.Terminals.Where(t => t.IsProduction).Select(t => t.Host.DisplayName).Distinct().ToList();
             if (production.Count > 0 && !await Dialogs.ConfirmAsync(
-                    "Broadcast to production",
-                    $"Typing will go to all {split.Terminals.Count()} terminals in this tab, including production: {string.Join(", ", production)}.",
-                    "Broadcast", isDestructive: true))
+                    Loc.T("Broadcast to production"),
+                    Loc.F("Typing will go to all {0} terminals in this tab, including production: {1}.", split.Terminals.Count(), string.Join(", ", production)),
+                    Loc.T("Broadcast"), isDestructive: true))
             {
                 split.RefreshBroadcast();
                 return;

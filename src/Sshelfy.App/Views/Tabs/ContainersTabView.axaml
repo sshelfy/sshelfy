@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -14,25 +15,25 @@
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <ProgressBar IsIndeterminate="True" Width="40" Margin="0,0,8,0" VerticalAlignment="Center" IsVisible="{Binding IsBusy}" />
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh (F5)">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding RefreshCommand}" ToolTip.Tip="{l:Tr 'Refresh (F5)'}">
                         <c:Icon Data="{StaticResource Icon.RefreshCw}" />
                     </Button>
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding OpenShellCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Shell in the container">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding OpenShellCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Shell in the container'}">
                         <c:Icon Data="{StaticResource Icon.SquareTerminal}" />
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding ShowLogsCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Logs">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding ShowLogsCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Logs'}">
                         <c:Icon Data="{StaticResource Icon.ScrollText}" />
                     </Button>
                     <Border Width="1" Height="16" Margin="6,0" Background="{DynamicResource Brush.Separator}" />
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding StartCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Start">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding StartCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Start'}">
                         <c:Icon Data="{StaticResource Icon.Play}" />
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding StopCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Stop">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding StopCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Stop'}">
                         <c:Icon Data="{StaticResource Icon.CircleStop}" />
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding RestartCommand}" CommandParameter="{x:Null}" ToolTip.Tip="Restart">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding RestartCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Restart'}">
                         <c:Icon Data="{StaticResource Icon.RotateCcw}" />
                     </Button>
                 </StackPanel>
@@ -49,12 +50,12 @@
                                    b:InputBehaviors.DoubleTapCommandParameter="{Binding}">
                             <DockPanel.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Shell" Command="{Binding Owner.OpenShellCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Logs" Command="{Binding Owner.ShowLogsCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Shell'}" Command="{Binding Owner.OpenShellCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Logs'}" Command="{Binding Owner.ShowLogsCommand}" CommandParameter="{Binding}" />
                                     <Separator />
-                                    <MenuItem Header="Start" Command="{Binding Owner.StartCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsStopped}" />
-                                    <MenuItem Header="Stop" Command="{Binding Owner.StopCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsRunning}" />
-                                    <MenuItem Header="Restart" Command="{Binding Owner.RestartCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsRunning}" />
+                                    <MenuItem Header="{l:Tr 'Start'}" Command="{Binding Owner.StartCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsStopped}" />
+                                    <MenuItem Header="{l:Tr 'Stop'}" Command="{Binding Owner.StopCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsRunning}" />
+                                    <MenuItem Header="{l:Tr 'Restart'}" Command="{Binding Owner.RestartCommand}" CommandParameter="{Binding}" IsVisible="{Binding IsRunning}" />
                                 </ContextMenu>
                             </DockPanel.ContextMenu>
                             <Panel DockPanel.Dock="Left" Width="22" VerticalAlignment="Center">
@@ -82,7 +83,7 @@
 
             <DockPanel Grid.Row="2">
                 <DockPanel DockPanel.Dock="Top" Height="30" Margin="16,0,8,0">
-                    <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Command="{Binding CopyOutputCommand}" ToolTip.Tip="Copy">
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Command="{Binding CopyOutputCommand}" ToolTip.Tip="{l:Tr 'Copy'}">
                         <c:Icon Data="{StaticResource Icon.Copy}" />
                     </Button>
                     <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding OutputTitle}" />

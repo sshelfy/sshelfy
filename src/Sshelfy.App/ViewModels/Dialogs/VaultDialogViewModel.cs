@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -44,14 +45,14 @@ public sealed partial class VaultDialogViewModel : DialogViewModel<bool>
                 case HelloStatus.Cancelled:
                     break;
                 case HelloStatus.KeyMissing:
-                    Error = "Windows Hello no longer matches this vault (for example after a PIN reset). Use the master password; you can turn Hello on again in Settings.";
+                    Error = Loc.T("Windows Hello no longer matches this vault (for example after a PIN reset). Use the master password; you can turn Hello on again in Settings.");
                     OnPropertyChanged(nameof(CanUseHello));
                     break;
                 case HelloStatus.Unavailable:
-                    Error = "Windows Hello is not available right now. Use the master password.";
+                    Error = Loc.T("Windows Hello is not available right now. Use the master password.");
                     break;
                 default:
-                    Error = "Windows Hello did not work. Use the master password.";
+                    Error = Loc.T("Windows Hello did not work. Use the master password.");
                     break;
             }
         }
@@ -62,7 +63,7 @@ public sealed partial class VaultDialogViewModel : DialogViewModel<bool>
         }
     }
 
-    public override string Title => IsCreating ? "Set a master password" : "Unlock vault";
+    public override string Title => IsCreating ? Loc.T("Set a master password") : Loc.T("Unlock vault");
 
     public override double Width => 420;
 
@@ -71,8 +72,8 @@ public sealed partial class VaultDialogViewModel : DialogViewModel<bool>
     public string? Reason { get; }
 
     public string Description => IsCreating
-        ? "Passwords and private keys are encrypted with this password. It cannot be recovered, so keep it somewhere safe."
-        : "Enter your master password to access saved passwords and keys.";
+        ? Loc.T("Passwords and private keys are encrypted with this password. It cannot be recovered, so keep it somewhere safe.")
+        : Loc.T("Enter your master password to access saved passwords and keys.");
 
     public bool CanRememberOnDevice => _vault.CanRememberOnDevice;
 
@@ -97,13 +98,13 @@ public sealed partial class VaultDialogViewModel : DialogViewModel<bool>
         {
             if (Password.Length < MinimumLength)
             {
-                Error = $"Use at least {MinimumLength} characters.";
+                Error = Loc.F("Use at least {0} characters.", MinimumLength);
                 return;
             }
 
             if (Password != Confirmation)
             {
-                Error = "The passwords don't match.";
+                Error = Loc.T("The passwords don't match.");
                 return;
             }
         }
@@ -119,7 +120,7 @@ public sealed partial class VaultDialogViewModel : DialogViewModel<bool>
             }
             else if (!await _vault.UnlockAsync(Password, remember))
             {
-                Error = "Incorrect password.";
+                Error = Loc.T("Incorrect password.");
                 Password = string.Empty;
                 return;
             }

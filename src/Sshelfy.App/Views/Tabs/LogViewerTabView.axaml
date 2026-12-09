@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -9,26 +10,26 @@
                 BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
             <DockPanel>
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding RevealCommand}" ToolTip.Tip="Show in folder">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding RevealCommand}" ToolTip.Tip="{l:Tr 'Show in folder'}">
                         <c:Icon Data="{StaticResource Icon.FolderOpen}" />
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding ExportCommand}" ToolTip.Tip="Export a copy (decrypted)">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding ExportCommand}" ToolTip.Tip="{l:Tr 'Export a copy (decrypted)'}">
                         <c:Icon Data="{StaticResource Icon.Download}" />
                     </Button>
                 </StackPanel>
 
                 <!-- Replay controls -->
                 <StackPanel Orientation="Horizontal" Spacing="4" VerticalAlignment="Center" IsVisible="{Binding IsReplay}">
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding RestartCommand}" ToolTip.Tip="From the beginning">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding RestartCommand}" ToolTip.Tip="{l:Tr 'From the beginning'}">
                         <c:Icon Data="{StaticResource Icon.RefreshCw}" />
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding PlayPauseCommand}" ToolTip.Tip="Play / pause (Space)">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding PlayPauseCommand}" ToolTip.Tip="{l:Tr 'Play / pause (Space)'}">
                         <Panel>
                             <c:Icon Data="{StaticResource Icon.Play}" IsVisible="{Binding !IsPlaying}" />
                             <c:Icon Data="{StaticResource Icon.Pause}" IsVisible="{Binding IsPlaying}" />
                         </Panel>
                     </Button>
-                    <Button Theme="{StaticResource IconButton}" Command="{Binding SkipToEndCommand}" ToolTip.Tip="Skip to the end">
+                    <Button Theme="{StaticResource IconButton}" Command="{Binding SkipToEndCommand}" ToolTip.Tip="{l:Tr 'Skip to the end'}">
                         <c:Icon Data="{StaticResource Icon.ChevronRight}" />
                     </Button>
                     <ComboBox ItemsSource="{Binding Speeds}" SelectedItem="{Binding SelectedSpeed}" MinHeight="28" Height="28" Margin="6,0,0,0">

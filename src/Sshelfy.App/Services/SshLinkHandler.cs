@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Microsoft.Win32;
 
 namespace Sshelfy.App.Services;

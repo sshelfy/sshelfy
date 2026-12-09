@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -9,16 +10,16 @@
         <!-- Step 1: file and password -->
         <StackPanel Spacing="16" IsVisible="{Binding !IsPreview}">
             <StackPanel>
-                <TextBlock Classes="label" Text="Backup file" />
+                <TextBlock Classes="label" Text="{l:Tr 'Backup file'}" />
                 <DockPanel>
-                    <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="Choose…" Command="{Binding BrowseCommand}" />
+                    <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{l:Tr 'Choose…'}" Command="{Binding BrowseCommand}" />
                     <Border Background="{DynamicResource Brush.Fill.Selected}" CornerRadius="{StaticResource Radius.Md}" Padding="10,6">
                         <TextBlock Classes="small" TextTrimming="CharacterEllipsis" Text="{Binding FilePath, TargetNullValue='No file chosen'}" />
                     </Border>
                 </DockPanel>
             </StackPanel>
             <StackPanel>
-                <TextBlock Classes="label" Text="Backup password" />
+                <TextBlock Classes="label" Text="{l:Tr 'Backup password'}" />
                 <TextBox PasswordChar="•" Text="{Binding Password}">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding OpenCommand}" />
@@ -27,8 +28,8 @@
             </StackPanel>
             <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Theme="{StaticResource PrimaryButton}" Content="Open" Command="{Binding OpenCommand}" IsDefault="{Binding !IsPreview}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Open'}" Command="{Binding OpenCommand}" IsDefault="{Binding !IsPreview}" />
             </StackPanel>
         </StackPanel>
 
@@ -53,7 +54,7 @@
                                         </TextBlock>
                                     </StackPanel>
                                     <CheckBox Grid.Column="2" HorizontalAlignment="Right" IsVisible="{Binding IsNew}" IsChecked="{Binding Include}">
-                                        <TextBlock Text="Import" />
+                                        <TextBlock Text="{l:Tr 'Import'}" />
                                     </CheckBox>
                                     <ComboBox Grid.Column="2" HorizontalAlignment="Stretch" IsVisible="{Binding IsConflict}"
                                               ItemsSource="{Binding ConflictChoices}" SelectedItem="{Binding SelectedChoice}">
@@ -64,7 +65,7 @@
                                         </ComboBox.ItemTemplate>
                                     </ComboBox>
                                     <TextBlock Grid.Column="2" Classes="caption" HorizontalAlignment="Right" VerticalAlignment="Center"
-                                               IsVisible="{Binding IsIdentical}" Text="Nothing to do" />
+                                               IsVisible="{Binding IsIdentical}" Text="{l:Tr 'Nothing to do'}" />
                                 </Grid>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
@@ -72,14 +73,14 @@
                 </ScrollViewer>
             </Border>
             <CheckBox IsVisible="{Binding HasSettings}" IsChecked="{Binding RestoreSettings}">
-                <TextBlock Text="Also restore settings (theme, terminal, logging…)" />
+                <TextBlock Text="{l:Tr 'Also restore settings (theme, terminal, logging…)'}" />
             </CheckBox>
             <TextBlock Classes="hint" IsVisible="{Binding IncludesSecrets}"
-                       Text="The backup contains passwords and keys; they are stored in your vault, which may ask to be unlocked." />
+                       Text="{l:Tr 'The backup contains passwords and keys; they are stored in your vault, which may ask to be unlocked.'}" />
             <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-                <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-                <Button Theme="{StaticResource PrimaryButton}" Content="Import" Command="{Binding ImportCommand}" IsDefault="{Binding IsPreview}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Import'}" Command="{Binding ImportCommand}" IsDefault="{Binding IsPreview}" />
             </StackPanel>
         </StackPanel>
     </Panel>

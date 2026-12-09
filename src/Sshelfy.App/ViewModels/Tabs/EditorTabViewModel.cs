@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -87,7 +88,7 @@ public sealed partial class EditorTabViewModel : TabViewModel
         }
         catch (SftpOperationException ex)
         {
-            _status.Set($"Could not save: {ex.Message}", StatusLevel.Error);
+            _status.Set(Loc.F("Could not save: {0}", ex.Message), StatusLevel.Error);
         }
         finally
         {
@@ -96,7 +97,7 @@ public sealed partial class EditorTabViewModel : TabViewModel
     }
 
     public override async Task<bool> ConfirmCloseAsync() =>
-        !IsDirty || await _dialogs.ConfirmAsync("Unsaved changes", $"Close \"{Sshelfy.Core.Sftp.RemotePath.Name(RemotePath)}\" without saving?", "Discard changes", isDestructive: true);
+        !IsDirty || await _dialogs.ConfirmAsync(Loc.T("Unsaved changes"), $"Close \"{Sshelfy.Core.Sftp.RemotePath.Name(RemotePath)}\" without saving?", Loc.T("Discard changes"), isDestructive: true);
 
     public override ValueTask DisposeAsync()
     {

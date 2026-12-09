@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.Core.Hosts;
@@ -20,9 +21,9 @@ public sealed partial class HostKeyDialogViewModel : DialogViewModel<bool>
 
     public override string Title => Challenge.Status switch
     {
-        HostKeyStatus.Changed => "Host key changed",
-        HostKeyStatus.OtherTypeKnown => "Different host key type",
-        _ => "Unknown host",
+        HostKeyStatus.Changed => Loc.T("Host key changed"),
+        HostKeyStatus.OtherTypeKnown => Loc.T("Different host key type"),
+        _ => Loc.T("Unknown host"),
     };
 
     public override double Width => 480;
@@ -31,12 +32,12 @@ public sealed partial class HostKeyDialogViewModel : DialogViewModel<bool>
 
     public string Message => Challenge.Status switch
     {
-        HostKeyStatus.Changed => $"The key presented by {Endpoint} does not match the one saved earlier. This can mean the server was reinstalled, or that someone is intercepting the connection. Only continue if you know why the key changed.",
+        HostKeyStatus.Changed => Loc.F("The key presented by {0} does not match the one saved earlier. This can mean the server was reinstalled, or that someone is intercepting the connection. Only continue if you know why the key changed.", Endpoint),
         HostKeyStatus.OtherTypeKnown => $"{Endpoint} is known with a {Challenge.PreviousFingerprint?.Split(' ')[0]} key, but now offers only a {Challenge.Algorithm} key. Someone intercepting the connection could do this. Only continue if the server's keys were changed on purpose.",
-        _ => $"This is the first connection to {Endpoint}. Verify the fingerprint with the server administrator before trusting it.",
+        _ => Loc.F("This is the first connection to {0}. Verify the fingerprint with the server administrator before trusting it.", Endpoint),
     };
 
-    public string ConfirmText => IsChanged ? "Trust new key" : "Trust and connect";
+    public string ConfirmText => IsChanged ? Loc.T("Trust new key") : Loc.T("Trust and connect");
 
     [RelayCommand]
     private void Trust() => Close(true);
@@ -52,11 +53,14 @@ public sealed partial class CredentialPromptDialogViewModel : DialogViewModel<Cr
         Endpoint = endpoint;
         CanSave = canSave;
         Message = message;
-        Label = label ?? $"Password for {endpoint}";
-        ConfirmText = confirmText;
+        Label = label ?? Loc.F("Password for {0}", endpoint);
+        _isPassword = confirmText == "Connect";
+        ConfirmText = Loc.T(confirmText);
     }
 
-    public override string Title => ConfirmText == "Connect" ? "Password required" : "Passphrase required";
+    private readonly bool _isPassword;
+
+    public override string Title => _isPassword ? Loc.T("Password required") : Loc.T("Passphrase required");
 
     public string Label { get; }
 
@@ -93,7 +97,7 @@ public sealed partial class QuickConnectDialogViewModel : DialogViewModel<QuickC
         Input = initial ?? string.Empty;
     }
 
-    public override string Title => "Quick connect";
+    public override string Title => Loc.T("Quick connect");
 
     public override double Width => 440;
 
@@ -111,8 +115,8 @@ public sealed partial class QuickConnectDialogViewModel : DialogViewModel<QuickC
     public bool IsValid => QuickConnectParser.TryParse(Input, out _, out _, out _);
 
     public string Hint => QuickConnectParser.TryParse(Input, out var user, out var address, out var port)
-        ? $"User {user} · host {address} · port {port}"
-        : "Format: user@host or user@host:port";
+        ? Loc.F("User {0} · host {1} · port {2}", user, address, port)
+        : Loc.T("Format: user@host or user@host:port");
 
     [RelayCommand(CanExecute = nameof(IsValid))]
     private void Connect()

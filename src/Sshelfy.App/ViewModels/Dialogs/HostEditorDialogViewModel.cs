@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Sshelfy.Core.Security;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -13,8 +14,8 @@ public sealed record PortForwardItem(Sshelfy.Core.Ssh.PortForwardRule Rule)
 
     public string Kind => Rule.Kind switch
     {
-        Sshelfy.Core.Ssh.ForwardKind.Local => "Local",
-        Sshelfy.Core.Ssh.ForwardKind.Remote => "Remote",
+        Sshelfy.Core.Ssh.ForwardKind.Local => Loc.T("Local"),
+        Sshelfy.Core.Ssh.ForwardKind.Remote => Loc.T("Remote"),
         _ => "SOCKS",
     };
 
@@ -104,12 +105,12 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
                 .Where(h => h.Id != host.Id && !catalog.CreatesJumpLoop(host with { JumpHostId = h.Id }))
                 .OrderBy(h => h.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                 .Select(h => new JumpHostOption(h.Id, h.DisplayName, h.Endpoint))
-                .Prepend(new JumpHostOption(null, "Direct connection", string.Empty)));
+                .Prepend(new JumpHostOption(null, Loc.T("Direct connection"), string.Empty)));
         SelectedJumpHost = JumpHosts.FirstOrDefault(j => j.Id == host.JumpHostId) ?? JumpHosts[0];
         IsGeneralPage = true;
     }
 
-    public override string Title => _original is null ? "New host" : "Edit host";
+    public override string Title => _original is null ? Loc.T("New host") : Loc.T("Edit host");
 
     public override double Width => 560;
 
@@ -119,7 +120,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     public bool HasSavedPassword { get; }
 
-    public string PasswordPlaceholder => HasSavedPassword ? "Saved, leave empty to keep" : "Optional";
+    public string PasswordPlaceholder => HasSavedPassword ? Loc.T("Saved, leave empty to keep") : Loc.T("Optional");
 
     [ObservableProperty]
     public partial string Name { get; set; }
@@ -146,7 +147,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     /// <summary>"None" first, then the label colors.</summary>
     public IReadOnlyList<LabelColorOption> ColorOptions { get; } =
-        [new(null, "None"), .. Enum.GetValues<Sshelfy.Core.Settings.LabelColor>().Select(c => new LabelColorOption(c, c.ToString()))];
+        [new(null, Loc.T("None")), .. Enum.GetValues<Sshelfy.Core.Settings.LabelColor>().Select(c => new LabelColorOption(c, Loc.T(c.ToString())))];
 
     [ObservableProperty]
     public partial LabelColorOption SelectedColor { get; set; }
@@ -265,7 +266,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     public partial AgentKeyOption? SelectedAgentKey { get; set; }
 
     [ObservableProperty]
-    public partial string AgentStatus { get; private set; } = "Looking for an SSH agent…";
+    public partial string AgentStatus { get; private set; } = Loc.T("Looking for an SSH agent…");
 
     [ObservableProperty]
     public partial bool IsAgentAvailable { get; private set; }
@@ -280,24 +281,24 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     private async Task RefreshAgent()
     {
         _agentLoaded = true;
-        AgentStatus = "Looking for an SSH agent…";
+        AgentStatus = Loc.T("Looking for an SSH agent…");
         var status = await _agent.GetStatusAsync();
         IsAgentAvailable = status.IsAvailable;
 
         var previous = SelectedAgentKey?.Fingerprint ?? _agentFingerprint;
         AgentKeys.Clear();
-        AgentKeys.Add(new AgentKeyOption(null, "Any key from the agent", string.Empty));
+        AgentKeys.Add(new AgentKeyOption(null, Loc.T("Any key from the agent"), string.Empty));
         foreach (var key in status.Keys)
             AgentKeys.Add(new AgentKeyOption(key.Fingerprint, string.IsNullOrWhiteSpace(key.Comment) ? key.Algorithm : key.Comment, key.Algorithm));
 
         // A pinned key that is not loaded right now stays selected, so saving keeps it.
         if (previous is not null && AgentKeys.All(k => k.Fingerprint != previous))
-            AgentKeys.Add(new AgentKeyOption(previous, "Saved key (not loaded)", previous));
+            AgentKeys.Add(new AgentKeyOption(previous, Loc.T("Saved key (not loaded)"), previous));
         SelectedAgentKey = AgentKeys.FirstOrDefault(k => k.Fingerprint == previous) ?? AgentKeys[0];
 
         AgentStatus = status.IsAvailable
             ? $"{status.Source} · {(status.Keys.Count == 1 ? "1 key" : $"{status.Keys.Count} keys")} loaded"
-            : status.Error ?? "No SSH agent found.";
+            : status.Error ?? Loc.T("No SSH agent found.");
     }
 
     [ObservableProperty]
@@ -316,7 +317,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
                 return null;
             var parts = new List<string>();
             if (key.IsSecurityKey)
-                parts.Add("FIDO2 security key: terminal sessions run in the Windows OpenSSH client, which asks you to touch the key.");
+                parts.Add(Loc.T("FIDO2 security key: terminal sessions run in the Windows OpenSSH client, which asks you to touch the key."));
             if (key.Certificate is { } certificate)
             {
                 try
@@ -343,7 +344,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     {
         if (SelectedKey is not { } key)
             return;
-        var files = await _files.OpenFilesAsync("Certificate for " + key.Name + " (*-cert.pub)");
+        var files = await _files.OpenFilesAsync(Loc.T("Certificate for ") + key.Name + " (*-cert.pub)");
         if (files.Count == 0)
             return;
 
@@ -453,7 +454,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     [RelayCommand]
     private async Task ImportKey()
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("Keys are stored in the encrypted vault."))
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("Keys are stored in the encrypted vault.")))
             return;
 
         var key = await _dialogs.ShowAsync(new KeyImportDialogViewModel(_catalog, _files));
@@ -472,7 +473,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         Error = null;
         if (!int.TryParse(Port, out var port) || port is < 1 or > 65535)
         {
-            Error = "Port must be a number between 1 and 65535.";
+            Error = Loc.T("Port must be a number between 1 and 65535.");
             return;
         }
 
@@ -484,25 +485,25 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
         if (IsKeyAuth && SelectedKey is null)
         {
-            Error = "Choose or import a private key.";
+            Error = Loc.T("Choose or import a private key.");
             return;
         }
 
         if (StartupScript.Parse(EnvironmentText, out var environmentError) is not { } environment)
         {
-            Error = "Environment variables: " + environmentError;
+            Error = Loc.T("Environment variables: ") + environmentError;
             return;
         }
 
         if (PortKnock.ParseSequence(KnockText, out var knockError) is not { } knocks)
         {
-            Error = "Port knocking: " + knockError;
+            Error = Loc.T("Port knocking: ") + knockError;
             return;
         }
 
         if (UsesProxy && string.IsNullOrWhiteSpace(ProxyAddress))
         {
-            Error = "Enter the proxy's address, or choose No proxy.";
+            Error = Loc.T("Enter the proxy's address, or choose No proxy.");
             return;
         }
 
@@ -552,7 +553,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             : !UsesProxy && _original?.Proxy is { } previous && previous != ProxyKind.None ? SecretUpdate.Clear
             : null;
 
-        if ((passwordUpdate is not null || proxyUpdate is not null) && !await _vaultGate.EnsureUnlockedAsync("Passwords are stored in the encrypted vault."))
+        if ((passwordUpdate is not null || proxyUpdate is not null) && !await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
             return;
 
         IsBusy = true;
@@ -573,7 +574,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     private static IEnumerable<GroupOption> BuildGroupOptions(IHostCatalog catalog)
     {
-        yield return new GroupOption(null, "No group", 0);
+        yield return new GroupOption(null, Loc.T("No group"), 0);
 
         IEnumerable<GroupOption> Walk(Guid? parent, int depth) =>
             catalog.Groups

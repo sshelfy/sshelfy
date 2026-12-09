@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.Core.Snippets;
@@ -18,7 +19,7 @@ public sealed partial class SnippetEditorDialogViewModel : DialogViewModel<Snipp
         RunImmediately = _original.RunImmediately;
     }
 
-    public override string Title => _isNew ? "New snippet" : "Edit snippet";
+    public override string Title => _isNew ? Loc.T("New snippet") : Loc.T("Edit snippet");
 
     public override double Width => 520;
 

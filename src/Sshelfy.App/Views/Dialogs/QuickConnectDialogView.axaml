@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -19,19 +20,19 @@
             <TextBlock Classes="hint" Text="{Binding Hint}" />
         </StackPanel>
         <StackPanel>
-            <TextBlock Classes="label" Text="Password" />
-            <TextBox PasswordChar="•" Text="{Binding Password}" PlaceholderText="Leave empty to be asked">
+            <TextBlock Classes="label" Text="{l:Tr 'Password'}" />
+            <TextBox PasswordChar="•" Text="{Binding Password}" PlaceholderText="{l:Tr 'Leave empty to be asked'}">
                 <TextBox.KeyBindings>
                     <KeyBinding Gesture="Enter" Command="{Binding ConnectCommand}" />
                 </TextBox.KeyBindings>
             </TextBox>
         </StackPanel>
         <CheckBox IsChecked="{Binding SaveHost}">
-            <TextBlock Text="Save as a host" />
+            <TextBlock Text="{l:Tr 'Save as a host'}" />
         </CheckBox>
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Theme="{StaticResource PrimaryButton}" Content="Connect" Command="{Binding ConnectCommand}" IsDefault="True" />
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Connect'}" Command="{Binding ConnectCommand}" IsDefault="True" />
         </StackPanel>
     </StackPanel>
 </UserControl>

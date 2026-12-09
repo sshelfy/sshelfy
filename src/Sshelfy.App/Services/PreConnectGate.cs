@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Security.Cryptography;
 using System.Text;
 using Sshelfy.Core.Hosts;
@@ -29,9 +30,9 @@ public sealed class PreConnectGate(IPreConnectRunner runner, ISettingsService se
         if (!string.IsNullOrWhiteSpace(host.PreConnectCommand) && !settings.Current.ApprovedPreConnectCommands.Contains(Key(host)))
         {
             var allowed = await dialogs.ConfirmAsync(
-                "Run a command before connecting?",
+                Loc.T("Run a command before connecting?"),
                 $"{host.DisplayName} runs this on your computer before each connection:\n\n{host.PreConnectCommand.Trim()}\n\nOnly allow it if you know where this host's settings came from.",
-                "Run it");
+                Loc.T("Run it"));
             if (!allowed)
                 return false;
             Approve(host);

@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:sidebar="using:Sshelfy.App.ViewModels.Sidebar"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -49,11 +50,11 @@
             <DockPanel Height="{StaticResource Size.TabStrip}" Margin="16,0,8,0">
                 <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
                     <Button Theme="{StaticResource IconButton}" Command="{Binding ImportSshConfigCommand}"
-                            ToolTip.Tip="Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)">
+                            ToolTip.Tip="{l:Tr 'Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)'}">
                         <c:Icon Data="{StaticResource Icon.FileDown}" />
                     </Button>
                     <Button Theme="{StaticResource IconButton}" Command="{Binding NewGroupCommand}" CommandParameter="{x:Null}"
-                            ToolTip.Tip="New group">
+                            ToolTip.Tip="{l:Tr 'New group'}">
                         <c:Icon Data="{StaticResource Icon.FolderPlus}" />
                     </Button>
                     <Button Theme="{StaticResource IconButton}" Command="{Binding NewHostCommand}" CommandParameter="{x:Null}"
@@ -65,7 +66,7 @@
             </DockPanel>
 
             <TextBox Classes="search" Margin="12,0" Text="{Binding SearchText}"
-                     PlaceholderText="Search or user@host">
+                     PlaceholderText="{l:Tr 'Search or user@host'}">
                 <TextBox.InnerLeftContent>
                     <c:Icon Classes="tertiary" Size="14" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
                 </TextBox.InnerLeftContent>
@@ -104,16 +105,16 @@
                         <DockPanel Background="Transparent" Height="28">
                             <DockPanel.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="New host here" Command="{Binding Owner.NewHostCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="New subgroup" Command="{Binding Owner.NewGroupCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Run command on group…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'New host here'}" Command="{Binding Owner.NewHostCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'New subgroup'}" Command="{Binding Owner.NewGroupCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Run command on group…'}" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="Rename" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
-                                    <MenuItem Header="Delete" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Rename'}" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="{l:Tr 'Delete'}" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
                                 </ContextMenu>
                             </DockPanel.ContextMenu>
                             <TextBlock DockPanel.Dock="Right" Classes="caption" VerticalAlignment="Center" Margin="8,0,0,0"
@@ -133,48 +134,48 @@
                                    ToolTip.Tip="{Binding Host.Notes}">
                             <DockPanel.ContextMenu>
                                 <ContextMenu>
-                                    <MenuItem Header="Connect" InputGesture="Enter" Command="{Binding Owner.ConnectCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Connect'}" InputGesture="Enter" Command="{Binding Owner.ConnectCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.SquareTerminal}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Connect with files" Command="{Binding Owner.ConnectWithFilesCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Connect with files'}" Command="{Binding Owner.ConnectWithFilesCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Columns2}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Open SFTP" Command="{Binding Owner.OpenSftpCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Open SFTP'}" Command="{Binding Owner.OpenSftpCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.FolderTree}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Containers" Command="{Binding Owner.OpenContainersCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Containers'}" Command="{Binding Owner.OpenContainersCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Archive}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Run command…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Run command…'}" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Install public key…" Command="{Binding Owner.InstallKeyCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Install public key…'}" Command="{Binding Owner.InstallKeyCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.KeyRound}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <Separator />
-                                    <MenuItem Header="Edit" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Edit'}" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Pencil}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Duplicate" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Duplicate'}" Command="{Binding Owner.DuplicateCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Copy}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
-                                    <MenuItem Header="Delete" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}">
+                                    <MenuItem Header="{l:Tr 'Delete'}" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Trash2}" />
                                         </MenuItem.Icon>
@@ -202,24 +203,24 @@
             <StackPanel IsVisible="{Binding IsCatalogEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Spacing="10" Margin="24">
                 <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.Server}" />
-                <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="No hosts yet" />
+                <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'No hosts yet'}" />
                 <TextBlock Classes="caption" TextAlignment="Center" TextWrapping="Wrap"
-                           Text="Save a server once and connect with a double-click." />
+                           Text="{l:Tr 'Save a server once and connect with a double-click.'}" />
                 <Button Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Margin="0,4,0,0"
                         Command="{Binding NewHostCommand}" CommandParameter="{x:Null}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:Icon Size="13" Data="{StaticResource Icon.Plus}" />
-                        <TextBlock Text="New host" />
+                        <TextBlock Text="{l:Tr 'New host'}" />
                     </StackPanel>
                 </Button>
                 <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Center" Command="{Binding ImportSshConfigCommand}">
-                    <TextBlock Classes="small secondary" Text="Import hosts from SSH config, PuTTY…" />
+                    <TextBlock Classes="small secondary" Text="{l:Tr 'Import hosts from SSH config, PuTTY…'}" />
                 </Button>
             </StackPanel>
 
             <!-- No search results -->
             <TextBlock IsVisible="{Binding HasNoResults}" Classes="caption" HorizontalAlignment="Center" Margin="24,32"
-                       VerticalAlignment="Top" Text="No hosts match your search" />
+                       VerticalAlignment="Top" Text="{l:Tr 'No hosts match your search'}" />
         </Panel>
     </DockPanel>
 </UserControl>

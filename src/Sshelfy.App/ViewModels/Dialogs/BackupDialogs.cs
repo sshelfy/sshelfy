@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -28,7 +29,7 @@ public sealed partial class ExportDataDialogViewModel : DialogViewModel<string>
         _vault = vault;
     }
 
-    public override string Title => "Export data";
+    public override string Title => Loc.T("Export data");
 
     public override double Width => 460;
 
@@ -56,22 +57,22 @@ public sealed partial class ExportDataDialogViewModel : DialogViewModel<string>
         Error = null;
         if (Password.Length < MinimumLength)
         {
-            Error = $"Use at least {MinimumLength} characters for the backup password.";
+            Error = Loc.F("Use at least {0} characters for the backup password.", MinimumLength);
             return;
         }
 
         if (Password != Confirmation)
         {
-            Error = "The passwords don't match.";
+            Error = Loc.T("The passwords don't match.");
             return;
         }
 
         var secrets = IncludeSecrets && HasVault;
-        if (secrets && !await _vaultGate.EnsureUnlockedAsync("Unlock the vault to include passwords and keys in the backup."))
+        if (secrets && !await _vaultGate.EnsureUnlockedAsync(Loc.T("Unlock the vault to include passwords and keys in the backup.")))
             return;
 
         var name = $"sshelfy-{DateTime.Now.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)}.sshelfy-backup";
-        var path = await _files.SaveFileAsync("Export data", name);
+        var path = await _files.SaveFileAsync(Loc.T("Export data"), name);
         if (path is null)
             return;
 
@@ -111,10 +112,10 @@ public sealed partial class BackupItemViewModel : ViewModelBase
 
     public string Kind => Item.Kind switch
     {
-        ImportItemKind.Group => "Group",
-        ImportItemKind.Host => "Host",
-        ImportItemKind.Key => "Key",
-        _ => "Snippet",
+        ImportItemKind.Group => Loc.T("Group"),
+        ImportItemKind.Host => Loc.T("Host"),
+        ImportItemKind.Key => Loc.T("Key"),
+        _ => Loc.T("Snippet"),
     };
 
     public AppIcon Icon => Item.Kind switch
@@ -137,16 +138,16 @@ public sealed partial class BackupItemViewModel : ViewModelBase
 
     public string StateText => Item.State switch
     {
-        ImportItemState.New => "New",
-        ImportItemState.Identical => "Already here",
-        _ => "Different version here",
+        ImportItemState.New => Loc.T("New"),
+        ImportItemState.Identical => Loc.T("Already here"),
+        _ => Loc.T("Different version here"),
     };
 
     public IReadOnlyList<ImportChoiceOption> ConflictChoices { get; } =
     [
-        new(ImportChoice.Skip, "Keep mine"),
-        new(ImportChoice.Replace, "Use backup"),
-        new(ImportChoice.KeepBoth, "Keep both"),
+        new(ImportChoice.Skip, Loc.T("Keep mine")),
+        new(ImportChoice.Replace, Loc.T("Use backup")),
+        new(ImportChoice.KeepBoth, Loc.T("Keep both")),
     ];
 
     /// <summary>New items: import or not.</summary>
@@ -187,7 +188,7 @@ public sealed partial class ImportDataDialogViewModel : DialogViewModel<ImportRe
         _vaultGate = vaultGate;
     }
 
-    public override string Title => IsPreview ? "Import data: review" : "Import data";
+    public override string Title => IsPreview ? Loc.T("Import data: review") : Loc.T("Import data");
 
     public override double Width => IsPreview ? 620 : 460;
 
@@ -223,7 +224,7 @@ public sealed partial class ImportDataDialogViewModel : DialogViewModel<ImportRe
     [RelayCommand]
     private async Task Browse()
     {
-        var paths = await _files.OpenFilesAsync("Choose a sshelfy backup");
+        var paths = await _files.OpenFilesAsync(Loc.T("Choose a sshelfy backup"));
         if (paths.Count > 0)
             FilePath = paths[0];
     }
@@ -279,7 +280,7 @@ public sealed partial class ImportDataDialogViewModel : DialogViewModel<ImportRe
             return;
 
         _plan.RestoreSettings = RestoreSettings;
-        var withSecrets = IncludesSecrets && await _vaultGate.EnsureUnlockedAsync("Passwords and keys from the backup go into the vault.");
+        var withSecrets = IncludesSecrets && await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords and keys from the backup go into the vault."));
 
         IsBusy = true;
         try

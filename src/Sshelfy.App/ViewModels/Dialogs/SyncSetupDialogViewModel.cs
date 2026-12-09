@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
@@ -16,7 +17,7 @@ public sealed partial class SyncSetupDialogViewModel : DialogViewModel<SyncSetup
 
     public SyncSetupDialogViewModel(IFilePickerService files) => _files = files;
 
-    public override string Title => "Turn on sync";
+    public override string Title => Loc.T("Turn on sync");
 
     public override double Width => 480;
 
@@ -39,13 +40,13 @@ public sealed partial class SyncSetupDialogViewModel : DialogViewModel<SyncSetup
     public bool NeedsConfirmation => !JoinsExisting;
 
     public string PasswordHint => JoinsExisting
-        ? "This folder already has a sync file. Enter the sync password you chose on your other device."
-        : $"At least {MinimumLength} characters. Use the same password on every device. It is separate from your master password.";
+        ? Loc.T("This folder already has a sync file. Enter the sync password you chose on your other device.")
+        : Loc.F("At least {0} characters. Use the same password on every device. It is separate from your master password.", MinimumLength);
 
     [RelayCommand]
     private async Task ChooseFolder()
     {
-        if (await _files.PickFolderAsync("Choose the sync folder") is { } folder)
+        if (await _files.PickFolderAsync(Loc.T("Choose the sync folder")) is { } folder)
             Folder = folder;
     }
 
@@ -56,19 +57,19 @@ public sealed partial class SyncSetupDialogViewModel : DialogViewModel<SyncSetup
     {
         if (!Directory.Exists(Folder))
         {
-            Error = "The folder does not exist.";
+            Error = Loc.T("The folder does not exist.");
             return;
         }
         if (!JoinsExisting)
         {
             if (Password.Length < MinimumLength)
             {
-                Error = $"Use at least {MinimumLength} characters.";
+                Error = Loc.F("Use at least {0} characters.", MinimumLength);
                 return;
             }
             if (Password != Confirmation)
             {
-                Error = "The passwords do not match.";
+                Error = Loc.T("The passwords do not match.");
                 return;
             }
         }

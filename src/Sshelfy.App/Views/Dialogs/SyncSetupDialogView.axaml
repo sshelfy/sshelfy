@@ -1,27 +1,28 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              x:Class="Sshelfy.App.Views.Dialogs.SyncSetupDialogView"
              x:DataType="dialogs:SyncSetupDialogViewModel">
     <StackPanel Margin="24,4,24,20" Spacing="16">
         <TextBlock Classes="secondary" TextWrapping="Wrap"
-                   Text="Hosts, groups, keys, passwords and snippets are kept in one encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar. Choose the same folder on every device." />
+                   Text="{l:Tr 'Hosts, groups, keys, passwords and snippets are kept in one encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar. Choose the same folder on every device.'}" />
 
         <StackPanel>
-            <TextBlock Classes="label" Text="Sync folder" />
+            <TextBlock Classes="label" Text="{l:Tr 'Sync folder'}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox Height="30" Text="{Binding Folder}" PlaceholderText="e.g. C:\Users\you\OneDrive\sshelfy" />
-                <Button Grid.Column="1" Height="30" Theme="{StaticResource SecondaryButton}" Content="Choose…" Command="{Binding ChooseFolderCommand}" />
+                <TextBox Height="30" Text="{Binding Folder}" PlaceholderText="{l:Tr 'e.g. C:\Users\you\OneDrive\sshelfy'}" />
+                <Button Grid.Column="1" Height="30" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Choose…'}" Command="{Binding ChooseFolderCommand}" />
             </Grid>
         </StackPanel>
 
         <StackPanel Spacing="12">
             <StackPanel>
-                <TextBlock Classes="label" Text="Sync password" />
+                <TextBlock Classes="label" Text="{l:Tr 'Sync password'}" />
                 <TextBox Height="30" PasswordChar="•" Text="{Binding Password}" />
             </StackPanel>
             <StackPanel IsVisible="{Binding NeedsConfirmation}">
-                <TextBlock Classes="label" Text="Confirm password" />
+                <TextBlock Classes="label" Text="{l:Tr 'Confirm password'}" />
                 <TextBox Height="30" PasswordChar="•" Text="{Binding Confirmation}">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding SaveCommand}" />
@@ -34,8 +35,8 @@
         <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
 
         <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
-            <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
-            <Button Theme="{StaticResource PrimaryButton}" Content="Turn on" Command="{Binding SaveCommand}" IsDefault="True" />
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Turn on'}" Command="{Binding SaveCommand}" IsDefault="True" />
         </StackPanel>
     </StackPanel>
 </UserControl>

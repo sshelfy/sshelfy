@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -121,7 +122,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
         {
             case PreviewKind.Text:
                 SetText(content.Text ?? string.Empty);
-                Note = content.IsPartial ? $"Showing the last {FilePreview.MaxTextBytes / 1024} KB" : null;
+                Note = content.IsPartial ? Loc.F("Showing the last {0} KB", FilePreview.MaxTextBytes / 1024) : null;
                 _tail = new PreviewTail(session, entry.FullPath, content.EndOffset);
                 break;
             case PreviewKind.Image:
@@ -132,7 +133,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
                 catch (Exception)
                 {
                     Kind = PreviewKind.None;
-                    Message = "This picture cannot be shown.";
+                    Message = Loc.T("This picture cannot be shown.");
                 }
 
                 break;
@@ -170,7 +171,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
             if (tail == _tail)
             {
                 IsFollowing = false;
-                Note = $"Stopped following: {ex.Message}"; // the text stays, so the note is what explains it
+                Note = Loc.F("Stopped following: {0}", ex.Message); // the text stays, so the note is what explains it
             }
         }
         finally

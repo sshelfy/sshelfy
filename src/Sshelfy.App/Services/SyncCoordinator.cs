@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Microsoft.Extensions.Logging;
@@ -75,8 +76,8 @@ public sealed partial class SyncCoordinator : ObservableObject
     public partial string? Problem { get; private set; }
 
     public string LastSyncedText => _settings.Current.LastSyncedAt is { } at
-        ? $"Last synced {at.ToLocalTime():yyyy-MM-dd HH:mm}"
-        : "Not synced yet";
+        ? Loc.F("Last synced {0:yyyy-MM-dd HH:mm}", at.ToLocalTime())
+        : Loc.T("Not synced yet");
 
     public void Start()
     {
@@ -122,7 +123,7 @@ public sealed partial class SyncCoordinator : ObservableObject
         if (_vault.State != VaultState.Unlocked)
         {
             if (!quiet)
-                Problem = "Unlock the vault to sync.";
+                Problem = Loc.T("Unlock the vault to sync.");
             return false;
         }
 
@@ -132,7 +133,7 @@ public sealed partial class SyncCoordinator : ObservableObject
             var password = await _vault.GetAsync(SecretKeys.SyncPassword);
             if (password is null)
             {
-                Problem = "The sync password is missing. Turn sync off and on again.";
+                Problem = Loc.T("The sync password is missing. Turn sync off and on again.");
                 return false;
             }
 
@@ -141,8 +142,8 @@ public sealed partial class SyncCoordinator : ObservableObject
             _settings.Update(s => s with { LastSyncedAt = DateTimeOffset.UtcNow });
             if (result.Pulled > 0 || result.Conflicts > 0 || !quiet)
             {
-                var text = result.NothingChanged ? "Sync: up to date"
-                    : $"Sync: {result.Pulled} received, {result.Pushed} sent"
+                var text = result.NothingChanged ? Loc.T("Sync: up to date")
+                    : Loc.F("Sync: {0} received, {1} sent", result.Pulled, result.Pushed)
                       + (result.Conflicts > 0 ? $", {result.Conflicts} changed on both devices (kept this device's version)" : string.Empty);
                 _status.Set(text, StatusLevel.Ok);
             }
@@ -150,7 +151,7 @@ public sealed partial class SyncCoordinator : ObservableObject
         }
         catch (BackupPasswordException)
         {
-            Problem = "The sync password does not open the sync file in this folder.";
+            Problem = Loc.T("The sync password does not open the sync file in this folder.");
         }
         catch (BackupFormatException ex)
         {
@@ -158,16 +159,16 @@ public sealed partial class SyncCoordinator : ObservableObject
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Problem = $"Could not use the sync folder: {ex.Message}";
+            Problem = Loc.F("Could not use the sync folder: {0}", ex.Message);
         }
         catch (VaultLockedException)
         {
-            Problem = "Unlock the vault to sync.";
+            Problem = Loc.T("Unlock the vault to sync.");
         }
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Sync failed");
-            Problem = $"Sync failed: {ex.Message}";
+            Problem = Loc.F("Sync failed: {0}", ex.Message);
         }
         finally
         {

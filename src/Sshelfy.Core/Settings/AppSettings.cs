@@ -89,6 +89,9 @@ public sealed record AppSettings
     /// <summary>Folder that holds the encrypted sync file (e.g. inside OneDrive or Dropbox); null turns sync off.</summary>
     public string? SyncFolder { get; init; }
 
+    /// <summary>"en", "pl", or null to follow the system's display language. Applied at start-up.</summary>
+    public string? Language { get; init; }
+
     /// <summary>When this device last synced successfully.</summary>
     public DateTimeOffset? LastSyncedAt { get; init; }
 

@@ -12,6 +12,8 @@ public static class TestAppBuilder
     public static AppBuilder BuildAvaloniaApp()
     {
         Environment.SetEnvironmentVariable("SSHELFY_DATA_DIR", Path.Combine(Path.GetTempPath(), "sshelfy-ui-tests-" + Environment.ProcessId));
+        // The tests check English text, whatever the machine's display language.
+        Environment.SetEnvironmentVariable("SSHELFY_LANGUAGE", Environment.GetEnvironmentVariable("SSHELFY_TEST_LANGUAGE") ?? "en");
         return AppBuilder.Configure<App>().UseHeadless(new AvaloniaHeadlessPlatformOptions());
     }
 }

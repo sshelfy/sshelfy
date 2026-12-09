@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.ComponentModel;
@@ -147,13 +148,13 @@ public sealed partial class TransferItemViewModel : ViewModelBase
 
     public string Detail => Item.State switch
     {
-        TransferState.Queued => "Waiting…",
+        TransferState.Queued => Loc.T("Waiting…"),
         TransferState.Running => $"{ByteSize.Format(Item.TransferredBytes)} of {ByteSize.Format(Item.TotalBytes)}" +
                                  (Item.BytesPerSecond > 0 ? $"  ·  {ByteSize.Format((long)Item.BytesPerSecond)}/s" : string.Empty) +
                                  (Item.IsDirectory && Item.CurrentFile is { } file ? $"  ·  {file}" : string.Empty),
         TransferState.Completed => $"{ByteSize.Format(Item.TotalBytes)}  ·  Done",
-        TransferState.Cancelled => "Cancelled",
-        TransferState.Failed => Item.Error ?? "Failed",
+        TransferState.Cancelled => Loc.T("Cancelled"),
+        TransferState.Failed => Item.Error ?? Loc.T("Failed"),
         _ => string.Empty,
     };
 

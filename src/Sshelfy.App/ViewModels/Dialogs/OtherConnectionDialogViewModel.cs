@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.IO.Ports;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -24,7 +25,7 @@ public sealed partial class OtherConnectionDialogViewModel : DialogViewModel<Loc
         RefreshPorts();
     }
 
-    public override string Title => "Telnet or serial console";
+    public override string Title => Loc.T("Telnet or serial console");
 
     public override double Width => 460;
 

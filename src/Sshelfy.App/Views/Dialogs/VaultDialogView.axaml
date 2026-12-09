@@ -1,4 +1,5 @@
 <UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:c="using:Sshelfy.App.Controls"
@@ -13,13 +14,13 @@
                 Command="{Binding UseHelloCommand}">
             <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center">
                 <c:Icon Size="15" Data="{StaticResource Icon.Fingerprint}" />
-                <TextBlock Text="Use Windows Hello" />
+                <TextBlock Text="{l:Tr 'Use Windows Hello'}" />
             </StackPanel>
         </Button>
 
         <StackPanel Spacing="12">
             <StackPanel>
-                <TextBlock Classes="label" Text="Master password" />
+                <TextBlock Classes="label" Text="{l:Tr 'Master password'}" />
                 <TextBox PasswordChar="•" Text="{Binding Password}" b:InputBehaviors.FocusOnAttach="True">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
@@ -27,7 +28,7 @@
                 </TextBox>
             </StackPanel>
             <StackPanel IsVisible="{Binding IsCreating}">
-                <TextBlock Classes="label" Text="Confirm password" />
+                <TextBlock Classes="label" Text="{l:Tr 'Confirm password'}" />
                 <TextBox PasswordChar="•" Text="{Binding Confirmation}">
                     <TextBox.KeyBindings>
                         <KeyBinding Gesture="Enter" Command="{Binding SubmitCommand}" />
@@ -35,7 +36,7 @@
                 </TextBox>
             </StackPanel>
             <CheckBox IsVisible="{Binding CanRememberOnDevice}" IsChecked="{Binding RememberOnDevice}">
-                <TextBlock Text="Unlock automatically on this device" />
+                <TextBlock Text="{l:Tr 'Unlock automatically on this device'}" />
             </CheckBox>
         </StackPanel>
 
@@ -43,17 +44,17 @@
 
         <DockPanel>
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
-                <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
                 <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SubmitCommand}" IsDefault="True">
                     <Panel>
-                        <TextBlock Text="Create vault" IsVisible="{Binding IsCreating}" />
-                        <TextBlock Text="Unlock" IsVisible="{Binding !IsCreating}" />
+                        <TextBlock Text="{l:Tr 'Create vault'}" IsVisible="{Binding IsCreating}" />
+                        <TextBlock Text="{l:Tr 'Unlock'}" IsVisible="{Binding !IsCreating}" />
                     </Panel>
                 </Button>
             </StackPanel>
             <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
                 <c:Icon Classes="tertiary" Size="14" Data="{StaticResource Icon.Lock}" />
-                <TextBlock Classes="hint" Text="AES-256-GCM · PBKDF2" VerticalAlignment="Center" />
+                <TextBlock Classes="hint" Text="{l:Tr 'AES-256-GCM · PBKDF2'}" VerticalAlignment="Center" />
             </StackPanel>
         </DockPanel>
     </StackPanel>

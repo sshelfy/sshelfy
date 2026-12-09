@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -27,14 +28,14 @@ public sealed partial class GenerateKeyDialogViewModel : DialogViewModel<SshKeyP
         Name = $"{Environment.MachineName} (sshelfy)";
     }
 
-    public override string Title => IsGenerated ? "Key created" : "Generate SSH key";
+    public override string Title => IsGenerated ? Loc.T("Key created") : Loc.T("Generate SSH key");
 
     public override double Width => 500;
 
     public IReadOnlyList<KeyTypeOption> Types { get; } =
     [
-        new(SshKeyType.Ed25519, "Ed25519", "Small and fast; supported by OpenSSH 6.5+ (recommended)."),
-        new(SshKeyType.Rsa4096, "RSA 4096", "For old servers or devices that do not accept Ed25519."),
+        new(SshKeyType.Ed25519, "Ed25519", Loc.T("Small and fast; supported by OpenSSH 6.5+ (recommended).")),
+        new(SshKeyType.Rsa4096, "RSA 4096", Loc.T("For old servers or devices that do not accept Ed25519.")),
     ];
 
     [ObservableProperty]
@@ -112,13 +113,13 @@ public sealed partial class InstallKeyDialogViewModel : DialogViewModel<SshKeyPr
         SelectedKey = Keys.FirstOrDefault(k => k.Id == host.KeyId) ?? Keys.FirstOrDefault();
     }
 
-    public override string Title => $"Install a key on {_host.DisplayName}";
+    public override string Title => Loc.F("Install a key on {0}", _host.DisplayName);
 
     public override double Width => 480;
 
     public string Description =>
         $"sshelfy logs in to {_host.Endpoint} the usual way once and adds the public key to ~/.ssh/authorized_keys. " +
-        "After that the key alone is enough.";
+        Loc.T("After that the key alone is enough.");
 
     public ObservableCollection<SshKeyProfile> Keys { get; }
 

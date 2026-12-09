@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -137,12 +138,12 @@ public sealed partial class LogViewerTabViewModel : TabViewModel
         if (!suggested.EndsWith(extension, StringComparison.Ordinal))
             suggested += extension;
 
-        var path = await _files.SaveFileAsync(Info.IsEncrypted ? "Export decrypted recording" : "Export recording", suggested);
+        var path = await _files.SaveFileAsync(Info.IsEncrypted ? Loc.T("Export decrypted recording") : Loc.T("Export recording"), suggested);
         if (path is null)
             return;
 
         await File.WriteAllTextAsync(path, _content);
-        _status.Set($"Exported to {path}", StatusLevel.Ok);
+        _status.Set(Loc.F("Exported to {0}", path), StatusLevel.Ok);
     }
 
     [RelayCommand]

@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -77,7 +78,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
 
     public bool IsDriveList => CurrentPath.Length == 0;
 
-    public string DisplayPath => IsDriveList ? "This PC" : CurrentPath;
+    public string DisplayPath => IsDriveList ? Loc.T("This PC") : CurrentPath;
 
     public bool HasSelection => SelectedEntries.Count > 0;
 
@@ -153,7 +154,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
     {
         if (IsDriveList)
             return;
-        var name = await _dialogs.PromptAsync("New folder", "Name", confirmText: "Create");
+        var name = await _dialogs.PromptAsync(Loc.T("New folder"), Loc.T("Name"), confirmText: Loc.T("Create"));
         if (name is null)
             return;
         await RunAsync(() => _files.CreateDirectoryAsync(_files.Combine(CurrentPath, name)), $"Created {name}");
@@ -165,10 +166,10 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         entry ??= SelectedEntries.FirstOrDefault();
         if (entry is null || IsDriveList)
             return;
-        var name = await _dialogs.PromptAsync("Rename", "New name", entry.Name, "Rename");
+        var name = await _dialogs.PromptAsync("Rename", Loc.T("New name"), entry.Name, "Rename");
         if (name is null || name == entry.Name)
             return;
-        await RunAsync(() => _files.RenameAsync(entry.Entry.FullPath, _files.Combine(CurrentPath, name)), $"Renamed to {name}");
+        await RunAsync(() => _files.RenameAsync(entry.Entry.FullPath, _files.Combine(CurrentPath, name)), Loc.F("Renamed to {0}", name));
     }
 
     [RelayCommand]
@@ -178,7 +179,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         if (targets.Count == 0 || IsDriveList)
             return;
         var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : $"{targets.Count} items";
-        if (!await _dialogs.ConfirmAsync("Delete", $"Delete {what} from this computer? This cannot be undone.", "Delete", isDestructive: true))
+        if (!await _dialogs.ConfirmAsync(Loc.T("Delete"), Loc.F("Delete {0} from this computer? This cannot be undone.", what), Loc.T("Delete"), isDestructive: true))
             return;
         await RunAsync(async () =>
         {

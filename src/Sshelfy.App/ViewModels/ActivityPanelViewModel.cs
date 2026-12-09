@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.Globalization;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -78,7 +79,7 @@ public sealed partial class ActivityPanelViewModel : ViewModelBase
     [RelayCommand]
     private async Task Clear()
     {
-        if (await _dialogs.ConfirmAsync("Clear activity", "Remove every entry from the activity log?", "Clear", isDestructive: true))
+        if (await _dialogs.ConfirmAsync(Loc.T("Clear activity"), Loc.T("Remove every entry from the activity log?"), Loc.T("Clear"), isDestructive: true))
             _log.Clear();
     }
 

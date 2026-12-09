@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 
 namespace Sshelfy.App.ViewModels;
@@ -13,7 +14,7 @@ public enum StatusLevel
 public sealed partial class StatusBarViewModel : ViewModelBase
 {
     [ObservableProperty]
-    public partial string Message { get; set; } = "Ready";
+    public partial string Message { get; set; } = Loc.T("Ready");
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsBusy), nameof(IsOk), nameof(IsError))]

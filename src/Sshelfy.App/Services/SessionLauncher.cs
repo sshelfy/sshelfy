@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Sshelfy.App.ViewModels;
 using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.App.ViewModels.Tabs;
@@ -166,7 +167,7 @@ internal sealed class SessionLauncher : ISessionLauncher
             return;
         var folder = terminal.WorkingDirectory ?? sftp.CurrentPath;
         sftp.Upload(paths, folder);
-        _status.Set(paths.Count == 1 ? $"Uploading {Path.GetFileName(paths[0])} to {folder}" : $"Uploading {paths.Count} items to {folder}", StatusLevel.Busy);
+        _status.Set(paths.Count == 1 ? Loc.F("Uploading {0} to {1}", Path.GetFileName(paths[0]), folder) : Loc.F("Uploading {0} items to {1}", paths.Count, folder), StatusLevel.Busy);
     }
 
     private SftpTabViewModel CreateSftp(HostProfile host, string? password, string? startPath)
@@ -185,7 +186,7 @@ internal sealed class SessionLauncher : ISessionLauncher
         if (request.SaveHost)
         {
             var password = request.Password is null ? (SecretUpdate?)null : new SecretUpdate(request.Password);
-            if (password is not null && !await _vaultGate.EnsureUnlockedAsync("Passwords are stored in the encrypted vault."))
+            if (password is not null && !await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
                 password = null;
             await _catalog.SaveHostAsync(host, password);
         }
@@ -235,7 +236,7 @@ internal sealed class SessionLauncher : ISessionLauncher
                 try
                 {
                     if (!await _preConnect.RunAsync(chain[i], knock: i == 0, token))
-                        throw new Sshelfy.Core.Terminal.LocalShellException("Connection cancelled.");
+                        throw new Sshelfy.Core.Terminal.LocalShellException(Loc.T("Connection cancelled."));
                 }
                 catch (SshConnectionFailedException ex)
                 {
@@ -270,12 +271,12 @@ internal sealed class SessionLauncher : ISessionLauncher
     /// <summary>Writes the key (and its certificate, which ssh.exe picks up next to it) from the vault before ssh.exe starts.</summary>
     private async Task WriteSecurityKeyAsync(HostProfile host, string path)
     {
-        if (!await _vaultGate.EnsureUnlockedAsync("The security key is stored in the encrypted vault."))
-            throw new Sshelfy.Core.Terminal.LocalShellException("The vault is locked, so the security key cannot be used.");
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("The security key is stored in the encrypted vault.")))
+            throw new Sshelfy.Core.Terminal.LocalShellException(Loc.T("The vault is locked, so the security key cannot be used."));
 
         var target = await _catalog.BuildTargetAsync(host);
         if (string.IsNullOrEmpty(target.PrivateKey))
-            throw new Sshelfy.Core.Terminal.LocalShellException("The security key is missing from the vault. Import it again in the host settings.");
+            throw new Sshelfy.Core.Terminal.LocalShellException(Loc.T("The security key is missing from the vault. Import it again in the host settings."));
 
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         await File.WriteAllTextAsync(path, target.PrivateKey.Trim() + "\n");
@@ -300,7 +301,7 @@ internal sealed class SessionLauncher : ISessionLauncher
         }
         catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException)
         {
-            _status.Set($"No X server on {display}: start VcXsrv, X410 or Xming to see X11 windows (display set in Settings).", StatusLevel.Error);
+            _status.Set(Loc.F("No X server on {0}: start VcXsrv, X410 or Xming to see X11 windows (display set in Settings).", display), StatusLevel.Error);
         }
     }
 
@@ -339,7 +340,7 @@ internal sealed class SessionLauncher : ISessionLauncher
                 // The Windows OpenSSH client has no built-in proxy support: connect with the built-in client instead.
                 if ((jumps.Count > 0 ? jumps[0] : host).Proxy != ProxyKind.None)
                 {
-                    _status.Set("The Windows OpenSSH client cannot use a proxy; connecting without agent or X11 forwarding.", StatusLevel.Error);
+                    _status.Set(Loc.T("The Windows OpenSSH client cannot use a proxy; connecting without agent or X11 forwarding."), StatusLevel.Error);
                     return new(host, password, _connections, _resolver, _catalog, _settings, _status, _logs, _dialogs, _vaultGate, _activity, attention: _attention);
                 }
 
@@ -368,7 +369,7 @@ internal sealed class SessionLauncher : ISessionLauncher
 
             if (securityKey is not null)
             {
-                _status.Set("Security keys (FIDO2) need the Windows OpenSSH client (ssh.exe).", StatusLevel.Error);
+                _status.Set(Loc.T("Security keys (FIDO2) need the Windows OpenSSH client (ssh.exe)."), StatusLevel.Error);
             }
             else
             {

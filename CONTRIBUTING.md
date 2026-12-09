@@ -57,6 +57,13 @@ The README describes the projects. A few rules keep the code base consistent:
 - **Secrets only in the vault** (`ISecretVault`), never in JSON files, logs or temp files.
 - Code, UI text and commit messages are in English. Write comments that explain *why*, not *what*.
 
+## Interface text and translations
+
+UI text is written in English and doubles as the translation key. In XAML use `Text="{l:Tr 'Save'}"`
+(`xmlns:l="using:Sshelfy.App.Localization"`), in C# `Loc.T("Save")` or `Loc.F("Connected to {0}", host)`.
+Add the Polish text to `src/Sshelfy.App/Assets/i18n/pl.json`; anything missing there stays in English.
+`SSHELFY_LANGUAGE=pl` starts the app in Polish regardless of the setting.
+
 ## Pull requests
 
 - Keep a pull request to one topic, with tests for new behaviour and bug fixes.

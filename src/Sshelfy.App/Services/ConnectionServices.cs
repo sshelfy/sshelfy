@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Hosts;
@@ -62,7 +63,7 @@ internal sealed class ConnectionResolver : IConnectionResolver
         while (current.JumpHostId is { } jumpId)
         {
             if (!visited.Add(jumpId) || _catalog.FindHost(jumpId) is not { } jump)
-                throw new SshConnectionFailedException($"The jump host configured for {current.DisplayName} is missing or loops back.");
+                throw new SshConnectionFailedException(Loc.F("The jump host configured for {0} is missing or loops back.", current.DisplayName));
 
             var hop = await ResolveHopAsync(jump, null, false);
             if (hop is null)
@@ -99,7 +100,7 @@ internal sealed class ConnectionResolver : IConnectionResolver
 
         if (host.AuthMethod == AuthMethod.PrivateKey)
         {
-            if (!await _vaultGate.EnsureUnlockedAsync($"Unlock the vault to use the key for {host.DisplayName}."))
+            if (!await _vaultGate.EnsureUnlockedAsync(Loc.F("Unlock the vault to use the key for {0}.", host.DisplayName)))
                 return null;
             return await _catalog.BuildTargetAsync(host);
         }
@@ -108,20 +109,20 @@ internal sealed class ConnectionResolver : IConnectionResolver
         if (password is null && !forcePrompt && isSaved && _vault.State != VaultState.NotCreated)
         {
             if (_vault.State == VaultState.Locked)
-                await _vaultGate.EnsureUnlockedAsync($"Unlock the vault to use the saved password for {host.DisplayName}.");
+                await _vaultGate.EnsureUnlockedAsync(Loc.F("Unlock the vault to use the saved password for {0}.", host.DisplayName));
             if (_vault.State == VaultState.Unlocked)
                 password = await _vault.GetAsync(SecretKeys.HostPassword(host.Id));
         }
 
         if (password is null)
         {
-            var message = forcePrompt ? "The server rejected the password. Try again." : null;
+            var message = forcePrompt ? Loc.T("The server rejected the password. Try again.") : null;
             var result = await _dialogs.ShowAsync(new CredentialPromptDialogViewModel(host.Endpoint, isSaved, message));
             if (result is null)
                 return null;
 
             password = result.Password;
-            if (result.Save && await _vaultGate.EnsureUnlockedAsync("Passwords are stored in the encrypted vault."))
+            if (result.Save && await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
                 await _catalog.SaveHostAsync(host, new SecretUpdate(password));
         }
 

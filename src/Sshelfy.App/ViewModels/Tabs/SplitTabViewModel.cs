@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -63,7 +64,7 @@ public sealed partial class SplitTabViewModel : TabViewModel
     [NotifyPropertyChangedFor(nameof(BroadcastText))]
     public partial bool IsBroadcast { get; set; }
 
-    public string BroadcastText => $"Typing goes to all {Terminals.Count()} terminals in this tab";
+    public string BroadcastText => Loc.F("Typing goes to all {0} terminals in this tab", Terminals.Count());
 
     public IEnumerable<TerminalTabViewModel> Terminals => Panes.OfType<TerminalTabViewModel>();
 

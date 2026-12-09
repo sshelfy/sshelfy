@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
@@ -45,6 +46,8 @@ public partial class App : Application
         HookUnhandledExceptions(logger);
 
         var settings = _services.GetRequiredService<ISettingsService>();
+        // SSHELFY_LANGUAGE=en|pl overrides the setting (screenshots, tests on a Polish system).
+        Localization.Loc.Use(Environment.GetEnvironmentVariable("SSHELFY_LANGUAGE") is { Length: > 0 } forced ? forced : settings.Current.Language);
         var removed = _services.GetRequiredService<Sshelfy.Core.Terminal.ISessionLogStore>().DeleteOlderThan(settings.Current.SessionLogRetentionDays);
         if (removed > 0)
             logger.LogInformation("Deleted {Count} session recording(s) past the retention period", removed);
@@ -100,7 +103,7 @@ public partial class App : Application
         {
             logger.LogError(e.Exception, "Unhandled UI exception");
             e.Handled = true;
-            _services.GetRequiredService<StatusBarViewModel>().Set("Something went wrong. Details are in the diagnostic log.", StatusLevel.Error);
+            _services.GetRequiredService<StatusBarViewModel>().Set(Loc.T("Something went wrong. Details are in the diagnostic log."), StatusLevel.Error);
         };
     }
 }

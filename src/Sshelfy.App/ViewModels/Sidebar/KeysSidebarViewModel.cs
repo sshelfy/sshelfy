@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -71,7 +72,7 @@ public sealed partial class KeysSidebarViewModel : SidebarSectionViewModel
         RebuildKeys();
     }
 
-    public override string Title => "Keys";
+    public override string Title => Loc.T("Keys");
 
     public override AppIcon Icon => AppIcon.KeyRound;
 
@@ -92,7 +93,7 @@ public sealed partial class KeysSidebarViewModel : SidebarSectionViewModel
 
     public bool HasNoKnownHosts => KnownHosts.Count == 0;
 
-    public string KnownHostsHeader => _allKnownHosts.Count == 0 ? "Known hosts" : $"Known hosts ({_allKnownHosts.Count})";
+    public string KnownHostsHeader => _allKnownHosts.Count == 0 ? Loc.T("Known hosts") : Loc.F("Known hosts ({0})", _allKnownHosts.Count);
 
     partial void OnSearchTextChanged(string value)
     {
@@ -137,13 +138,13 @@ public sealed partial class KeysSidebarViewModel : SidebarSectionViewModel
     {
         if ((item ?? SelectedKnownHost) is not { } h)
             return;
-        if (!await _dialogs.ConfirmAsync("Forget host key",
-                $"Forget the {h.KnownHost.Algorithm} key of {h.Endpoint}? The next connection will ask you to check the server's key again.",
+        if (!await _dialogs.ConfirmAsync(Loc.T("Forget host key"),
+                Loc.F("Forget the {0} key of {1}? The next connection will ask you to check the server's key again.", h.KnownHost.Algorithm, h.Endpoint),
                 "Forget", isDestructive: true))
             return;
 
         await _knownHosts.RemoveAsync(h.KnownHost);
-        _status.Set($"Forgot the host key of {h.Endpoint}");
+        _status.Set(Loc.F("Forgot the host key of {0}", h.Endpoint));
         await Refresh();
     }
 
