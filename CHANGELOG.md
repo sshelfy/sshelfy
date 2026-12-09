@@ -10,6 +10,8 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Containers: "Containers" on a host opens a tab with its docker (or podman) containers. Pick one to see its
+  logs, double-click for a shell inside it, and start, stop or restart it (production hosts ask first).
 - Run a command on many hosts at once: "Run command on group…" on a group, "Run command…" on a host or
   "Run on hosts…" on a snippet opens a tab with a table of results (exit code, time and output per host),
   without opening terminals. Production hosts ask first; failed hosts can be ticked again with one click.

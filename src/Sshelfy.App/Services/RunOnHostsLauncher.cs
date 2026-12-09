@@ -22,3 +22,31 @@ internal sealed class RunOnHostsLauncher(
     public void Open(IEnumerable<HostProfile> preselected, string? command = null) =>
         workspace.Open(new RunOnHostsTabViewModel(catalog.Hosts, preselected.Select(h => h.Id), command, resolver, connections, dialogs, clipboard));
 }
+
+/// <summary>Opens the containers tab of a host (one per host; an open one is brought to the front).</summary>
+public interface IContainersLauncher
+{
+    Task OpenAsync(HostProfile host);
+}
+
+internal sealed class ContainersLauncher(
+    WorkspaceViewModel workspace,
+    IConnectionResolver resolver,
+    ISshConnectionFactory connections,
+    ISessionLauncher launcher,
+    IDialogService dialogs,
+    IClipboardService clipboard) : IContainersLauncher
+{
+    public async Task OpenAsync(HostProfile host)
+    {
+        if (workspace.Tabs.OfType<ContainersTabViewModel>().FirstOrDefault(t => t.Host.Id == host.Id) is { } open)
+        {
+            workspace.Activate(open);
+            return;
+        }
+
+        var tab = new ContainersTabViewModel(host, resolver, connections, launcher, dialogs, clipboard);
+        workspace.Open(tab);
+        await tab.Refresh();
+    }
+}

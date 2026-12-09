@@ -27,6 +27,9 @@
         <DataTemplate DataType="tabs:RunOnHostsTabViewModel">
             <tviews:RunOnHostsTabView />
         </DataTemplate>
+        <DataTemplate DataType="tabs:ContainersTabViewModel">
+            <tviews:ContainersTabView />
+        </DataTemplate>
         <DataTemplate DataType="tabs:SettingsTabViewModel">
             <tviews:SettingsTabView />
         </DataTemplate>

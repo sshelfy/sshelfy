@@ -148,6 +148,11 @@
                                             <c:Icon Size="14" Data="{StaticResource Icon.FolderTree}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="Containers" Command="{Binding Owner.OpenContainersCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Archive}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="Run command…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />

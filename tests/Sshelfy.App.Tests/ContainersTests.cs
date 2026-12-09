@@ -1,0 +1,125 @@
+using Avalonia.Headless.XUnit;
+using Sshelfy.App.ViewModels.Tabs;
+using Sshelfy.App.Views.Tabs;
+using Sshelfy.Core.Hosts;
+using Sshelfy.Core.Ssh;
+
+namespace Sshelfy.App.Tests;
+
+public sealed class ContainersTests
+{
+    private const string Ps = """
+        {"ID":"a1","Image":"nginx:1.27","Names":"web","Ports":"0.0.0.0:80->80/tcp","State":"running","Status":"Up 3 days"}
+        {"ID":"b2","Image":"postgres:16","Names":"db","Ports":"5432/tcp","State":"running","Status":"Up 3 days (healthy)"}
+        {"ID":"c3","Image":"alpine:3.20","Names":"nightly-backup","Ports":"","State":"exited","Status":"Exited (0) 6 hours ago"}
+        """;
+
+    private static (ContainersTabViewModel Tab, FakeServer Server) Create(FakeServer? server = null, bool production = false)
+    {
+        server ??= new FakeServer();
+        var host = new HostProfile { Name = "app-01", Address = "app.example", Username = "deploy", IsProduction = production };
+        return (new ContainersTabViewModel(host, new DirectResolver(), server, null, new ScriptedDialogs(), new NoClipboard()), server);
+    }
+
+    [AvaloniaFact]
+    public async Task Lists_containers_running_first()
+    {
+        var (tab, _) = Create();
+
+        await tab.Refresh();
+
+        Assert.Null(tab.Problem);
+        Assert.Equal(["db", "web", "nightly-backup"], tab.Containers.Select(c => c.Name));
+        Assert.Equal("2 running, 1 stopped  ·  docker", tab.StatusDetail);
+    }
+
+    [AvaloniaFact]
+    public async Task Selecting_a_container_shows_its_logs()
+    {
+        var (tab, server) = Create();
+        await tab.Refresh();
+
+        tab.Selected = tab.Containers[1];
+        await UiHelpers.SettleAsync();
+
+        Assert.Contains("docker logs --tail 500 --timestamps 'web' 2>&1", server.Commands);
+        Assert.Equal("log of 'web'", tab.Output);
+    }
+
+    [AvaloniaFact]
+    public async Task Restart_runs_the_command_and_reloads()
+    {
+        var (tab, server) = Create();
+        await tab.Refresh();
+        tab.Selected = tab.Containers[0];
+
+        Assert.False(tab.StartCommand.CanExecute(null));
+        await tab.RestartCommand.ExecuteAsync(null);
+
+        Assert.Contains("docker restart 'db'", server.Commands);
+        Assert.Equal(2, server.Commands.Count(c => c.Contains(" ps -a ", StringComparison.Ordinal)));
+    }
+
+    [AvaloniaFact]
+    public async Task Explains_when_docker_is_missing_or_forbidden()
+    {
+        var (missing, _) = Create(new FakeServer { Engine = null });
+        await missing.Refresh();
+        Assert.Equal("Neither docker nor podman is installed on this server.", missing.Problem);
+
+        var (forbidden, _) = Create(new FakeServer { Forbidden = true });
+        await forbidden.Refresh();
+        Assert.StartsWith("Your user may not use docker", forbidden.Problem);
+    }
+
+    [AvaloniaFact]
+    public async Task View_renders_the_list()
+    {
+        var (tab, _) = Create();
+        var window = UiHelpers.Show(new ContainersTabView { DataContext = tab });
+        await tab.Refresh();
+        tab.Selected = tab.Containers[1];
+        await UiHelpers.SettleAsync();
+
+        var texts = window.FindAll<Avalonia.Controls.TextBlock>().Select(t => t.Text).ToList();
+        Assert.Contains("nightly-backup", texts);
+        Assert.Contains("Logs: web (last 500 lines)", texts);
+        window.Close();
+    }
+
+    private sealed class FakeServer : ISshConnectionFactory, ISshConnection
+    {
+        public string? Engine { get; init; } = "docker";
+
+        public bool Forbidden { get; init; }
+
+        public List<string> Commands { get; } = [];
+
+        public bool IsConnected => true;
+
+        public string? CipherName => null;
+
+        public event EventHandler<string?>? Disconnected { add { } remove { } }
+
+        public Task<ISshConnection> ConnectAsync(ConnectionTarget target, CancellationToken cancellationToken = default) => Task.FromResult<ISshConnection>(this);
+
+        public Task<IShellChannel> OpenShellAsync(int columns, int rows, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<IPortForward> StartForwardAsync(PortForwardRule rule, CancellationToken cancellationToken = default) => throw new NotSupportedException();
+
+        public Task<SshCommandResult> RunCommandAsync(string command, CancellationToken cancellationToken = default)
+        {
+            Commands.Add(command);
+            SshCommandResult result =
+                command.StartsWith("if command -v docker", StringComparison.Ordinal) ? (Engine is null ? new(127, "", "") : new(0, Engine + "\n", ""))
+                : command.Contains(" ps -a ", StringComparison.Ordinal) ? (Forbidden
+                    ? new(1, "", "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock")
+                    : new(0, Ps, ""))
+                : command.Contains(" logs ", StringComparison.Ordinal) ? new(0, "log of " + command.Split(' ')[^2], "")
+                : new(0, "", "");
+            return Task.FromResult(result);
+        }
+
+        public ValueTask DisposeAsync() => ValueTask.CompletedTask;
+    }
+}

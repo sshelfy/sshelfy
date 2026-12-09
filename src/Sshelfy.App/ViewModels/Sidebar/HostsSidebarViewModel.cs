@@ -34,8 +34,10 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         IKeyService keys,
         PreConnectGate? preConnect = null,
         Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null,
-        IRunOnHostsLauncher? runOnHosts = null)
+        IRunOnHostsLauncher? runOnHosts = null,
+        IContainersLauncher? containers = null)
     {
+        _containers = containers;
         _runOnHosts = runOnHosts;
         _foreignSessions = foreignSessions;
         _keys = keys;
@@ -209,6 +211,11 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         (node ?? SelectedNode) is HostNodeViewModel h ? _keys.InstallOnHostAsync(h.Host) : Task.CompletedTask;
 
     private readonly IRunOnHostsLauncher? _runOnHosts;
+    private readonly IContainersLauncher? _containers;
+
+    [RelayCommand]
+    private Task OpenContainers(HostTreeNodeViewModel? node) =>
+        _containers is not null && (node ?? SelectedNode) is HostNodeViewModel h ? _containers.OpenAsync(h.Host) : Task.CompletedTask;
 
     /// <summary>Opens a "run on hosts" tab with the host, or every host of the group, ticked.</summary>
     [RelayCommand]

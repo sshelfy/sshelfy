@@ -38,4 +38,5 @@ public enum AppIcon
     RadioTower,
     ChevronUp,
     ChevronDown,
+    Archive,
 }
