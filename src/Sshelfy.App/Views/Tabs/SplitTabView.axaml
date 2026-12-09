@@ -59,37 +59,56 @@
                             </StackPanel>
                             <Ellipse Width="6" Height="6" Margin="0,0,8,0" VerticalAlignment="Center" Classes="paneState"
                                      Classes.connected="{Binding Pane.IsConnected}" />
-                            <TextBlock Classes="small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
+                            <TextBlock Classes="small paneTitle" VerticalAlignment="Center" TextTrimming="CharacterEllipsis">
                                 <Run Text="{Binding Pane.Title}" FontWeight="Medium" />
                                 <Run Text="{Binding ((tabs:TerminalTabViewModel)Pane).RemoteTitle, FallbackValue=''}" Foreground="{DynamicResource Brush.Text.Tertiary}" />
                             </TextBlock>
                         </DockPanel>
                     </Border>
-                    <ContentControl Content="{Binding Pane}" />
+                    <ContentControl Classes="paneBody" Content="{Binding Pane}" />
                 </DockPanel>
             </Border>
         </DataTemplate>
     </UserControl.DataTemplates>
 
     <UserControl.Styles>
+        <!--
+            The pane that has the keyboard: a tinted header at full strength; the others are dimmed.
+            While typing is broadcast every pane receives it, so all stay bright with a warning header.
+        -->
         <Style Selector="Border.pane">
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Margin" Value="2" />
             <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
             <Setter Property="ClipToBounds" Value="True" />
-        </Style>
-        <Style Selector="Border.pane.active">
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Accent}" />
-        </Style>
-        <Style Selector="Border.pane.broadcast">
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Warning}" />
         </Style>
         <Style Selector="Border.paneHeader">
             <Setter Property="Height" Value="28" />
             <Setter Property="Background" Value="{DynamicResource Brush.Chrome}" />
             <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
             <Setter Property="BorderThickness" Value="{StaticResource Line.Bottom}" />
+        </Style>
+        <Style Selector="TextBlock.paneTitle">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+        </Style>
+        <Style Selector="ContentControl.paneBody">
+            <Setter Property="Opacity" Value="0.6" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.12" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.pane.active Border.paneHeader">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}" />
+        </Style>
+        <Style Selector="Border.pane.broadcast Border.paneHeader">
+            <Setter Property="Background" Value="{DynamicResource Brush.Warning.Subtle}" />
+        </Style>
+        <Style Selector="Border.pane.active TextBlock.paneTitle, Border.pane.broadcast TextBlock.paneTitle">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="Border.pane.active ContentControl.paneBody, Border.pane.broadcast ContentControl.paneBody">
+            <Setter Property="Opacity" Value="1" />
         </Style>
         <Style Selector="Ellipse.paneState">
             <Setter Property="Fill" Value="{DynamicResource Brush.Text.Tertiary}" />

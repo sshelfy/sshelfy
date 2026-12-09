@@ -10,6 +10,8 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Split tabs mark the pane that has the keyboard with a tinted header and dim the others, instead of a thin
+  frame. While typing is broadcast, every pane stays bright with a yellow header.
 - The Settings page is laid out as cards: every row has its controls in one column of the same width and
   height, and general options are split from appearance.
 - The SFTP browser shows the current folder in its own bar, with the item count and buttons to type or copy
