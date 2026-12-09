@@ -7,340 +7,489 @@
              x:Class="Sshelfy.App.Views.Tabs.SettingsTabView"
              x:DataType="tabs:SettingsTabViewModel">
     <UserControl.Styles>
-        <Style Selector="TextBlock.group">
-            <Setter Property="FontSize" Value="{StaticResource FontSize.Caption}" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
-            <Setter Property="Margin" Value="0,0,0,8" />
+        <Style Selector="TextBlock.groupTitle">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
+            <Setter Property="FontWeight" Value="Medium" />
         </Style>
-        <Style Selector="Grid.row">
-            <Setter Property="MinHeight" Value="36" />
+        <Style Selector="TextBlock.groupHint">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
+            <Setter Property="Margin" Value="0,2,0,10" />
+        </Style>
+
+        <!-- Each section is a card of rows: text on the left, one 200 px column of controls on the right. -->
+        <Style Selector="Border.card">
+            <Setter Property="Background" Value="{DynamicResource Brush.Sidebar}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="{StaticResource Radius.Lg}" />
+            <Setter Property="ClipToBounds" Value="True" />
+        </Style>
+        <Style Selector="Border.row">
+            <Setter Property="MinHeight" Value="52" />
+            <Setter Property="Padding" Value="16,8" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+            <Setter Property="BorderThickness" Value="{StaticResource Line.Bottom}" />
+        </Style>
+        <Style Selector="Border.row.last, Border.row.flush">
+            <Setter Property="BorderThickness" Value="0" />
+        </Style>
+
+        <!-- Controls in a row share one height and fill the column; switches sit on its right edge. -->
+        <Style Selector="Border.row TextBox, Border.row ComboBox, Border.row NumericUpDown, Border.row Button.field">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.row Button.field">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="12,0" />
+        </Style>
+        <Style Selector="Border.row TextBox.mono">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+        </Style>
+        <Style Selector="Border.row ToggleSwitch">
+            <Setter Property="HorizontalAlignment" Value="Right" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="0" />
+            <!-- Fluent leaves room for the on/off text after the switch; pull the knob to the column's edge. -->
+            <Setter Property="Margin" Value="0,0,-12,0" />
+        </Style>
+        <Style Selector="Border.row NumericUpDown /template/ TextBox">
+            <Setter Property="Padding" Value="11,0,4,0" />
+        </Style>
+        <Style Selector="Border.row Border.segmented">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.row Border.segmented RadioButton">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0" />
         </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled">
-    <StackPanel Margin="32,28,32,40" MaxWidth="640" Spacing="20">
+    <StackPanel Margin="32,28,32,40" MaxWidth="720" Spacing="24">
         <TextBlock Classes="title" Text="Settings" />
+
+        <!-- General -->
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="General" />
+            <TextBlock Classes="groupHint" Text="Sessions, updates and helper apps." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Reopen tabs from the last session" />
+                                <TextBlock Classes="hint" Text="Terminal and SFTP tabs of saved hosts reconnect on start." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding RestoreTabs}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Reconnect dropped sessions" />
+                                <TextBlock Classes="hint" Text="Retries with growing pauses when a connection is lost (not after exit or logout)." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoReconnect}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Check for updates" />
+                                <TextBlock Classes="hint" Text="Once a day, asks GitHub for the latest version number. Nothing else is sent." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckForUpdates}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{Binding CanHandleSshLinks}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Open ssh:// links" />
+                                <TextBlock Classes="hint" Text="Links like ssh://user@host open in sshelfy (registered for your Windows user). Unknown hosts open Quick connect first." />
+                                <TextBlock Classes="error" Text="{Binding SshLinksError}"
+                                           IsVisible="{Binding SshLinksError, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding HandleSshLinks}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="External editor" />
+                                <TextBlock Classes="hint" Text="Saves upload back to the server. Empty uses the default app." />
+                            </StackPanel>
+                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding ExternalEditor}" PlaceholderText="code" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="X11 display" />
+                                <TextBlock Classes="hint" Text="Where your X server listens, for hosts with X11 forwarding." />
+                            </StackPanel>
+                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding X11Display}" />
+                        </Grid>
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
         <!-- Appearance -->
         <StackPanel>
-            <TextBlock Classes="group" Text="APPEARANCE" />
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <TextBlock VerticalAlignment="Center" Text="Theme" />
-                <Border Grid.Column="1" Classes="segmented">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="System" IsChecked="{Binding IsSystemTheme}" />
-                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Light" IsChecked="{Binding IsLightTheme}" />
-                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Dark" IsChecked="{Binding IsDarkTheme}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Reopen tabs from the last session" />
-                    <TextBlock Classes="hint" Text="Terminal and SFTP tabs of saved hosts reconnect on start." />
+            <TextBlock Classes="groupTitle" Text="Appearance" />
+            <TextBlock Classes="groupHint" Text="How the app and the file browser look." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Theme" />
+                            <Border Grid.Column="1" Classes="segmented">
+                                <UniformGrid Rows="1">
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="System" IsChecked="{Binding IsSystemTheme}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Light" IsChecked="{Binding IsLightTheme}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="theme" Content="Dark" IsChecked="{Binding IsDarkTheme}" />
+                                </UniformGrid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="SFTP path bar" />
+                                <TextBlock Classes="hint" Text="Where the file browser shows the current folder." />
+                            </StackPanel>
+                            <Border Grid.Column="1" Classes="segmented">
+                                <UniformGrid Rows="1">
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Bottom" IsChecked="{Binding IsPathBarAtBottom}" />
+                                    <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Top" IsChecked="{Binding IsPathBarAtTop}" />
+                                </UniformGrid>
+                            </Border>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Show server resources" />
+                                <TextBlock Classes="hint" Text="CPU, memory, disk and uptime of the active Linux server in the status bar." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowServerStats}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding RestoreTabs}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Reconnect dropped sessions" />
-                    <TextBlock Classes="hint" Text="Retries with growing pauses when a connection is lost (not after exit or logout)." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoReconnect}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Show server resources" />
-                    <TextBlock Classes="hint" Text="CPU, memory, disk and uptime of the active Linux server in the status bar." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding ShowServerStats}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="SFTP path bar" />
-                    <TextBlock Classes="hint" Text="Where the file browser shows the current folder: along the bottom or under the toolbar." />
-                </StackPanel>
-                <Border Grid.Column="1" Classes="segmented">
-                    <StackPanel Orientation="Horizontal">
-                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Bottom" IsChecked="{Binding IsPathBarAtBottom}" />
-                        <RadioButton Theme="{StaticResource SegmentItem}" GroupName="pathBar" Content="Top" IsChecked="{Binding IsPathBarAtTop}" />
-                    </StackPanel>
-                </Border>
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Check for updates" />
-                    <TextBlock Classes="hint" Text="Once a day, asks GitHub for the latest version number. Nothing else is sent." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding CheckForUpdates}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto" IsVisible="{Binding CanHandleSshLinks}">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Open ssh:// links" />
-                    <TextBlock Classes="hint" TextWrapping="Wrap"
-                               Text="Links like ssh://user@host open in sshelfy (registered for your Windows user). Unknown hosts open Quick connect first." />
-                    <TextBlock Classes="hint" Foreground="{DynamicResource Brush.Danger}" Text="{Binding SshLinksError}"
-                               IsVisible="{Binding SshLinksError, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding HandleSshLinks}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,220">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="External editor" />
-                    <TextBlock Classes="hint" Text="Saves upload back to the server. Empty uses the default app." />
-                </StackPanel>
-                <TextBox Grid.Column="1" VerticalAlignment="Center" Text="{Binding ExternalEditor}" PlaceholderText="code" FontFamily="{StaticResource Font.Mono}"
-                         FontSize="{StaticResource FontSize.Small}" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,160">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="X11 display" />
-                    <TextBlock Classes="hint" Text="Where your X server listens, for hosts with X11 forwarding." />
-                </StackPanel>
-                <TextBox Grid.Column="1" VerticalAlignment="Center" Text="{Binding X11Display}" FontFamily="{StaticResource Font.Mono}"
-                         FontSize="{StaticResource FontSize.Small}" />
-            </Grid>
+            </Border>
         </StackPanel>
-
-        <Border Classes="hline" />
 
         <!-- Terminal -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="TERMINAL" />
-            <Grid Classes="row" ColumnDefinitions="*,220">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Colors" />
-                    <TextBlock Classes="hint" Text="Import schemes from Windows Terminal, iTerm2 or base16." />
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Terminal" />
+            <TextBlock Classes="groupHint" Text="Colors, font and scrollback." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row flush">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Colors" />
+                                <TextBlock Classes="hint" Text="Import schemes from Windows Terminal, iTerm2 or base16." />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding TerminalThemeNames}" SelectedItem="{Binding SelectedTerminalTheme}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" Padding="16,0,16,12">
+                        <StackPanel Spacing="10">
+                            <Border CornerRadius="{StaticResource Radius.Md}" ClipToBounds="True" Height="132"
+                                    BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="1"
+                                    Background="{Binding PreviewBackground}">
+                                <c:TerminalView Terminal="{Binding ThemePreview}" Palette="{Binding PreviewPalette}"
+                                                FontFamily="{StaticResource Font.Mono}" FontSize="12" AutoResize="False"
+                                                IsActive="False" IsHitTestVisible="False" Margin="8,6" />
+                            </Border>
+                            <DockPanel>
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
+                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Remove" Command="{Binding RemoveTerminalThemeCommand}"
+                                            IsVisible="{Binding IsCustomTerminalTheme}" />
+                                    <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Import scheme…" Command="{Binding ImportTerminalThemeCommand}" />
+                                </StackPanel>
+                                <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ThemeImportMessage}" />
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Font" />
+                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding TerminalFontFamily}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Font size" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding TerminalFontSize}" Minimum="8" Maximum="32" Increment="1" FormatString="0" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Scrollback lines" />
+                                <TextBlock Classes="hint" Text="Applies to new sessions." />
+                            </StackPanel>
+                            <NumericUpDown Grid.Column="1" Value="{Binding ScrollbackLines}" Minimum="500" Maximum="100000" Increment="1000" FormatString="0" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding TerminalThemeNames}" SelectedItem="{Binding SelectedTerminalTheme}"
-                          HorizontalAlignment="Stretch" />
-            </Grid>
-            <Border CornerRadius="{StaticResource Radius.Md}" ClipToBounds="True" Height="132"
-                    BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="1"
-                    Background="{Binding PreviewBackground}">
-                <c:TerminalView Terminal="{Binding ThemePreview}" Palette="{Binding PreviewPalette}"
-                                FontFamily="{StaticResource Font.Mono}" FontSize="12" AutoResize="False"
-                                IsActive="False" IsHitTestVisible="False" Margin="8,6" />
             </Border>
-            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
-                <TextBlock Classes="hint" VerticalAlignment="Center" Text="{Binding ThemeImportMessage}"
-                           IsVisible="{Binding ThemeImportMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-                <Button Theme="{StaticResource SecondaryButton}" Content="Remove" Command="{Binding RemoveTerminalThemeCommand}"
-                        IsVisible="{Binding IsCustomTerminalTheme}" />
-                <Button Theme="{StaticResource SecondaryButton}" Content="Import scheme…" Command="{Binding ImportTerminalThemeCommand}" />
-            </StackPanel>
-            <Grid Classes="row" ColumnDefinitions="*,220">
-                <TextBlock VerticalAlignment="Center" Text="Font" />
-                <TextBox Grid.Column="1" Text="{Binding TerminalFontFamily}" FontFamily="{StaticResource Font.Mono}"
-                         FontSize="{StaticResource FontSize.Small}" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,120">
-                <TextBlock VerticalAlignment="Center" Text="Font size" />
-                <NumericUpDown Grid.Column="1" Value="{Binding TerminalFontSize}" Minimum="8" Maximum="32" Increment="1" FormatString="0" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,120">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Scrollback lines" />
-                    <TextBlock Classes="hint" Text="Applies to new sessions" />
-                </StackPanel>
-                <NumericUpDown Grid.Column="1" Value="{Binding ScrollbackLines}" Minimum="500" Maximum="100000" Increment="1000" FormatString="0" />
-            </Grid>
         </StackPanel>
-
-        <Border Classes="hline" />
 
         <!-- Highlights -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="HIGHLIGHTS &amp; NOTIFICATIONS" />
-            <TextBlock Classes="hint" TextWrapping="Wrap"
-                       Text="Regular expressions that color matching terminal text. With Notify, a match in a background tab marks the tab and flashes the taskbar." />
-            <ItemsControl ItemsSource="{Binding HighlightRules}">
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="dialogs:HighlightRuleViewModel">
-                        <StackPanel Margin="0,0,0,10">
-                            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
-                                <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="Enabled" VerticalAlignment="Center" />
-                                <TextBox Grid.Column="1" Text="{Binding Pattern}" PlaceholderText="Regular expression, e.g. \bERROR\b"
-                                         FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}" />
-                                <Button Grid.Column="2" Theme="{StaticResource GhostButton}" Padding="6,4" ToolTip.Tip="Remove rule"
-                                        Command="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).RemoveHighlightRuleCommand}"
-                                        CommandParameter="{Binding}">
-                                    <c:Icon Size="12" StrokeThickness="2.2" Data="{StaticResource Icon.X}" />
-                                </Button>
-                            </Grid>
-                            <StackPanel Orientation="Horizontal" Spacing="12" Margin="28,6,0,0">
-                                <ComboBox Width="110" SelectedItem="{Binding Color}"
-                                          ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}" />
-                                <CheckBox Content="Background" IsChecked="{Binding Background}" VerticalAlignment="Center" />
-                                <CheckBox Content="Match case" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
-                                <CheckBox Content="Notify" IsChecked="{Binding Notify}" VerticalAlignment="Center" />
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Highlights and notifications" />
+            <TextBlock Classes="groupHint" Text="Regular expressions that color matching terminal text." />
+            <Border Classes="card">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding HighlightRules}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="dialogs:HighlightRuleViewModel">
+                                <Border Classes="row" Padding="16,10">
+                                    <StackPanel Spacing="8">
+                                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                                            <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="Enabled" VerticalAlignment="Center" />
+                                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding Pattern}" PlaceholderText="Regular expression, e.g. \bERROR\b" />
+                                            <Button Grid.Column="2" Theme="{StaticResource IconButton}" ToolTip.Tip="Remove rule"
+                                                    Command="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).RemoveHighlightRuleCommand}"
+                                                    CommandParameter="{Binding}">
+                                                <c:Icon Size="14" Data="{StaticResource Icon.Trash2}" />
+                                            </Button>
+                                        </Grid>
+                                        <StackPanel Orientation="Horizontal" Spacing="16" Margin="28,0,0,0">
+                                            <ComboBox Width="120" SelectedItem="{Binding Color}"
+                                                      ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}" />
+                                            <CheckBox Content="Background" IsChecked="{Binding Background}" VerticalAlignment="Center" />
+                                            <CheckBox Content="Match case" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
+                                            <CheckBox Content="Notify" IsChecked="{Binding Notify}" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <TextBlock Classes="error" Text="{Binding Error}" IsVisible="{Binding HasError}" Margin="28,0,0,0" />
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock Classes="hint" VerticalAlignment="Center" Text="With Notify, a match in a background tab marks the tab and flashes the taskbar." />
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Add rule"
+                                    Command="{Binding AddHighlightRuleCommand}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Notify when a long command finishes" />
+                                <TextBlock Classes="hint" Text="Seconds a command must run in a background tab; 0 turns it off." />
                             </StackPanel>
-                            <TextBlock Classes="hint" Foreground="{DynamicResource Brush.Danger}" Text="{Binding Error}"
-                                       IsVisible="{Binding HasError}" TextWrapping="Wrap" Margin="28,2,0,0" />
-                        </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <Button Theme="{StaticResource SecondaryButton}" Content="Add rule" HorizontalAlignment="Left"
-                    Command="{Binding AddHighlightRuleCommand}" />
-            <Grid Classes="row" ColumnDefinitions="*,120">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Notify when a long command finishes" />
-                    <TextBlock Classes="hint" Text="Seconds a command must run in a background tab; 0 turns it off." />
+                            <NumericUpDown Grid.Column="1" Value="{Binding NotifyLongCommandSeconds}" Minimum="0" Maximum="86400" Increment="10" FormatString="0" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <NumericUpDown Grid.Column="1" Value="{Binding NotifyLongCommandSeconds}" Minimum="0" Maximum="86400" Increment="10" FormatString="0" />
-            </Grid>
+            </Border>
         </StackPanel>
 
-        <Border Classes="hline" />
-
-        <!-- Privacy & security -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="PRIVACY &amp; SECURITY" />
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Remember command history" />
-                    <TextBlock Classes="hint" Text="Stored per host. Commands starting with a space are never saved." />
+        <!-- Privacy and security -->
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Privacy and security" />
+            <TextBlock Classes="groupHint" Text="Command history and the vault." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Remember command history" />
+                                <TextBlock Classes="hint" Text="Stored per host. Commands starting with a space are never saved." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding RememberHistory}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{Binding CanRememberOnDevice}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Unlock vault automatically" />
+                                <TextBlock Classes="hint" Text="The vault key is protected by your Windows account." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockOnDevice}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{Binding IsHelloAvailable}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Unlock with Windows Hello" />
+                                <TextBlock Classes="hint" Text="Fingerprint, face or PIN instead of the master password, which stays as the fallback." />
+                                <TextBlock Classes="error" Text="{Binding HelloMessage}" IsVisible="{Binding HelloMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockWithHello}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Lock the vault when idle" />
+                                <TextBlock Classes="hint" Text="No typing or clicks in sshelfy for this long. Sessions stay open." />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding AutoLockOptions}" SelectedItem="{Binding SelectedAutoLock}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="tabs:AutoLockOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Lock the vault with the screen" />
+                                <TextBlock Classes="hint" Text="When you lock the computer (Win+L), the vault locks too." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding LockWithScreen}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="Auto,*" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" Text="Vault" />
+                            <TextBlock Grid.Column="1" Classes="secondary small" VerticalAlignment="Center" HorizontalAlignment="Right"
+                                       TextWrapping="Wrap" TextAlignment="Right" Text="{Binding VaultStatus}" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding RememberHistory}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto" IsVisible="{Binding CanRememberOnDevice}">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Unlock vault automatically" />
-                    <TextBlock Classes="hint" Text="The vault key is protected by your Windows account." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockOnDevice}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto" IsVisible="{Binding IsHelloAvailable}">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Unlock with Windows Hello" />
-                    <TextBlock Classes="hint" Text="Fingerprint, face or PIN instead of the master password, which stays as the fallback." />
-                    <TextBlock Classes="error" Text="{Binding HelloMessage}" IsVisible="{Binding HelloMessage, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockWithHello}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,140">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Lock the vault when idle" />
-                    <TextBlock Classes="hint" Text="No typing or clicks in sshelfy for this long. Sessions stay open." />
-                </StackPanel>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding AutoLockOptions}" SelectedItem="{Binding SelectedAutoLock}" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="tabs:AutoLockOption">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Lock the vault with the screen" />
-                    <TextBlock Classes="hint" Text="When you lock the computer (Win+L), the vault locks too." />
-                </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding LockWithScreen}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="Auto,*">
-                <TextBlock VerticalAlignment="Center" Text="Vault" Margin="0,0,16,0" />
-                <TextBlock Grid.Column="1" Classes="secondary small" VerticalAlignment="Center" HorizontalAlignment="Right"
-                           TextWrapping="Wrap" TextAlignment="Right" Text="{Binding VaultStatus}" />
-            </Grid>
+            </Border>
         </StackPanel>
 
-        <Border Classes="hline" />
-
-        <!-- Session logging -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="SESSION RECORDINGS" />
-            <Grid Classes="row" ColumnDefinitions="*,170">
-                <TextBlock VerticalAlignment="Center" Text="Format" />
-                <ComboBox Grid.Column="1" ItemsSource="{Binding SessionLogFormats}" SelectedItem="{Binding SelectedSessionLogFormat}" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="tabs:SessionLogFormatOption">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <TextBlock VerticalAlignment="Center" Text="Time stamp every line (plain text)" />
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding SessionLogTimestamps}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Encrypt recordings" />
-                    <TextBlock Classes="hint" Text="Uses a key from the vault; reading them needs the vault unlocked." />
+        <!-- Session recordings -->
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Session recordings" />
+            <TextBlock Classes="groupHint" Text="What recorded sessions contain and how long they stay." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Format" />
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding SessionLogFormats}" SelectedItem="{Binding SelectedSessionLogFormat}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="tabs:SessionLogFormatOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Time stamp every line" />
+                                <TextBlock Classes="hint" Text="Plain text format only." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding SessionLogTimestamps}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Encrypt recordings" />
+                                <TextBlock Classes="hint" Text="Uses a key from the vault; reading them needs the vault unlocked." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding EncryptSessionLogs}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Keep recordings for (days)" />
+                                <TextBlock Classes="hint" Text="0 keeps them forever." />
+                            </StackPanel>
+                            <NumericUpDown Grid.Column="1" Value="{Binding SessionLogRetentionDays}" Minimum="0" Maximum="3650" Increment="7" FormatString="0" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Maximum size per recording (MB)" />
+                            <NumericUpDown Grid.Column="1" Value="{Binding SessionLogMaxMegabytes}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Folder" />
+                                <TextBlock Classes="hint mono" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" Text="{Binding SessionLogDirectory}"
+                                           ToolTip.Tip="{Binding SessionLogDirectory}" />
+                            </StackPanel>
+                            <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Change…" Command="{Binding ChangeSessionLogFolderCommand}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Open" Command="{Binding OpenSessionLogFolderCommand}" />
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <ToggleSwitch Grid.Column="1" IsChecked="{Binding EncryptSessionLogs}" OnContent="" OffContent="" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,120">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Keep recordings for (days)" />
-                    <TextBlock Classes="hint" Text="0 keeps them forever" />
-                </StackPanel>
-                <NumericUpDown Grid.Column="1" Value="{Binding SessionLogRetentionDays}" Minimum="0" Maximum="3650" Increment="7" FormatString="0" />
-            </Grid>
-            <Grid Classes="row" ColumnDefinitions="*,120">
-                <TextBlock VerticalAlignment="Center" Text="Maximum size per recording (MB)" />
-                <NumericUpDown Grid.Column="1" Value="{Binding SessionLogMaxMegabytes}" Minimum="1" Maximum="10000" Increment="10" FormatString="0" />
-            </Grid>
-            <DockPanel>
-                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-                    <Button Theme="{StaticResource GhostButton}" Padding="6,2" Command="{Binding ChangeSessionLogFolderCommand}">
-                        <TextBlock Classes="small" Text="Change…" />
-                    </Button>
-                    <Button Theme="{StaticResource GhostButton}" Padding="6,2" Command="{Binding OpenSessionLogFolderCommand}">
-                        <TextBlock Classes="small" Text="Open" />
-                    </Button>
-                </StackPanel>
-                <TextBlock Classes="hint mono" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding SessionLogDirectory}" />
-            </DockPanel>
+            </Border>
         </StackPanel>
-
-        <Border Classes="hline" />
 
         <!-- Backup -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="BACKUP" />
-            <Grid Classes="row" ColumnDefinitions="*,Auto">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Export or import your data" />
-                    <TextBlock Classes="hint" Text="Hosts, groups, keys, snippets and settings in an encrypted file with its own password." />
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Backup" />
+            <TextBlock Classes="groupHint" Text="Move your data to another computer." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Export or import your data" />
+                                <TextBlock Classes="hint" Text="Hosts, groups, keys, snippets and settings in an encrypted file with its own password." />
+                            </StackPanel>
+                            <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Import…" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ImportDataCommand, FallbackValue={x:Null}}" />
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Export…" Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ExportDataCommand, FallbackValue={x:Null}}" />
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="8">
-                    <Button Theme="{StaticResource SecondaryButton}" Content="Import…"
-                            Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ImportDataCommand, FallbackValue={x:Null}}" />
-                    <Button Theme="{StaticResource SecondaryButton}" Content="Export…"
-                            Command="{Binding $parent[Window].((vm:ShellViewModel)DataContext).ExportDataCommand, FallbackValue={x:Null}}" />
-                </StackPanel>
-            </Grid>
+            </Border>
         </StackPanel>
-
-        <Border Classes="hline" />
 
         <!-- Diagnostics -->
-        <StackPanel Spacing="8">
-            <TextBlock Classes="group" Text="DIAGNOSTICS" />
-            <Grid Classes="row" ColumnDefinitions="*,140">
-                <StackPanel VerticalAlignment="Center">
-                    <TextBlock Text="Diagnostic log" />
-                    <TextBlock Classes="hint" Text="Connection events and errors. Never passwords, keys or terminal output." />
+        <StackPanel>
+            <TextBlock Classes="groupTitle" Text="Diagnostics" />
+            <TextBlock Classes="groupHint" Text="For troubleshooting and bug reports." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Diagnostic log" />
+                                <TextBlock Classes="hint" Text="Connection events and errors. Never passwords, keys or terminal output." />
+                            </StackPanel>
+                            <ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding SelectedLogLevel}">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="tabs:LogLevelOption">
+                                        <TextBlock Text="{Binding Name}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Log folder" />
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Open log folder"
+                                    Command="{Binding OpenLogFolderCommand}" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <ComboBox Grid.Column="1" ItemsSource="{Binding LogLevels}" SelectedItem="{Binding SelectedLogLevel}" HorizontalAlignment="Stretch">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate DataType="tabs:LogLevelOption">
-                            <TextBlock Text="{Binding Name}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </Grid>
-            <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Left" Padding="6,2" Command="{Binding OpenLogFolderCommand}">
-                <StackPanel Orientation="Horizontal" Spacing="6">
-                    <c:Icon Size="13" Data="{StaticResource Icon.FolderOpen}" />
-                    <TextBlock Classes="small" Text="Open log folder" />
-                </StackPanel>
-            </Button>
+            </Border>
         </StackPanel>
-
     </StackPanel>
     </ScrollViewer>
 </UserControl>
