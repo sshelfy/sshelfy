@@ -42,8 +42,10 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
         IDialogService dialogs,
         ITerminalCommandSender sender,
         IClipboardService clipboard,
-        StatusBarViewModel status)
+        StatusBarViewModel status,
+        IRunOnHostsLauncher? runOnHosts = null)
     {
+        _runOnHosts = runOnHosts;
         _library = library;
         _dialogs = dialogs;
         _sender = sender;
@@ -185,5 +187,15 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
 
         OnPropertyChanged(nameof(IsLibraryEmpty));
         OnPropertyChanged(nameof(HasNoResults));
+    }
+
+    private readonly IRunOnHostsLauncher? _runOnHosts;
+
+    /// <summary>Opens a "run on hosts" tab with the snippet's command filled in.</summary>
+    [RelayCommand]
+    private void RunOnHosts(SnippetItemViewModel? item)
+    {
+        if ((item ?? SelectedItem) is { } s)
+            _runOnHosts?.Open([], s.Snippet.Command);
     }
 }

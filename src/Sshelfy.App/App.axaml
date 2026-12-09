@@ -24,6 +24,9 @@
         <DataTemplate DataType="tabs:WelcomeTabViewModel">
             <views:WelcomeTabView />
         </DataTemplate>
+        <DataTemplate DataType="tabs:RunOnHostsTabViewModel">
+            <tviews:RunOnHostsTabView />
+        </DataTemplate>
         <DataTemplate DataType="tabs:SettingsTabViewModel">
             <tviews:SettingsTabView />
         </DataTemplate>

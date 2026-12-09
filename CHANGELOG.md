@@ -10,6 +10,9 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Run a command on many hosts at once: "Run command on group…" on a group, "Run command…" on a host or
+  "Run on hosts…" on a snippet opens a tab with a table of results (exit code, time and output per host),
+  without opening terminals. Production hosts ask first; failed hosts can be ticked again with one click.
 - A Keys section in the sidebar lists the keys in the vault and the server keys you trust. Keys can be
   exported (public, or private after a warning), imported, generated and deleted; a trusted server key can be
   forgotten so the next connection asks again.

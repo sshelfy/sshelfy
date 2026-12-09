@@ -51,6 +51,7 @@ internal static class Bootstrapper
         services.AddSingleton<IVaultGate, VaultGate>();
         services.AddSingleton<IFilePickerService, FilePickerService>();
         services.AddSingleton<ISessionLauncher, SessionLauncher>();
+        services.AddSingleton<IRunOnHostsLauncher, RunOnHostsLauncher>();
         services.AddSingleton<IConnectionResolver, ConnectionResolver>();
         services.AddSingleton<IHostKeyPrompt, HostKeyPrompt>();
         services.AddSingleton<IClipboardService, ClipboardService>();

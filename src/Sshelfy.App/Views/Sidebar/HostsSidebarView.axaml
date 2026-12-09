@@ -106,6 +106,11 @@
                                 <ContextMenu>
                                     <MenuItem Header="New host here" Command="{Binding Owner.NewHostCommand}" CommandParameter="{Binding}" />
                                     <MenuItem Header="New subgroup" Command="{Binding Owner.NewGroupCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="Run command on group…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <Separator />
                                     <MenuItem Header="Rename" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />
                                     <MenuItem Header="Delete" InputGesture="Delete" Command="{Binding Owner.DeleteCommand}" CommandParameter="{Binding}" />
@@ -141,6 +146,11 @@
                                     <MenuItem Header="Open SFTP" Command="{Binding Owner.OpenSftpCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.FolderTree}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="Run command…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Zap}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
                                     <MenuItem Header="Install public key…" Command="{Binding Owner.InstallKeyCommand}" CommandParameter="{Binding}">

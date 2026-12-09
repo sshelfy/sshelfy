@@ -57,6 +57,7 @@
                                 <ContextMenu>
                                     <MenuItem Header="Run" InputGesture="Enter" Command="{Binding Owner.RunCommand}" CommandParameter="{Binding}" />
                                     <MenuItem Header="Insert without running" Command="{Binding Owner.InsertCommand}" CommandParameter="{Binding}" />
+                                    <MenuItem Header="Run on hosts…" Command="{Binding Owner.RunOnHostsCommand}" CommandParameter="{Binding}" />
                                     <MenuItem Header="Copy" Command="{Binding Owner.CopyCommand}" CommandParameter="{Binding}" />
                                     <Separator />
                                     <MenuItem Header="Edit" InputGesture="F2" Command="{Binding Owner.EditCommand}" CommandParameter="{Binding}" />

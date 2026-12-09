@@ -33,8 +33,10 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         Sshelfy.Core.Ssh.ISshAgentClient agent,
         IKeyService keys,
         PreConnectGate? preConnect = null,
-        Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null)
+        Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null,
+        IRunOnHostsLauncher? runOnHosts = null)
     {
+        _runOnHosts = runOnHosts;
         _foreignSessions = foreignSessions;
         _keys = keys;
         _preConnect = preConnect;
@@ -205,6 +207,24 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     [RelayCommand]
     private Task InstallKey(HostTreeNodeViewModel? node) =>
         (node ?? SelectedNode) is HostNodeViewModel h ? _keys.InstallOnHostAsync(h.Host) : Task.CompletedTask;
+
+    private readonly IRunOnHostsLauncher? _runOnHosts;
+
+    /// <summary>Opens a "run on hosts" tab with the host, or every host of the group, ticked.</summary>
+    [RelayCommand]
+    private void RunOnHosts(HostTreeNodeViewModel? node)
+    {
+        if (_runOnHosts is null || (node ?? SelectedNode) is not { } n)
+            return;
+        _runOnHosts.Open(HostsUnder(n).Select(h => h.Host));
+    }
+
+    private static IEnumerable<HostNodeViewModel> HostsUnder(HostTreeNodeViewModel node) => node switch
+    {
+        HostNodeViewModel h => [h],
+        GroupNodeViewModel g => g.Children.SelectMany(HostsUnder),
+        _ => [],
+    };
 
     [RelayCommand]
     private Task OpenSftp(HostTreeNodeViewModel? node) =>
