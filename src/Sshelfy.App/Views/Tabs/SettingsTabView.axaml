@@ -402,6 +402,50 @@
             </Border>
         </StackPanel>
 
+        <!-- Sync -->
+        <StackPanel IsVisible="{Binding HasSync}">
+            <TextBlock Classes="groupTitle" Text="Sync" />
+            <TextBlock Classes="groupHint" Text="Keep hosts, keys and snippets the same on all your devices, without an account." />
+            <Border Classes="card">
+                <StackPanel>
+                    <Border Classes="row last" IsVisible="{Binding !Sync.IsEnabled, FallbackValue=False}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Sync through a folder" />
+                                <TextBlock Classes="hint" TextWrapping="Wrap"
+                                           Text="An encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar." />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" Content="Turn on…" Command="{Binding TurnOnSyncCommand}" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{Binding Sync.IsEnabled, FallbackValue=False}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Sync.Folder, FallbackValue=''}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Classes="hint" Text="{Binding Sync.LastSyncedText, FallbackValue=''}" />
+                            </StackPanel>
+                            <UniformGrid Grid.Column="1" Rows="1" ColumnSpacing="8">
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Command="{Binding SyncNowCommand}">
+                                    <Panel>
+                                        <TextBlock Text="Sync now" IsVisible="{Binding !Sync.IsSyncing, FallbackValue=True}" HorizontalAlignment="Center" />
+                                        <ProgressBar IsIndeterminate="True" MinWidth="40" Width="40" IsVisible="{Binding Sync.IsSyncing, FallbackValue=False}" />
+                                    </Panel>
+                                </Button>
+                                <Button Classes="field" Theme="{StaticResource SecondaryButton}" Content="Turn off" Command="{Binding TurnOffSyncCommand}" />
+                            </UniformGrid>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last" IsVisible="{Binding Sync.IsEnabled, FallbackValue=False}">
+                        <TextBlock Classes="hint" TextWrapping="Wrap"
+                                   Text="Syncs when something changes, when another device updates the file, and every 5 minutes while the vault is unlocked. If an item changed on two devices, the device that syncs second keeps its version." />
+                    </Border>
+                    <Border Classes="row last" IsVisible="{Binding Sync.Problem, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+                        <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding Sync.Problem, FallbackValue=''}" />
+                    </Border>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+
         <!-- Backup -->
         <StackPanel>
             <TextBlock Classes="groupTitle" Text="Backup" />

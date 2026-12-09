@@ -4,7 +4,11 @@ using Sshelfy.Core.Snippets;
 
 namespace Sshelfy.Core.Backup;
 
-public sealed record BackupHost(HostProfile Host, string? Password);
+public sealed record BackupHost(HostProfile Host, string? Password)
+{
+    /// <summary>The proxy password (sync files carry it; plain backups do not).</summary>
+    public string? ProxyPassword { get; init; }
+}
 
 public sealed record BackupKey(SshKeyProfile Profile, string PrivateKey, string? Passphrase);
 

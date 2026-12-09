@@ -81,8 +81,10 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         TerminalThemeService terminalThemes,
         LayoutService layouts,
         UpdateService updates,
-        ISshLinkHandler? sshLinks = null)
+        ISshLinkHandler? sshLinks = null,
+        Services.SyncCoordinator? sync = null)
     {
+        _sync = sync;
         Updates = updates;
         _layouts = layouts;
         _terminalThemes = terminalThemes;
@@ -506,6 +508,8 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     }
 
     /// <summary>Opens the settings tab, or brings the open one to the front (it may sit in a split).</summary>
+    private readonly Services.SyncCoordinator? _sync;
+
     [RelayCommand]
     private void OpenSettings()
     {
@@ -516,7 +520,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         if (open is not null)
             Workspace.Activate(open);
         else
-            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks));
+            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks, _sync));
     }
 
     private static bool CanDropOnTerminal(FileDropRequest? request) =>

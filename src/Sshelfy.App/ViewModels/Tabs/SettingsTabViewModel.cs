@@ -44,8 +44,10 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         Sshelfy.Core.Terminal.ISessionLogStore sessionLogs,
         IFilePickerService files,
         TerminalThemeService? terminalThemes = null,
-        ISshLinkHandler? sshLinks = null)
+        ISshLinkHandler? sshLinks = null,
+        SyncCoordinator? sync = null)
     {
+        Sync = sync;
         _sshLinks = sshLinks;
         _terminalThemes = terminalThemes;
         _sessionLogs = sessionLogs;
@@ -632,4 +634,35 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
         SyncVaultToggles();
     }
+
+    // ---------------------------------------------------------------- sync
+
+    /// <summary>Null in tests and wherever sync is not available.</summary>
+    public SyncCoordinator? Sync { get; }
+
+    public bool HasSync => Sync is not null;
+
+    [RelayCommand]
+    private async Task TurnOnSync()
+    {
+        if (Sync is null || !await _vaultGateOrUnlocked())
+            return;
+        if (await _dialogs.ShowAsync(new Dialogs.SyncSetupDialogViewModel(_files)) is { } setup)
+            await Sync.EnableAsync(setup.Folder, setup.Password);
+    }
+
+    [RelayCommand]
+    private async Task TurnOffSync()
+    {
+        if (Sync is not null && await _dialogs.ConfirmAsync("Turn off sync", "This device stops syncing. Your data and the sync file stay as they are.", "Turn off"))
+            await Sync.DisableAsync();
+    }
+
+    [RelayCommand]
+    private Task SyncNow() => Sync?.SyncNowAsync() ?? Task.CompletedTask;
+
+    /// <summary>Sync keeps its password in the vault and copies passwords and keys, so the vault must be open.</summary>
+    private async Task<bool> _vaultGateOrUnlocked() =>
+        _vault.State == VaultState.Unlocked
+        || await _dialogs.ShowAsync(new VaultDialogViewModel(_vault, "Sync copies saved passwords and keys, so it needs the vault. Enter the master password."));
 }

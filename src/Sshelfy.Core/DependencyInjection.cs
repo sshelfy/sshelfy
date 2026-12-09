@@ -21,6 +21,7 @@ public static class DependencyInjection
         services.AddSingleton<ICommandHistory, CommandHistory>();
         services.AddSingleton<Activity.IActivityLog, Activity.ActivityLog>();
         services.AddSingleton<Backup.BackupService>();
+        services.AddSingleton<Sync.SyncService>();
         return services;
     }
 }

@@ -10,6 +10,10 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Sync between devices without an account: Settings → Sync keeps hosts, groups, keys, saved passwords and
+  snippets in one encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar. Additions,
+  edits and deletions travel both ways; an item changed on two devices keeps the version of the device that
+  syncs second.
 - Import hosts from an Ansible inventory (INI or YAML, with group vars and host ranges), from a Hetzner Cloud
   project or from a DigitalOcean account. The cloud API token is used once and not saved.
 - Containers: "Containers" on a host opens a tab with its docker (or podman) containers. Pick one to see its

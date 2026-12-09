@@ -86,6 +86,9 @@ public static class SecretKeys
     public static string KeyPassphrase(Guid keyId) => $"key/{keyId:N}/passphrase";
 
     public static string KeyPrefix(Guid keyId) => $"key/{keyId:N}/";
+
+    /// <summary>The password of the sync file, the same on every device.</summary>
+    public const string SyncPassword = "sync/password";
 }
 
 public sealed record SshKeyInfo(string Algorithm, string Fingerprint);

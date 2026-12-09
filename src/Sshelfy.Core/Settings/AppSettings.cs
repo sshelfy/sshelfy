@@ -86,6 +86,12 @@ public sealed record AppSettings
     /// <summary>Where the file browser shows the current remote path.</summary>
     public SftpPathBarPosition SftpPathBar { get; init; } = SftpPathBarPosition.Bottom;
 
+    /// <summary>Folder that holds the encrypted sync file (e.g. inside OneDrive or Dropbox); null turns sync off.</summary>
+    public string? SyncFolder { get; init; }
+
+    /// <summary>When this device last synced successfully.</summary>
+    public DateTimeOffset? LastSyncedAt { get; init; }
+
     /// <summary>After a dropped connection (not a normal logout), keep trying to reconnect with growing pauses.</summary>
     public bool AutoReconnect { get; init; } = true;
 

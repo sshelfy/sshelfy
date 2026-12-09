@@ -72,6 +72,7 @@ public partial class App : Application
                 await shell.Updates.CheckInBackgroundAsync();
             };
             _services.GetRequiredService<VaultAutoLocker>().Attach(desktop.MainWindow);
+            _services.GetRequiredService<SyncCoordinator>().Start();
             var history = _services.GetRequiredService<ICommandHistory>();
             desktop.Exit += (_, _) =>
             {

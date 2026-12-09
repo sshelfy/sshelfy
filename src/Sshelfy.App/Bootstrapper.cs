@@ -58,6 +58,7 @@ internal static class Bootstrapper
         services.AddSingleton<IClipboardService, ClipboardService>();
         services.AddSingleton<ITerminalCommandSender, TerminalCommandSender>();
         services.AddSingleton<VaultAutoLocker>();
+        services.AddSingleton<SyncCoordinator>();
         services.AddSingleton<IKeyService, KeyService>();
         services.AddSingleton<Sshelfy.Core.Sftp.ITransferConflictResolver, TransferConflictResolver>();
         services.AddSingleton<CommandHistoryRecorder>();

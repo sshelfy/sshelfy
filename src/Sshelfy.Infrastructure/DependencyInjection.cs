@@ -49,6 +49,7 @@ public static class DependencyInjection
         services.AddSingleton<Core.Import.IForeignSessionStore, ForeignSessionStore>();
         services.AddSingleton<Core.Sftp.ILocalFileSystem, LocalFileSystem>();
         services.AddSingleton<Core.Backup.IBackupFile, EncryptedBackupFile>();
+        services.AddSingleton<Core.Sync.ISyncStateStore, JsonSyncStateStore>();
         services.AddSingleton<ISshConnectionFactory, SshNetConnectionFactory>();
         services.AddSingleton<ISftpSessionFactory, SshNetSftpSessionFactory>();
         services.AddSingleton<ISshAgentClient, Ssh.Agent.SshAgentClient>();

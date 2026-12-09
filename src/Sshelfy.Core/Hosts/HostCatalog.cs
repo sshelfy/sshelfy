@@ -55,6 +55,9 @@ public interface IHostCatalog
 
     Task DeleteKeyAsync(Guid keyId);
 
+    /// <summary>Adds or updates a key keeping its id (sync); the vault must be unlocked.</summary>
+    Task SaveKeyAsync(SshKeyProfile key, string privateKey, string? passphrase);
+
     /// <summary>Attaches an OpenSSH certificate to a key, or removes it with null.</summary>
     /// <exception cref="SshCertificateException">Not a certificate, or one for a different key.</exception>
     Task AttachCertificateAsync(Guid keyId, string? certificate);
@@ -213,6 +216,19 @@ public sealed class HostCatalog : IHostCatalog
         _data.Keys.Add(key);
         await PersistAsync();
         return key;
+    }
+
+    public async Task SaveKeyAsync(SshKeyProfile key, string privateKey, string? passphrase)
+    {
+        await _vault.SetAsync(SecretKeys.KeyMaterial(key.Id), privateKey);
+        await _vault.SetAsync(SecretKeys.KeyPassphrase(key.Id), string.IsNullOrEmpty(passphrase) ? null : passphrase);
+
+        var index = _data.Keys.FindIndex(k => k.Id == key.Id);
+        if (index >= 0)
+            _data.Keys[index] = key;
+        else
+            _data.Keys.Add(key);
+        await PersistAsync();
     }
 
     public async Task AttachCertificateAsync(Guid keyId, string? certificate)
