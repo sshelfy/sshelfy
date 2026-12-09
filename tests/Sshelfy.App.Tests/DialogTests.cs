@@ -1,3 +1,4 @@
+using Avalonia.VisualTree;
 using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
@@ -111,5 +112,26 @@ public sealed class DialogTests
 
         var host = Assert.Single(catalog.Hosts);
         Assert.Equal(("Production web", "web.example.com", 2222, "deploy"), (host.Name, host.Address, host.Port, host.Username));
+    }
+
+    [AvaloniaFact]
+    public async Task Host_editor_fields_share_one_height_on_every_page()
+    {
+        var catalog = new HostCatalog(new MemoryHosts(), new FakeVault(), new NoKeys());
+        await catalog.InitializeAsync();
+        var dialog = new HostEditorDialogViewModel(catalog, new ScriptedDialogs(), new OpenVaultGate(), new NoFiles(), new NoAgent(), null, null, false);
+        var window = UiHelpers.Show(new HostEditorDialogView { DataContext = dialog, Width = dialog.Width });
+
+        foreach (var open in new Action[] { () => dialog.IsGeneralPage = true, () => dialog.IsKeyAuth = true, () => dialog.IsSessionPage = true })
+        {
+            open();
+            await UiHelpers.SettleAsync();
+            var fields = window.FindAll<Control>()
+                .Where(c => c.IsEffectivelyVisible && (c is ComboBox or NumericUpDown || c is TextBox { AcceptsReturn: false } && c.FindAncestorOfType<NumericUpDown>() is null))
+                .ToList();
+
+            Assert.True(fields.Count >= 4, $"{fields.Count} fields");
+            Assert.All(fields, f => Assert.Equal(30, f.Bounds.Height, 0.5));
+        }
     }
 }

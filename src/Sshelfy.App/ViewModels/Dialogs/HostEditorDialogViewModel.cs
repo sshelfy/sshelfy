@@ -111,7 +111,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
     public override string Title => _original is null ? "New host" : "Edit host";
 
-    public override double Width => 500;
+    public override double Width => 560;
 
     public ObservableCollection<GroupOption> Groups { get; }
 

@@ -7,8 +7,55 @@
              xmlns:conv="using:Sshelfy.App.Converters"
              x:Class="Sshelfy.App.Views.Dialogs.HostEditorDialogView"
              x:DataType="dialogs:HostEditorDialogViewModel">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.section">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
+            <Setter Property="Margin" Value="2,0,0,8" />
+        </Style>
+        <!-- A block of labeled fields inside a card. -->
+        <Style Selector="Border.fields">
+            <Setter Property="Padding" Value="16,14,16,16" />
+        </Style>
+        <!-- Every single-line field, list, number box and button in the form is 30 px high. -->
+        <Style Selector="Border.card TextBox, Border.card ComboBox, Border.card NumericUpDown, Border.card Button.field">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="MinHeight" Value="30" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.card TextBox.multi">
+            <Setter Property="Height" Value="NaN" />
+            <Setter Property="VerticalContentAlignment" Value="Top" />
+        </Style>
+        <Style Selector="Border.card TextBox.mono">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+        </Style>
+        <Style Selector="Border.card Button.field">
+            <Setter Property="Padding" Value="12,0" />
+            <Setter Property="VerticalContentAlignment" Value="Center" />
+        </Style>
+        <Style Selector="Border.card NumericUpDown /template/ TextBox">
+            <Setter Property="Padding" Value="11,0,4,0" />
+        </Style>
+        <Style Selector="Border.card TextBlock.hint">
+            <Setter Property="Margin" Value="0,5,0,0" />
+        </Style>
+        <Style Selector="Border.row TextBlock.hint">
+            <Setter Property="Margin" Value="0" />
+        </Style>
+        <Style Selector="Border.segmented.wide">
+            <Setter Property="Height" Value="30" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.segmented.wide RadioButton">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="Padding" Value="4,0" />
+        </Style>
+    </UserControl.Styles>
+
     <DockPanel Margin="24,8,24,20">
-        <DockPanel DockPanel.Dock="Bottom" Margin="0,20,0,0">
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,16,0,0">
             <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="8">
                 <Button Theme="{StaticResource SecondaryButton}" Content="Cancel" Command="{Binding CancelCommand}" />
                 <Button Theme="{StaticResource PrimaryButton}" Content="Save" Command="{Binding SaveCommand}" IsDefault="True" />
@@ -17,8 +64,8 @@
                        Text="{Binding Error}" IsVisible="{Binding Error, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </DockPanel>
 
-        <Border DockPanel.Dock="Top" Classes="segmented" Margin="0,0,0,18">
-            <StackPanel Orientation="Horizontal">
+        <Border DockPanel.Dock="Top" Classes="segmented wide" Margin="0,4,0,16">
+            <UniformGrid Rows="1">
                 <RadioButton Theme="{StaticResource SegmentItem}" GroupName="hostPage" Content="General" IsChecked="{Binding IsGeneralPage}" />
                 <RadioButton Theme="{StaticResource SegmentItem}" GroupName="hostPage" IsChecked="{Binding IsTunnelsPage}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
@@ -29,364 +76,412 @@
                     </StackPanel>
                 </RadioButton>
                 <RadioButton Theme="{StaticResource SegmentItem}" GroupName="hostPage" Content="Session" IsChecked="{Binding IsSessionPage}" />
-            </StackPanel>
+            </UniformGrid>
         </Border>
 
-        <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled">
-        <Panel Margin="0,0,8,0">
-        <!-- Session page -->
-        <StackPanel Spacing="16" IsVisible="{Binding IsSessionPage}" MinHeight="200">
-            <CheckBox IsChecked="{Binding AlwaysRecord}">
-                <TextBlock Text="Record every session to this host" />
-            </CheckBox>
-            <StackPanel Spacing="4">
-                <CheckBox IsChecked="{Binding ForwardAgent}">
-                    <TextBlock Text="Forward my SSH agent (git and ssh on the server use your local keys)" />
-                </CheckBox>
-                <CheckBox IsChecked="{Binding ForwardX11}">
-                    <TextBlock Text="Forward X11 (show graphical programs from the server on this PC)" />
-                </CheckBox>
-                <TextBlock Classes="hint" Margin="28,0,0,0" TextWrapping="Wrap"
-                           Text="Both run the session in Windows' OpenSSH client: it uses keys from the OpenSSH agent and asks for passwords and new host keys in the terminal. X11 needs a local X server such as VcXsrv or X410 (display set in Settings)." />
-            </StackPanel>
+        <!-- The right margin keeps the scroll bar off the cards. -->
+        <ScrollViewer MaxHeight="560" HorizontalScrollBarVisibility="Disabled" Margin="0,0,-14,0">
+        <Panel Margin="0,0,14,0">
+        <!-- General page -->
+        <StackPanel IsVisible="{Binding IsGeneralPage}">
+            <TextBlock Classes="groupTitle section" Text="Server" />
+            <Border Classes="card" Margin="0,0,0,18">
+                <Border Classes="fields">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Name" />
+                                <TextBox Text="{Binding Name}" PlaceholderText="e.g. Production web" b:InputBehaviors.FocusOnAttach="True" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Group" />
+                                <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="dialogs:GroupOption">
+                                        <TextBlock Text="{Binding Display}" />
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,96">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Address" />
+                                <TextBox Text="{Binding Address}" PlaceholderText="hostname or IP" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Port" />
+                                <TextBox Text="{Binding Port}" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Username" />
+                                <TextBox Text="{Binding Username}" PlaceholderText="root" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Connect through" />
+                                <ComboBox ItemsSource="{Binding JumpHosts}" SelectedItem="{Binding SelectedJumpHost}" HorizontalAlignment="Stretch"
+                                      ToolTip.Tip="Jump host (ProxyJump): reach this server through another saved host">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="dialogs:JumpHostOption">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="{Binding Name}" />
+                                            <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </Border>
 
-            <StackPanel>
-                <TextBlock Classes="label" Text="Startup command" />
-                <TextBox Text="{Binding StartupCommand}" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
-                         PlaceholderText="cd /var/www &amp;&amp; tmux attach" />
-                <TextBlock Classes="hint" Margin="0,4,0,0" TextWrapping="Wrap"
-                           Text="Typed into the shell after login (left out of its history)." />
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Classes="label" Text="Environment variables" />
-                <TextBox Text="{Binding EnvironmentText}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="140"
-                         VerticalContentAlignment="Top" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
-                         PlaceholderText="APP_ENV=staging&#10;EDITOR=vim" />
-                <TextBlock Classes="hint" Margin="0,4,0,0" TextWrapping="Wrap"
-                           Text="One NAME=value per line, exported before the startup command (servers rarely accept SSH environment requests)." />
-            </StackPanel>
-            <StackPanel>
-                <TextBlock Classes="label" Text="Before connecting, run" />
-                <TextBox Text="{Binding PreConnectCommand}" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
-                         PlaceholderText="rasdial OfficeVPN" />
-                <TextBlock Classes="hint" Margin="0,4,0,0" TextWrapping="Wrap"
-                           Text="A command on this PC (cmd.exe); the connection stops if it fails. SSHELFY_HOST, SSHELFY_PORT and SSHELFY_USER are set." />
-            </StackPanel>
-            <Grid ColumnDefinitions="*,12,110">
+            <TextBlock Classes="groupTitle section" Text="Authentication" />
+            <Border Classes="card" Margin="0,0,0,18">
                 <StackPanel>
-                    <TextBlock Classes="label" Text="Port knocking" />
-                    <TextBox Text="{Binding KnockText}" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
-                             PlaceholderText="7000, 8000/udp, 9000" />
+                    <Border Classes="fields">
+                        <StackPanel Spacing="12">
+                            <Border Classes="segmented wide">
+                                <UniformGrid Rows="1">
+                            <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsPasswordAuth}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <c:Icon Size="13" Data="{StaticResource Icon.TextCursorInput}" />
+                                        <TextBlock Text="Password" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsKeyAuth}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <c:Icon Size="13" Data="{StaticResource Icon.KeyRound}" />
+                                        <TextBlock Text="Private key" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsAgentAuth}"
+                                             ToolTip.Tip="Keys from Pageant, the OpenSSH agent or SSH_AUTH_SOCK">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <c:Icon Size="13" Data="{StaticResource Icon.Lock}" />
+                                        <TextBlock Text="Agent" />
+                                    </StackPanel>
+                                </RadioButton>
+                                </UniformGrid>
+                            </Border>
+
+                            <!-- Password -->
+                            <TextBox IsVisible="{Binding IsPasswordAuth}" PasswordChar="•" Text="{Binding Password}" PlaceholderText="{Binding PasswordPlaceholder}" />
+
+                            <!-- Agent -->
+                            <StackPanel Spacing="10" IsVisible="{Binding IsAgentAuth}">
+                                <Grid ColumnDefinitions="*,8,Auto">
+                                    <ComboBox ItemsSource="{Binding AgentKeys}" SelectedItem="{Binding SelectedAgentKey}" HorizontalAlignment="Stretch">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate DataType="dialogs:AgentKeyOption">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Detail}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding RefreshAgentCommand}"
+                                            ToolTip.Tip="Look for the agent again">
+                                        <c:Icon Size="14" Data="{StaticResource Icon.RefreshCw}" />
+                                    </Button>
+                                </Grid>
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                             Fill="{DynamicResource Brush.Success}" IsVisible="{Binding IsAgentAvailable}" />
+                                    <Ellipse Width="7" Height="7" VerticalAlignment="Center"
+                                             Fill="{DynamicResource Brush.Text.Tertiary}" IsVisible="{Binding !IsAgentAvailable}" />
+                                    <TextBlock Classes="hint" Text="{Binding AgentStatus}" />
+                                </StackPanel>
+                            </StackPanel>
+
+                            <!-- Key -->
+                            <StackPanel Spacing="10" IsVisible="{Binding IsKeyAuth}">
+                                <Grid ColumnDefinitions="*,8,Auto,8,Auto">
+                                    <ComboBox ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}"
+                                              HorizontalAlignment="Stretch" PlaceholderText="No keys yet"
+                                              IsEnabled="{Binding HasKeys}">
+                                        <ComboBox.ItemTemplate>
+                                            <DataTemplate DataType="hosts:SshKeyProfile">
+                                                <StackPanel Orientation="Horizontal" Spacing="8">
+                                                    <TextBlock Text="{Binding Name}" />
+                                                    <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Algorithm}" />
+                                                </StackPanel>
+                                            </DataTemplate>
+                                        </ComboBox.ItemTemplate>
+                                    </ComboBox>
+                                    <Button Grid.Column="2" Classes="field" Theme="{StaticResource SecondaryButton}" Command="{Binding ImportKeyCommand}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <c:Icon Size="13" Data="{StaticResource Icon.Plus}" />
+                                            <TextBlock Text="Import" />
+                                        </StackPanel>
+                                    </Button>
+                                    <Button Grid.Column="4" Classes="field" Theme="{StaticResource SecondaryButton}" Command="{Binding GenerateKeyCommand}"
+                                            IsVisible="{Binding CanManageKeys}">
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <c:Icon Size="13" Data="{StaticResource Icon.KeyRound}" />
+                                            <TextBlock Text="Generate" />
+                                        </StackPanel>
+                                    </Button>
+                                </Grid>
+                                <DockPanel IsVisible="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,2" Content="Copy public key"
+                                            Command="{Binding CopyPublicKeyCommand}"
+                                            IsVisible="{Binding CanManageKeys}"
+                                            IsEnabled="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Classes="hint mono" VerticalAlignment="Center" Text="{Binding SelectedKey.Fingerprint, FallbackValue={x:Null}}" />
+                                </DockPanel>
+                                <DockPanel IsVisible="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                                        <Button Theme="{StaticResource GhostButton}" Padding="6,2" Content="Remove certificate"
+                                                Command="{Binding RemoveCertificateCommand}" IsVisible="{Binding HasCertificate}" />
+                                        <Button Theme="{StaticResource GhostButton}" Padding="6,2" Content="Attach certificate…"
+                                                Command="{Binding AttachCertificateCommand}" IsVisible="{Binding !HasCertificate}" />
+                                    </StackPanel>
+                                    <TextBlock Classes="hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding KeyDetail}"
+                                               IsVisible="{Binding HasKeyDetail}" />
+                                </DockPanel>
+                            </StackPanel>
+                        </StackPanel>
+                    </Border>
+                    <Border Classes="row last" BorderThickness="{StaticResource Line.Top}" IsVisible="{Binding IsPasswordAuth}">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Save password in the encrypted vault" />
+                                <TextBlock Classes="hint" Text="If it is not saved, sshelfy asks for it on every connect." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding SavePassword}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Pause (ms)" />
-                    <NumericUpDown Value="{Binding KnockDelay}" Minimum="0" Maximum="10000" Increment="50" FormatString="0" />
-                </StackPanel>
-            </Grid>
-            <StackPanel>
-                <TextBlock Classes="label" Text="File browser starts in" />
-                <TextBox Text="{Binding SftpStartPath}" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
-                         PlaceholderText="Home folder" />
-            </StackPanel>
-            <Grid ColumnDefinitions="*,12,*">
+            </Border>
+
+            <TextBlock Classes="groupTitle section" Text="Labels and notes" />
+            <Border Classes="card">
                 <StackPanel>
-                    <TextBlock Classes="label" Text="Keepalive (seconds)" />
-                    <NumericUpDown Value="{Binding KeepAliveSeconds}" Minimum="0" Maximum="3600" Increment="5" FormatString="0"
-                                   ToolTip.Tip="Keeps idle connections open through firewalls and NAT; 0 turns it off" />
+                    <Border Classes="row fields">
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Color" />
+                                <ComboBox ItemsSource="{Binding ColorOptions}" SelectedItem="{Binding SelectedColor}" HorizontalAlignment="Stretch">
+                                <ComboBox.ItemTemplate>
+                                    <DataTemplate DataType="dialogs:LabelColorOption">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <Ellipse Width="10" Height="10" VerticalAlignment="Center"
+                                                     IsVisible="{Binding Color, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                     Fill="{Binding Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
+                                            <TextBlock Text="{Binding Name}" />
+                                        </StackPanel>
+                                    </DataTemplate>
+                                </ComboBox.ItemTemplate>
+                            </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Tags" />
+                                <TextBox Text="{Binding TagsText}" PlaceholderText="e.g. web, eu-west" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Production server" />
+                            <TextBlock Classes="hint" Text="Marked in red, and typing into several sessions at once asks first." />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding IsProduction}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="fields">
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="Notes" />
+                            <TextBox Classes="multi" Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="120"
+                                     PlaceholderText="Optional" />
+                        </StackPanel>
+                    </Border>
                 </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Connection timeout (seconds)" />
-                    <NumericUpDown Value="{Binding ConnectTimeoutSeconds}" Minimum="1" Maximum="300" Increment="5" FormatString="0" />
-                </StackPanel>
-            </Grid>
-            <StackPanel Spacing="8">
-                <Grid ColumnDefinitions="110,12,*,12,88">
-                    <StackPanel>
-                        <TextBlock Classes="label" Text="Proxy" />
-                        <ComboBox ItemsSource="{Binding ProxyOptions}" SelectedItem="{Binding SelectedProxy}" HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate DataType="dialogs:ProxyOption">
-                                    <TextBlock Text="{Binding Name}" />
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                    </StackPanel>
-                    <StackPanel Grid.Column="2" IsEnabled="{Binding UsesProxy}">
-                        <TextBlock Classes="label" Text="Proxy address" />
-                        <TextBox Text="{Binding ProxyAddress}" PlaceholderText="proxy.example.com" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="4" IsEnabled="{Binding UsesProxy}">
-                        <TextBlock Classes="label" Text="Port" />
-                        <NumericUpDown Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
-                    </StackPanel>
-                </Grid>
-                <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding UsesProxy}">
-                    <StackPanel>
-                        <TextBlock Classes="label" Text="Proxy user" />
-                        <TextBox Text="{Binding ProxyUsername}" PlaceholderText="Optional" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="2">
-                        <TextBlock Classes="label" Text="Proxy password" />
-                        <TextBox Text="{Binding ProxyPassword}" PasswordChar="•" PlaceholderText="Unchanged" />
-                    </StackPanel>
-                </Grid>
-                <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding UsesProxy}"
-                           Text="With a jump host, the proxy of the first host in the chain is used. The proxy password is kept in the vault." />
-            </StackPanel>
+            </Border>
         </StackPanel>
 
         <!-- Tunnels page -->
-        <StackPanel Spacing="12" IsVisible="{Binding IsTunnelsPage}" MinHeight="200">
-            <DockPanel>
+        <StackPanel IsVisible="{Binding IsTunnelsPage}" MinHeight="200">
+            <DockPanel Margin="0,0,0,10">
                 <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Command="{Binding AddTunnelCommand}">
                     <StackPanel Orientation="Horizontal" Spacing="6">
                         <c:Icon Size="13" Data="{StaticResource Icon.Plus}" />
                         <TextBlock Text="Add tunnel" />
                     </StackPanel>
                 </Button>
-                <TextBlock Classes="hint" VerticalAlignment="Center" Margin="0,0,12,0"
+                <TextBlock Classes="hint" VerticalAlignment="Center" Margin="2,0,12,0"
                            Text="Port forwards opened with every session to this host." />
             </DockPanel>
 
-            <TextBlock Classes="caption" HorizontalAlignment="Center" Margin="0,40,0,0" IsVisible="{Binding !HasPortForwards}"
-                       Text="No tunnels yet" />
+            <Border Classes="card" IsVisible="{Binding !HasPortForwards}">
+                <TextBlock Classes="caption" HorizontalAlignment="Center" Margin="0,36" Text="No tunnels yet" />
+            </Border>
 
-            <ItemsControl ItemsSource="{Binding PortForwards}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Spacing="4" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="dialogs:PortForwardItem">
-                        <Border Background="{DynamicResource Brush.SurfaceSunken}" CornerRadius="{StaticResource Radius.Md}" Padding="12,6,6,6">
-                            <DockPanel>
-                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
-                                    <Button Theme="{StaticResource IconButton}" ToolTip.Tip="Edit tunnel"
-                                            Command="{Binding $parent[UserControl].((dialogs:HostEditorDialogViewModel)DataContext).EditTunnelCommand}"
-                                            CommandParameter="{Binding}">
-                                        <c:Icon Size="14" Data="{StaticResource Icon.Pencil}" />
-                                    </Button>
-                                    <Button Theme="{StaticResource IconButton}" ToolTip.Tip="Remove tunnel"
-                                            Command="{Binding $parent[UserControl].((dialogs:HostEditorDialogViewModel)DataContext).RemoveTunnelCommand}"
-                                            CommandParameter="{Binding}">
-                                        <c:Icon Size="14" Data="{StaticResource Icon.Trash2}" />
-                                    </Button>
-                                </StackPanel>
-                                <StackPanel VerticalAlignment="Center" Spacing="2">
-                                    <TextBlock Classes="mono small" FontWeight="Medium" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
-                                    <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <TextBlock Classes="caption" Text="{Binding Kind}" />
-                                        <TextBlock Classes="caption" IsVisible="{Binding AutoStart}" Text="·  starts automatically" />
+            <Border Classes="card" IsVisible="{Binding HasPortForwards}">
+                <ItemsControl ItemsSource="{Binding PortForwards}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate DataType="dialogs:PortForwardItem">
+                            <Border Classes="row" Padding="16,6,8,6">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+                                        <Button Theme="{StaticResource IconButton}" ToolTip.Tip="Edit tunnel"
+                                                Command="{Binding $parent[UserControl].((dialogs:HostEditorDialogViewModel)DataContext).EditTunnelCommand}"
+                                                CommandParameter="{Binding}">
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Pencil}" />
+                                        </Button>
+                                        <Button Theme="{StaticResource IconButton}" ToolTip.Tip="Remove tunnel"
+                                                Command="{Binding $parent[UserControl].((dialogs:HostEditorDialogViewModel)DataContext).RemoveTunnelCommand}"
+                                                CommandParameter="{Binding}">
+                                            <c:Icon Size="14" Data="{StaticResource Icon.Trash2}" />
+                                        </Button>
                                     </StackPanel>
-                                </StackPanel>
-                            </DockPanel>
-                        </Border>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+                                    <StackPanel VerticalAlignment="Center" Spacing="2">
+                                        <TextBlock Classes="mono small" FontWeight="Medium" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
+                                        <StackPanel Orientation="Horizontal" Spacing="6">
+                                            <TextBlock Classes="caption" Text="{Binding Kind}" />
+                                            <TextBlock Classes="caption" IsVisible="{Binding AutoStart}" Text="·  starts automatically" />
+                                        </StackPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
         </StackPanel>
 
-        <!-- General page -->
-        <StackPanel Spacing="16" IsVisible="{Binding IsGeneralPage}">
-            <Grid ColumnDefinitions="*,12,*">
-                <StackPanel Grid.Column="0">
-                    <TextBlock Classes="label" Text="Name" />
-                    <TextBox Text="{Binding Name}" PlaceholderText="e.g. Production web" b:InputBehaviors.FocusOnAttach="True" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Group" />
-                    <ComboBox ItemsSource="{Binding Groups}" SelectedItem="{Binding SelectedGroup}" HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="dialogs:GroupOption">
-                                <TextBlock Text="{Binding Display}" />
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-            </Grid>
-
-            <Grid ColumnDefinitions="*,12,*">
-                <StackPanel Grid.Column="0">
-                    <TextBlock Classes="label" Text="Color" />
-                    <ComboBox ItemsSource="{Binding ColorOptions}" SelectedItem="{Binding SelectedColor}" HorizontalAlignment="Stretch">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="dialogs:LabelColorOption">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <Ellipse Width="10" Height="10" VerticalAlignment="Center"
-                                             IsVisible="{Binding Color, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                             Fill="{Binding Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
-                                    <TextBlock Text="{Binding Name}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Tags" />
-                    <TextBox Text="{Binding TagsText}" PlaceholderText="e.g. web, eu-west" />
-                </StackPanel>
-            </Grid>
-
-            <CheckBox IsChecked="{Binding IsProduction}">
+        <!-- Session page -->
+        <StackPanel IsVisible="{Binding IsSessionPage}" MinHeight="200">
+            <TextBlock Classes="groupTitle section" Text="Session" />
+            <Border Classes="card" Margin="0,0,0,18">
                 <StackPanel>
-                    <TextBlock Text="Production server" />
-                    <TextBlock Classes="hint" Text="Marked in red, and typing into several sessions at once asks first." />
-                </StackPanel>
-            </CheckBox>
-
-            <Grid ColumnDefinitions="*,12,88">
-                <StackPanel Grid.Column="0">
-                    <TextBlock Classes="label" Text="Address" />
-                    <TextBox Text="{Binding Address}" PlaceholderText="hostname or IP" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Port" />
-                    <TextBox Text="{Binding Port}" />
-                </StackPanel>
-            </Grid>
-
-            <Grid ColumnDefinitions="*,12,*">
-                <StackPanel Grid.Column="0">
-                    <TextBlock Classes="label" Text="Username" />
-                    <TextBox Text="{Binding Username}" PlaceholderText="root" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                    <TextBlock Classes="label" Text="Connect through" />
-                    <ComboBox ItemsSource="{Binding JumpHosts}" SelectedItem="{Binding SelectedJumpHost}" HorizontalAlignment="Stretch"
-                              ToolTip.Tip="Jump host (ProxyJump): reach this server through another saved host">
-                        <ComboBox.ItemTemplate>
-                            <DataTemplate DataType="dialogs:JumpHostOption">
-                                <StackPanel Orientation="Horizontal" Spacing="8">
-                                    <TextBlock Text="{Binding Name}" />
-                                    <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Detail}" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ComboBox.ItemTemplate>
-                    </ComboBox>
-                </StackPanel>
-            </Grid>
-
-            <Border Classes="hline" Margin="0,4" />
-
-            <StackPanel Spacing="12">
-                <DockPanel>
-                    <TextBlock Classes="label" Text="Authentication" VerticalAlignment="Center" Margin="0" />
-                    <Border Classes="segmented" HorizontalAlignment="Right">
-                        <StackPanel Orientation="Horizontal">
-                            <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsPasswordAuth}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <c:Icon Size="13" Data="{StaticResource Icon.TextCursorInput}" />
-                                    <TextBlock Text="Password" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsKeyAuth}">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <c:Icon Size="13" Data="{StaticResource Icon.KeyRound}" />
-                                    <TextBlock Text="Private key" />
-                                </StackPanel>
-                            </RadioButton>
-                            <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsAgentAuth}"
-                                         ToolTip.Tip="Keys from Pageant, the OpenSSH agent or SSH_AUTH_SOCK">
-                                <StackPanel Orientation="Horizontal" Spacing="6">
-                                    <c:Icon Size="13" Data="{StaticResource Icon.Lock}" />
-                                    <TextBlock Text="Agent" />
-                                </StackPanel>
-                            </RadioButton>
-                        </StackPanel>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Record every session to this host" />
+                            </StackPanel>
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding AlwaysRecord}" OnContent="" OffContent="" />
+                        </Grid>
                     </Border>
-                </DockPanel>
-
-                <!-- Password -->
-                <StackPanel Spacing="10" IsVisible="{Binding IsPasswordAuth}">
-                    <TextBox PasswordChar="•" Text="{Binding Password}" PlaceholderText="{Binding PasswordPlaceholder}" />
-                    <CheckBox IsChecked="{Binding SavePassword}">
-                        <TextBlock Text="Save password in the encrypted vault" />
-                    </CheckBox>
-                    <TextBlock Classes="hint" Text="If the password is not saved, sshelfy asks for it on every connect." />
-                </StackPanel>
-
-                <!-- Agent -->
-                <StackPanel Spacing="10" IsVisible="{Binding IsAgentAuth}">
-                    <Grid ColumnDefinitions="*,8,Auto">
-                        <ComboBox ItemsSource="{Binding AgentKeys}" SelectedItem="{Binding SelectedAgentKey}" HorizontalAlignment="Stretch">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate DataType="dialogs:AgentKeyOption">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}" />
-                                        <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Detail}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="2" Theme="{StaticResource IconButton}" Command="{Binding RefreshAgentCommand}"
-                                ToolTip.Tip="Look for the agent again">
-                            <c:Icon Size="14" Data="{StaticResource Icon.RefreshCw}" />
-                        </Button>
-                    </Grid>
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <Ellipse Width="7" Height="7" VerticalAlignment="Center"
-                                 Fill="{DynamicResource Brush.Success}" IsVisible="{Binding IsAgentAvailable}" />
-                        <Ellipse Width="7" Height="7" VerticalAlignment="Center"
-                                 Fill="{DynamicResource Brush.Text.Tertiary}" IsVisible="{Binding !IsAgentAvailable}" />
-                        <TextBlock Classes="hint" Text="{Binding AgentStatus}" />
-                    </StackPanel>
-                </StackPanel>
-
-                <!-- Key -->
-                <StackPanel Spacing="10" IsVisible="{Binding IsKeyAuth}">
-                    <Grid ColumnDefinitions="*,8,Auto,8,Auto">
-                        <ComboBox ItemsSource="{Binding Keys}" SelectedItem="{Binding SelectedKey}"
-                                  HorizontalAlignment="Stretch" PlaceholderText="No keys yet"
-                                  IsEnabled="{Binding HasKeys}">
-                            <ComboBox.ItemTemplate>
-                                <DataTemplate DataType="hosts:SshKeyProfile">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
-                                        <TextBlock Text="{Binding Name}" />
-                                        <TextBlock Classes="tertiary small" VerticalAlignment="Center" Text="{Binding Algorithm}" />
-                                    </StackPanel>
-                                </DataTemplate>
-                            </ComboBox.ItemTemplate>
-                        </ComboBox>
-                        <Button Grid.Column="2" Theme="{StaticResource SecondaryButton}" Command="{Binding ImportKeyCommand}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <c:Icon Size="13" Data="{StaticResource Icon.Plus}" />
-                                <TextBlock Text="Import" />
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Forward my SSH agent" />
+                            <TextBlock Classes="hint" Text="git and ssh on the server use your local keys." />
                             </StackPanel>
-                        </Button>
-                        <Button Grid.Column="4" Theme="{StaticResource SecondaryButton}" Command="{Binding GenerateKeyCommand}"
-                                IsVisible="{Binding CanManageKeys}">
-                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                <c:Icon Size="13" Data="{StaticResource Icon.KeyRound}" />
-                                <TextBlock Text="Generate" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForwardAgent}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row">
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="Forward X11" />
+                            <TextBlock Classes="hint" Text="Show graphical programs from the server on this PC." />
                             </StackPanel>
-                        </Button>
-                    </Grid>
-                    <DockPanel>
-                        <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,2" Content="Copy public key"
-                                Command="{Binding CopyPublicKeyCommand}"
-                                IsVisible="{Binding CanManageKeys}"
-                                IsEnabled="{Binding SelectedKey, Converter={x:Static ObjectConverters.IsNotNull}}" />
-                        <TextBlock Classes="hint mono" VerticalAlignment="Center" Text="{Binding SelectedKey.Fingerprint, FallbackValue={x:Null}}" />
-                    </DockPanel>
-                    <DockPanel>
-                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                            <Button Theme="{StaticResource GhostButton}" Padding="6,2" Content="Remove certificate"
-                                    Command="{Binding RemoveCertificateCommand}" IsVisible="{Binding HasCertificate}" />
-                            <Button Theme="{StaticResource GhostButton}" Padding="6,2" Content="Attach certificate…"
-                                    Command="{Binding AttachCertificateCommand}" IsVisible="{Binding !HasCertificate}" />
+                            <ToggleSwitch Grid.Column="1" IsChecked="{Binding ForwardX11}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row last" MinHeight="0" Padding="16,10">
+                        <TextBlock Classes="hint"
+                                   Text="Forwarding runs the session in Windows' OpenSSH client: it uses keys from the OpenSSH agent and asks for passwords and new host keys in the terminal. X11 needs a local X server such as VcXsrv or X410 (display set in Settings)." />
+                    </Border>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Classes="groupTitle section" Text="On connect" />
+            <Border Classes="card" Margin="0,0,0,18">
+                <Border Classes="fields">
+                    <StackPanel Spacing="14">
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="Startup command" />
+                            <TextBox Classes="mono" Text="{Binding StartupCommand}" PlaceholderText="cd /var/www &amp;&amp; tmux attach" />
+                            <TextBlock Classes="hint" Text="Typed into the shell after login (left out of its history)." />
                         </StackPanel>
-                        <TextBlock Classes="hint" TextWrapping="Wrap" VerticalAlignment="Center" Text="{Binding KeyDetail}"
-                                   IsVisible="{Binding HasKeyDetail}" />
-                    </DockPanel>
-                </StackPanel>
-            </StackPanel>
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="Environment variables" />
+                            <TextBox Classes="mono multi" Text="{Binding EnvironmentText}" AcceptsReturn="True" TextWrapping="NoWrap" MinHeight="72" MaxHeight="140"
+                                     PlaceholderText="APP_ENV=staging&#10;EDITOR=vim" />
+                            <TextBlock Classes="hint"
+                                       Text="One NAME=value per line, exported before the startup command (servers rarely accept SSH environment requests)." />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="Before connecting, run" />
+                            <TextBox Classes="mono" Text="{Binding PreConnectCommand}" PlaceholderText="rasdial OfficeVPN" />
+                            <TextBlock Classes="hint"
+                                       Text="A command on this PC (cmd.exe); the connection stops if it fails. SSHELFY_HOST, SSHELFY_PORT and SSHELFY_USER are set." />
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Classes="label" Text="File browser starts in" />
+                            <TextBox Classes="mono" Text="{Binding SftpStartPath}" PlaceholderText="Home folder" />
+                        </StackPanel>
+                    </StackPanel>
+                </Border>
+            </Border>
 
-            <StackPanel>
-                <TextBlock Classes="label" Text="Notes" />
-                <TextBox Text="{Binding Notes}" AcceptsReturn="True" TextWrapping="Wrap" MinHeight="56" MaxHeight="120"
-                         VerticalContentAlignment="Top" PlaceholderText="Optional" />
-            </StackPanel>
+            <TextBlock Classes="groupTitle section" Text="Network" />
+            <Border Classes="card">
+                <Border Classes="fields">
+                    <StackPanel Spacing="14">
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Keepalive (seconds)" />
+                                <NumericUpDown Value="{Binding KeepAliveSeconds}" Minimum="0" Maximum="3600" Increment="5" FormatString="0"
+                                               ToolTip.Tip="Keeps idle connections open through firewalls and NAT; 0 turns it off" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Connection timeout (seconds)" />
+                                <NumericUpDown Value="{Binding ConnectTimeoutSeconds}" Minimum="1" Maximum="300" Increment="5" FormatString="0" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,*">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Port knocking" />
+                                <TextBox Classes="mono" Text="{Binding KnockText}" PlaceholderText="7000, 8000/udp, 9000" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Pause between knocks (ms)" />
+                                <NumericUpDown Value="{Binding KnockDelay}" Minimum="0" Maximum="10000" Increment="50" FormatString="0" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="120,12,*,12,96">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Proxy" />
+                                <ComboBox ItemsSource="{Binding ProxyOptions}" SelectedItem="{Binding SelectedProxy}" HorizontalAlignment="Stretch">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="dialogs:ProxyOption">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                            </StackPanel>
+                            <StackPanel Grid.Column="2" IsEnabled="{Binding UsesProxy}">
+                                <TextBlock Classes="label" Text="Proxy address" />
+                                <TextBox Text="{Binding ProxyAddress}" PlaceholderText="proxy.example.com" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="4" IsEnabled="{Binding UsesProxy}">
+                                <TextBlock Classes="label" Text="Port" />
+                                <NumericUpDown Value="{Binding ProxyPort}" Minimum="1" Maximum="65535" FormatString="0" ShowButtonSpinner="False" />
+                            </StackPanel>
+                        </Grid>
+                        <Grid ColumnDefinitions="*,12,*" IsVisible="{Binding UsesProxy}">
+                            <StackPanel>
+                                <TextBlock Classes="label" Text="Proxy user" />
+                                <TextBox Text="{Binding ProxyUsername}" PlaceholderText="Optional" />
+                            </StackPanel>
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Classes="label" Text="Proxy password" />
+                                <TextBox Text="{Binding ProxyPassword}" PasswordChar="•" PlaceholderText="Unchanged" />
+                            </StackPanel>
+                        </Grid>
+                        <TextBlock Classes="hint" Margin="0,-6,0,0" IsVisible="{Binding UsesProxy}"
+                                   Text="With a jump host, the proxy of the first host in the chain is used. The proxy password is kept in the vault." />
+                    </StackPanel>
+                </Border>
+            </Border>
         </StackPanel>
         </Panel>
         </ScrollViewer>

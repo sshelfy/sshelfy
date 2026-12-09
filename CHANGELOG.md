@@ -8,6 +8,8 @@ All notable changes to sshelfy are listed here. The format follows
 ### App
 
 - Settings open as a tab next to your sessions instead of a dialog.
+- The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
+  fields of one height and switches instead of checkboxes.
 - The Settings page is laid out as cards: every row has its controls in one column of the same width and
   height, and general options are split from appearance.
 - The SFTP browser shows the current folder in its own bar, with the item count and buttons to type or copy

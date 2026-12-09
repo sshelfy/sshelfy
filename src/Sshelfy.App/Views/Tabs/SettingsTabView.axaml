@@ -7,35 +7,7 @@
              x:Class="Sshelfy.App.Views.Tabs.SettingsTabView"
              x:DataType="tabs:SettingsTabViewModel">
     <UserControl.Styles>
-        <Style Selector="TextBlock.groupTitle">
-            <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
-            <Setter Property="FontWeight" Value="Medium" />
-        </Style>
-        <Style Selector="TextBlock.groupHint">
-            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Tertiary}" />
-            <Setter Property="Margin" Value="0,2,0,10" />
-        </Style>
-
-        <!-- Each section is a card of rows: text on the left, one 200 px column of controls on the right. -->
-        <Style Selector="Border.card">
-            <Setter Property="Background" Value="{DynamicResource Brush.Sidebar}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Lg}" />
-            <Setter Property="ClipToBounds" Value="True" />
-        </Style>
-        <Style Selector="Border.row">
-            <Setter Property="MinHeight" Value="52" />
-            <Setter Property="Padding" Value="16,8" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
-            <Setter Property="BorderThickness" Value="{StaticResource Line.Bottom}" />
-        </Style>
-        <Style Selector="Border.row.last, Border.row.flush">
-            <Setter Property="BorderThickness" Value="0" />
-        </Style>
-
-        <!-- Controls in a row share one height and fill the column; switches sit on its right edge. -->
+        <!-- Each row has text on the left and one 200 px column of controls on the right, all of one height. -->
         <Style Selector="Border.row TextBox, Border.row ComboBox, Border.row NumericUpDown, Border.row Button.field">
             <Setter Property="Height" Value="30" />
             <Setter Property="MinHeight" Value="30" />
@@ -50,13 +22,6 @@
         <Style Selector="Border.row TextBox.mono">
             <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
             <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
-        </Style>
-        <Style Selector="Border.row ToggleSwitch">
-            <Setter Property="HorizontalAlignment" Value="Right" />
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="MinWidth" Value="0" />
-            <!-- Fluent leaves room for the on/off text after the switch; pull the knob to the column's edge. -->
-            <Setter Property="Margin" Value="0,0,-12,0" />
         </Style>
         <Style Selector="Border.row NumericUpDown /template/ TextBox">
             <Setter Property="Padding" Value="11,0,4,0" />
