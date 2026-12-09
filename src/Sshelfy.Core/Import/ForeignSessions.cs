@@ -14,6 +14,15 @@ public enum ImportSource
 
     /// <summary>MobaXterm SSH bookmarks (MobaXterm.ini).</summary>
     MobaXterm,
+
+    /// <summary>An Ansible inventory file (INI or YAML).</summary>
+    Ansible,
+
+    /// <summary>Servers of a Hetzner Cloud project, through its API.</summary>
+    Hetzner,
+
+    /// <summary>Droplets of a DigitalOcean account, through its API.</summary>
+    DigitalOcean,
 }
 
 /// <summary>A saved session of another client: its name and its settings as text.</summary>

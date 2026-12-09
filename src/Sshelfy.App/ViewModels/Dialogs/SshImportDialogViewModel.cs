@@ -57,6 +57,18 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     private readonly IForeignSessionStore? _sessions;
     private readonly IFilePickerService? _files;
     private string? _mobaXtermIni;
+    private string? _ansibleInventory;
+    private readonly Dictionary<ImportSource, SshConfigParseResult> _cloud = [];
+    private readonly Func<CloudProvider, string, CancellationToken, Task<SshConfigParseResult>> _fetchCloud;
+
+    private const long MaxInventorySize = 4 * 1024 * 1024;
+
+    private static readonly Lazy<HttpClient> CloudHttp = new(() =>
+    {
+        var http = new HttpClient { Timeout = TimeSpan.FromSeconds(30) };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("sshelfy");
+        return http;
+    });
 
     public SshImportDialogViewModel(
         SshConfigImporter importer,
@@ -65,8 +77,10 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         IVaultGate vaultGate,
         string configPath,
         IForeignSessionStore? sessions = null,
-        IFilePickerService? files = null)
+        IFilePickerService? files = null,
+        Func<CloudProvider, string, CancellationToken, Task<SshConfigParseResult>>? fetchCloud = null)
     {
+        _fetchCloud = fetchCloud ?? ((provider, token, ct) => CloudInventory.FetchAsync(provider, token, CloudHttp.Value, ct));
         _importer = importer;
         _catalog = catalog;
         _dialogs = dialogs;
@@ -76,11 +90,15 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         _files = files;
 
         Sources = (sessions?.Available ?? [ImportSource.OpenSsh])
+            .Concat([ImportSource.Ansible, ImportSource.Hetzner, ImportSource.DigitalOcean])
             .Select(s => new ImportSourceOption(s, s switch
             {
                 ImportSource.PuTTY => "PuTTY",
                 ImportSource.WinScp => "WinSCP",
                 ImportSource.MobaXterm => "MobaXterm",
+                ImportSource.Ansible => "Ansible inventory",
+                ImportSource.Hetzner => "Hetzner Cloud",
+                ImportSource.DigitalOcean => "DigitalOcean",
                 _ => "SSH config",
             }))
             .ToList();
@@ -96,8 +114,28 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     public bool HasSeveralSources => Sources.Count > 1;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanChooseFile), nameof(NewGroupName))]
+    [NotifyPropertyChangedFor(nameof(CanChooseFile), nameof(NewGroupName), nameof(IsCloud), nameof(CloudHelp))]
     public partial ImportSourceOption SelectedSource { get; set; }
+
+    /// <summary>The source is a cloud API: the dialog asks for a token and loads on demand.</summary>
+    public bool IsCloud => SelectedSource.Source is ImportSource.Hetzner or ImportSource.DigitalOcean;
+
+    private CloudProvider Provider => SelectedSource.Source == ImportSource.Hetzner ? CloudProvider.Hetzner : CloudProvider.DigitalOcean;
+
+    public string CloudHelp => IsCloud ? CloudInventory.TokenHelp(Provider) + " The token is used once and not saved." : string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadCloudCommand))]
+    public partial string CloudToken { get; set; } = string.Empty;
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadCloudCommand))]
+    public partial bool IsFetching { get; private set; }
+
+    /// <summary>Why the last cloud request failed.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(EmptyText))]
+    public partial string? CloudError { get; private set; }
 
     /// <summary>The file or registry key the hosts come from.</summary>
     [ObservableProperty]
@@ -112,11 +150,15 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         (ImportSource.OpenSsh, false) => "No SSH config file was found.",
         (ImportSource.OpenSsh, true) => "The config file has no concrete Host entries.",
         (ImportSource.MobaXterm, false) => "MobaXterm.ini was not found. Choose it if MobaXterm runs portable.",
+        (ImportSource.Ansible, false) => "Choose an Ansible inventory file (INI or YAML).",
+        (ImportSource.Ansible, true) => "The inventory has no hosts sshelfy can connect to.",
+        (ImportSource.Hetzner or ImportSource.DigitalOcean, false) => CloudError ?? "Paste an API token and choose Load.",
+        (ImportSource.Hetzner or ImportSource.DigitalOcean, true) => "The account has no servers.",
         _ => $"No SSH sessions from {SelectedSource.Name} were found.",
     };
 
     /// <summary>MobaXterm keeps its file next to a portable install, so the user can point at it.</summary>
-    public bool CanChooseFile => SelectedSource.Source == ImportSource.MobaXterm && _files is not null;
+    public bool CanChooseFile => SelectedSource.Source is ImportSource.MobaXterm or ImportSource.Ansible && _files is not null;
 
     public bool HasCandidates => Items.Count > 0;
 
@@ -165,7 +207,19 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     {
         var source = SelectedSource.Source;
         SshConfigScan scan;
-        if (source == ImportSource.OpenSsh || _sessions is null)
+        if (source == ImportSource.Ansible)
+        {
+            var text = _ansibleInventory is null ? null : ReadInventory(_ansibleInventory);
+            scan = _importer.ScanForeign(text is null ? new SshConfigParseResult([], []) : AnsibleInventory.Parse(text, _importer.HomeDirectory), sourceFound: text is not null);
+            SourcePath = _ansibleInventory ?? string.Empty;
+        }
+        else if (IsCloud)
+        {
+            var loaded = _cloud.GetValueOrDefault(source);
+            scan = _importer.ScanForeign(loaded ?? new SshConfigParseResult([], []), sourceFound: loaded is not null);
+            SourcePath = loaded is null ? string.Empty : $"{loaded.Hosts.Count} servers in the account";
+        }
+        else if (source == ImportSource.OpenSsh || _sessions is null)
         {
             scan = _importer.Scan();
             SourcePath = _configPath;
@@ -213,11 +267,59 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     {
         if (_files is null)
             return;
-        var paths = await _files.OpenFilesAsync("Choose MobaXterm.ini");
+        var ansible = SelectedSource.Source == ImportSource.Ansible;
+        var paths = await _files.OpenFilesAsync(ansible ? "Choose an Ansible inventory" : "Choose MobaXterm.ini");
         if (paths.Count == 0)
             return;
-        _mobaXtermIni = paths[0];
+        if (ansible)
+            _ansibleInventory = paths[0];
+        else
+            _mobaXtermIni = paths[0];
         Load();
+    }
+
+    private static string? ReadInventory(string path)
+    {
+        try
+        {
+            var info = new FileInfo(path);
+            return info.Exists && info.Length <= MaxInventorySize ? File.ReadAllText(path) : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return null;
+        }
+    }
+
+    private bool CanLoadCloud => IsCloud && !IsFetching && !string.IsNullOrWhiteSpace(CloudToken);
+
+    [RelayCommand(CanExecute = nameof(CanLoadCloud))]
+    private async Task LoadCloud()
+    {
+        var source = SelectedSource.Source;
+        IsFetching = true;
+        CloudError = null;
+        try
+        {
+            _cloud[source] = await _fetchCloud(Provider, CloudToken, CancellationToken.None);
+            CloudToken = string.Empty;
+        }
+        catch (CloudInventoryException ex)
+        {
+            _cloud.Remove(source);
+            CloudError = ex.Message;
+        }
+        catch (TaskCanceledException)
+        {
+            _cloud.Remove(source);
+            CloudError = "The API did not answer in time.";
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+        if (SelectedSource.Source == source)
+            Load();
     }
 
     [RelayCommand]

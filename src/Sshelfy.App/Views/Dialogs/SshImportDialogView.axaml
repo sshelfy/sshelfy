@@ -24,6 +24,24 @@
             <TextBlock Classes="hint mono" VerticalAlignment="Center" Text="{Binding SourcePath}" TextTrimming="CharacterEllipsis" />
         </DockPanel>
 
+        <!-- Cloud account: a token, used once -->
+        <StackPanel IsVisible="{Binding IsCloud}" Spacing="6">
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <TextBox Height="30" PasswordChar="•" Text="{Binding CloudToken}" PlaceholderText="API token">
+                    <TextBox.KeyBindings>
+                        <KeyBinding Gesture="Enter" Command="{Binding LoadCloudCommand}" />
+                    </TextBox.KeyBindings>
+                </TextBox>
+                <Button Grid.Column="1" Theme="{StaticResource SecondaryButton}" Height="30" Command="{Binding LoadCloudCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ProgressBar IsIndeterminate="True" Width="20" MinWidth="20" VerticalAlignment="Center" IsVisible="{Binding IsFetching}" />
+                        <TextBlock Text="Load" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding CloudHelp}" />
+        </StackPanel>
+
         <!-- Nothing to import -->
         <StackPanel IsVisible="{Binding !HasCandidates}" Spacing="6" Margin="0,12">
             <c:Icon Classes="tertiary" Size="26" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.FileText}" />

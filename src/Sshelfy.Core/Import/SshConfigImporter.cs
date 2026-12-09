@@ -65,6 +65,9 @@ public sealed class SshConfigImporter
         return new SshConfigScan(true, Candidates(parsed), parsed.Warnings, knownHosts);
     }
 
+    /// <summary>The home folder, for "~" in paths read from other tools.</summary>
+    public string HomeDirectory => _files.HomeDirectory;
+
     /// <summary>Hosts read from another client (PuTTY, WinSCP, MobaXterm), checked against the saved ones.</summary>
     public SshConfigScan ScanForeign(SshConfigParseResult parsed, bool sourceFound = true) =>
         new(sourceFound, Candidates(parsed), parsed.Warnings, 0);
