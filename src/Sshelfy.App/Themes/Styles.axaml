@@ -142,8 +142,16 @@
         <Setter Property="Background" Value="{DynamicResource Brush.Separator}" />
     </Style>
 
-    <!-- Text input: flat field, accent outline on focus (overrides Fluent's underline). -->
+    <!--
+        Text input: flat field, accent outline on focus (overrides Fluent's underline).
+        The resting look is set on the TextBox itself: the template binds its border to these properties, and that
+        binding outranks a plain setter on the template part (only the :pointerover/:focus setters below reach it).
+    -->
     <Style Selector="TextBox">
+        <Setter Property="Background" Value="{DynamicResource Brush.Input}" />
+        <Setter Property="BorderBrush" Value="{DynamicResource Brush.Border}" />
+        <Setter Property="BorderThickness" Value="1" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
         <Setter Property="FontSize" Value="{StaticResource FontSize.Body}" />
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
         <Setter Property="PlaceholderForeground" Value="{DynamicResource Brush.Text.Tertiary}" />
@@ -188,6 +196,9 @@
     </Style>
     <!-- Command palette field: large, borderless, part of the card. -->
     <Style Selector="TextBox.palette">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="CornerRadius" Value="0" />
         <Setter Property="FontSize" Value="{StaticResource FontSize.Title}" />
         <Setter Property="MinHeight" Value="52" />
         <Setter Property="Padding" Value="4,0,16,0" />
@@ -199,6 +210,8 @@
     </Style>
 
     <Style Selector="TextBox.search">
+        <Setter Property="Background" Value="{DynamicResource Brush.Fill.Selected}" />
+        <Setter Property="BorderBrush" Value="Transparent" />
         <Setter Property="MinHeight" Value="28" />
         <Setter Property="Padding" Value="4,4,8,4" />
     </Style>
@@ -230,6 +243,8 @@
         <Setter Property="VerticalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="NumericUpDown /template/ TextBox">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderThickness" Value="0" />
         <Setter Property="MinHeight" Value="0" />
         <Setter Property="Padding" Value="10,0" />
         <Setter Property="VerticalContentAlignment" Value="Center" />

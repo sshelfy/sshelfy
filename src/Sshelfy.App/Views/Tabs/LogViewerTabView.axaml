@@ -50,7 +50,7 @@
         </Border>
 
         <Panel>
-            <TextBox IsVisible="{Binding IsText}" Classes="editor" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True"
+            <TextBox IsVisible="{Binding IsText}" Classes="editor" Text="{Binding Text, Mode=OneWay}" IsReadOnly="True" BorderThickness="0" CornerRadius="0" Background="{DynamicResource Brush.Window}"
                      TextWrapping="NoWrap" AcceptsReturn="True" FontFamily="{StaticResource Font.Mono}" FontSize="13" Padding="16,12"
                      VerticalContentAlignment="Top"
                      ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Auto">

@@ -92,7 +92,7 @@
                                 <TextBlock Text="External editor" />
                                 <TextBlock Classes="hint" Text="Saves upload back to the server. Empty uses the default app." />
                             </StackPanel>
-                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding ExternalEditor}" PlaceholderText="code" />
+                            <TextBox Grid.Column="1" Text="{Binding ExternalEditor}" PlaceholderText="code" />
                         </Grid>
                     </Border>
                     <Border Classes="row last">
@@ -101,7 +101,7 @@
                                 <TextBlock Text="X11 display" />
                                 <TextBlock Classes="hint" Text="Where your X server listens, for hosts with X11 forwarding." />
                             </StackPanel>
-                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding X11Display}" />
+                            <TextBox Grid.Column="1" Text="{Binding X11Display}" />
                         </Grid>
                     </Border>
                 </StackPanel>
@@ -190,7 +190,7 @@
                     <Border Classes="row">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <TextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="Font" />
-                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding TerminalFontFamily}" />
+                            <TextBox Grid.Column="1" Text="{Binding TerminalFontFamily}" />
                         </Grid>
                     </Border>
                     <Border Classes="row">
