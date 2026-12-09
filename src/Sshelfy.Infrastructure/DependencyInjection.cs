@@ -37,8 +37,13 @@ public static class DependencyInjection
         services.AddSingleton<ICommandHistoryStore, VaultedCommandHistoryStore>();
         services.AddSingleton<IActivityStore, JsonActivityStore>();
 
-        services.AddSingleton<IDeviceKeyProtector, DeviceKeyProtector>();
+        if (OperatingSystem.IsLinux())
+            services.AddSingleton<IDeviceKeyProtector, Unix.SecretServiceKeyProtector>();
+        else
+            services.AddSingleton<IDeviceKeyProtector, DeviceKeyProtector>();
         services.TryAddSingleton<IHelloSigner, NoHelloSigner>();
+        if (OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+            services.TryAddSingleton<Core.Terminal.ILocalShellLauncher, Unix.UnixPtyShellLauncher>();
         services.TryAddSingleton<Core.Terminal.ILocalShellLauncher, Core.Terminal.NoLocalShells>();
         services.AddSingleton<ISecretVault, SecretVault>();
         services.AddSingleton<ISshKeyInspector, SshKeyInspector>();

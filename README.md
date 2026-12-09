@@ -59,8 +59,9 @@ releases on GitHub (can be turned off in Settings).
 - Encrypted export / import of hosts, groups, keys, snippets and settings, with a preview and conflict choices
 - Light and dark theme, IDE-style layout: activity rail, sidebar, tabs, bottom transfer panel, status bar
 
-Windows only for now: local terminals (ConPTY), Windows Hello and automatic vault unlock (DPAPI), and the
-features that run through the Windows OpenSSH client (agent and X11 forwarding, FIDO2 security keys).
+Local terminals and automatic vault unlock work on Windows (ConPTY, DPAPI) and Linux (a pseudo terminal, the
+desktop keyring through `secret-tool`). Windows only for now: Windows Hello and the features that run through the
+Windows OpenSSH client (agent and X11 forwarding, FIDO2 security keys).
 
 ## Roadmap and changes
 

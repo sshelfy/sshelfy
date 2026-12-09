@@ -560,6 +560,10 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     [ObservableProperty]
     public partial bool UnlockOnDevice { get; set; }
 
+    public static string DeviceUnlockHint => OperatingSystem.IsWindows()
+        ? "The vault key is protected by your Windows account."
+        : "The vault key is sealed with a key kept in your desktop keyring.";
+
     public bool CanRememberOnDevice => _vault.CanRememberOnDevice && _vault.State != VaultState.NotCreated;
 
     public string VaultStatus => _vault.State switch

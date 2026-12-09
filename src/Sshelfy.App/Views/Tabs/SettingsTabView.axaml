@@ -284,7 +284,7 @@
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="Unlock vault automatically" />
-                                <TextBlock Classes="hint" Text="The vault key is protected by your Windows account." />
+                                <TextBlock Classes="hint" Text="{Binding DeviceUnlockHint}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding UnlockOnDevice}" OnContent="" OffContent="" />
                         </Grid>
