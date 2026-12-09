@@ -5,6 +5,7 @@ namespace Sshelfy.Core.Terminal;
 /// <summary>A shell that can run in a local terminal tab (PowerShell, cmd, a WSL distribution…).</summary>
 /// <param name="Id">Stable id, used for history and restored tabs (e.g. "pwsh", "wsl:Ubuntu").</param>
 /// <param name="Environment">Variables set for the process on top of the app's own (e.g. DISPLAY for X11 forwarding).</param>
+/// <param name="Open">Opens something other than a process (a telnet or serial connection) with the terminal's columns and rows.</param>
 /// <param name="Prepare">Runs before the process starts (e.g. writes the key file ssh.exe is pointed at); throw <see cref="LocalShellException"/> to fail.</param>
 public sealed record LocalShellProfile(
     string Id,
@@ -12,7 +13,8 @@ public sealed record LocalShellProfile(
     string Executable,
     string? Arguments = null,
     IReadOnlyDictionary<string, string>? Environment = null,
-    Func<CancellationToken, Task>? Prepare = null);
+    Func<CancellationToken, Task>? Prepare = null,
+    Func<int, int, CancellationToken, Task<Ssh.IShellChannel>>? Open = null);
 
 /// <summary>Finds and starts local shells behind a pseudo console.</summary>
 public interface ILocalShellLauncher

@@ -52,7 +52,7 @@ public sealed class LayoutService(WorkspaceViewModel workspace, ISessionLauncher
     private SavedTab? Leaf(TerminalTabViewModel terminal) => terminal switch
     {
         { IsExternalSsh: true } or { LocalShell: null } when catalog.FindHost(terminal.Host.Id) is not null => new SavedTab(SavedTabKind.Terminal, terminal.Host.Id),
-        { IsExternalSsh: false, LocalShell: { } local } => new SavedTab(SavedTabKind.Local, Guid.Empty, local.Id),
+        { IsExternalSsh: false, LocalShell: { Open: null } local } => new SavedTab(SavedTabKind.Local, Guid.Empty, local.Id),
         _ => null,
     };
 

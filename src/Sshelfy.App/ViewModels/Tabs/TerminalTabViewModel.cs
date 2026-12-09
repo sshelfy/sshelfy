@@ -438,7 +438,9 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             var start = WorkingDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
             if (local.Prepare is { } prepare)
                 await prepare(token);
-            var shell = await (_localShells ?? new NoLocalShells()).StartAsync(local, Terminal.Columns, Terminal.Rows, start, token);
+            var shell = local.Open is { } open
+                ? await open(Terminal.Columns, Terminal.Rows, token)
+                : await (_localShells ?? new NoLocalShells()).StartAsync(local, Terminal.Columns, Terminal.Rows, start, token);
             _shell = shell;
             shell.DataReceived += OnShellData;
             shell.Closed += OnShellClosed;

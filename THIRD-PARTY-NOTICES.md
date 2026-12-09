@@ -16,6 +16,7 @@ available at the linked locations and in the corresponding NuGet packages.
 | [SSH.NET](https://github.com/sshnet/SSH.NET) | SSH and SFTP protocol | MIT |
 | [BouncyCastle.Cryptography](https://github.com/bcgit/bc-csharp) (via SSH.NET) | Ed25519 and key handling | MIT |
 | [Microsoft.Extensions.DependencyInjection / Logging](https://github.com/dotnet/runtime) | Composition and logging | MIT |
+| [System.IO.Ports](https://github.com/dotnet/runtime) | Serial consoles | MIT |
 | [System.Security.Cryptography.ProtectedData](https://github.com/dotnet/runtime) | Windows DPAPI | MIT |
 | [.NET runtime](https://github.com/dotnet/runtime) (bundled in the self-contained build) | Runtime | MIT |
 | [Lucide icons](https://lucide.dev) (converted to geometry in `Themes/Icons.axaml`) | Icons | ISC |

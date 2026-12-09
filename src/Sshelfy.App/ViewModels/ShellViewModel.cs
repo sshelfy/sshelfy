@@ -264,6 +264,19 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private Task NewLocalTerminal(Sshelfy.Core.Terminal.LocalShellProfile? shell) =>
         (shell ?? LocalShells.FirstOrDefault()) is { } chosen ? _launcher.OpenLocalAsync(chosen) : Task.CompletedTask;
 
+    /// <summary>Telnet or a serial console in a terminal tab.</summary>
+    [RelayCommand]
+    private Task OpenTelnet() => OpenOtherConnectionAsync(serial: false);
+
+    [RelayCommand]
+    private Task OpenSerial() => OpenOtherConnectionAsync(serial: true);
+
+    private async Task OpenOtherConnectionAsync(bool serial)
+    {
+        if (await Dialogs.ShowAsync(new OtherConnectionDialogViewModel(serial)) is { } profile)
+            await _launcher.OpenLocalAsync(profile);
+    }
+
     public CommandPaletteViewModel CommandPalette { get; }
 
     private readonly Sshelfy.Core.Backup.BackupService _backup;
@@ -322,6 +335,8 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             Command("New host", AppIcon.Server, hosts.NewHostCommand, Shortcuts.Text("NewHost")),
             Command("New group", AppIcon.Folder, hosts.NewGroupCommand),
             Command("Quick connect", AppIcon.Zap, QuickConnectCommand, Shortcuts.Text("QuickConnect")),
+            Command("Telnet connection", AppIcon.RadioTower, OpenTelnetCommand),
+            Command("Serial console", AppIcon.Link, OpenSerialCommand),
             Command("Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)", AppIcon.FileText, hosts.ImportSshConfigCommand),
             Command("New snippet", AppIcon.CodeXml, snippets.NewCommand),
             Command("Find in terminal", AppIcon.SquareTerminal, FindInTerminalCommand, Shortcuts.Text("FindInTerminal")),

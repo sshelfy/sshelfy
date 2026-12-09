@@ -204,7 +204,8 @@
                                 <c:Icon Data="{StaticResource Icon.Terminal}" />
                                 <Button.Flyout>
                                     <Flyout Placement="BottomEdgeAlignedRight">
-                                        <ItemsControl ItemsSource="{Binding LocalShells}" MinWidth="200">
+                                        <StackPanel MinWidth="200" Spacing="2">
+                                        <ItemsControl ItemsSource="{Binding LocalShells}">
                                             <ItemsControl.ItemTemplate>
                                                 <DataTemplate DataType="terminal:LocalShellProfile">
                                                     <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
@@ -219,6 +220,22 @@
                                                 </DataTemplate>
                                             </ItemsControl.ItemTemplate>
                                         </ItemsControl>
+                                        <Separator Margin="0,2" />
+                                        <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                Command="{Binding OpenTelnetCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <c:Icon Size="14" Classes="secondary" Data="{StaticResource Icon.Monitor}" />
+                                                <TextBlock Text="Telnet…" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left" Padding="10,6"
+                                                Command="{Binding OpenSerialCommand}">
+                                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                                <c:Icon Size="14" Classes="secondary" Data="{StaticResource Icon.Plug}" />
+                                                <TextBlock Text="Serial console…" />
+                                            </StackPanel>
+                                        </Button>
+                                        </StackPanel>
                                     </Flyout>
                                 </Button.Flyout>
                             </Button>

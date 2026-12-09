@@ -10,6 +10,8 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Telnet and serial consoles in terminal tabs (the local terminal menu and the command palette): telnet negotiates
+  the window size and terminal type; serial ports take speed, data bits, parity, stop bits and flow control.
 - Linux: local terminal tabs (your shell on a pseudo terminal), and "Unlock vault automatically" through the
   desktop keyring (GNOME Keyring or KWallet via secret-tool).
 - Update from inside the app on Windows: clicking "sshelfy X is available" shows the release notes and installs
