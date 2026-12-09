@@ -10,6 +10,9 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- A Keys section in the sidebar lists the keys in the vault and the server keys you trust. Keys can be
+  exported (public, or private after a warning), imported, generated and deleted; a trusted server key can be
+  forgotten so the next connection asks again.
 - Split tabs mark the pane that has the keyboard with a tinted header and dim the others, instead of a thin
   frame. While typing is broadcast, every pane stays bright with a yellow header.
 - The Settings page is laid out as cards: every row has its controls in one column of the same width and

@@ -16,6 +16,18 @@ public interface IKeyService
 
     Task CopyPublicKeyAsync(SshKeyProfile key);
 
+    /// <summary>Shows the import dialog; the key is saved in the vault. Null when cancelled.</summary>
+    Task<SshKeyProfile?> ImportAsync();
+
+    /// <summary>Saves the authorized_keys line to a .pub file the user picks.</summary>
+    Task ExportPublicKeyAsync(SshKeyProfile key);
+
+    /// <summary>After a warning, writes the private key as stored (still encrypted if it has a passphrase) to a file the user picks.</summary>
+    Task ExportPrivateKeyAsync(SshKeyProfile key);
+
+    /// <summary>Asks first, then removes the key from the vault and from the hosts that use it.</summary>
+    Task DeleteAsync(SshKeyProfile key);
+
     /// <summary>Lets the user pick (or generate) a key and adds it to the host's authorized_keys.</summary>
     Task InstallOnHostAsync(HostProfile host);
 
@@ -36,6 +48,7 @@ internal sealed class KeyService : IKeyService
     private readonly IConnectionResolver _resolver;
     private readonly ISshConnectionFactory _connections;
     private readonly ViewModels.StatusBarViewModel _status;
+    private readonly IFilePickerService _files;
 
     public KeyService(
         ISshKeyGenerator generator,
@@ -47,8 +60,10 @@ internal sealed class KeyService : IKeyService
         IClipboardService clipboard,
         IConnectionResolver resolver,
         ISshConnectionFactory connections,
-        ViewModels.StatusBarViewModel status)
+        ViewModels.StatusBarViewModel status,
+        IFilePickerService files)
     {
+        _files = files;
         _generator = generator;
         _inspector = inspector;
         _catalog = catalog;
@@ -83,6 +98,93 @@ internal sealed class KeyService : IKeyService
             await _clipboard.SetTextAsync(line);
             _status.Set($"Copied the public key of {key.Name}", ViewModels.StatusLevel.Ok);
         }
+    }
+
+    public async Task<SshKeyProfile?> ImportAsync()
+    {
+        if (!await _vaultGate.EnsureUnlockedAsync("Keys are stored in the encrypted vault."))
+            return null;
+        var key = await _dialogs.ShowAsync(new KeyImportDialogViewModel(_catalog, _files));
+        if (key is not null)
+            _status.Set($"Imported {key.Name}", ViewModels.StatusLevel.Ok);
+        return key;
+    }
+
+    public async Task ExportPublicKeyAsync(SshKeyProfile key)
+    {
+        if (await PublicKeyAsync(key) is not { } line
+            || await _files.SaveFileAsync("Export public key", FileNameFor(key) + ".pub") is not { } path)
+            return;
+
+        await WriteAsync(path, line, isPrivate: false);
+        _status.Set($"Saved the public key of {key.Name} to {path}", ViewModels.StatusLevel.Ok);
+    }
+
+    public async Task ExportPrivateKeyAsync(SshKeyProfile key)
+    {
+        if (!await _vaultGate.EnsureUnlockedAsync("The key is stored in the encrypted vault."))
+            return;
+
+        var protection = key.HasPassphrase
+            ? "The file stays protected by the key's passphrase."
+            : "This key has no passphrase, so the file is not encrypted.";
+        if (!await _dialogs.ConfirmAsync("Export private key",
+                $"Anyone who has this file can log in wherever {key.Name} is installed. {protection} Keep it somewhere only you can read.",
+                "Choose file…"))
+            return;
+
+        if (await _vault.GetAsync(SecretKeys.KeyMaterial(key.Id)) is not { } material
+            || await _files.SaveFileAsync("Export private key", FileNameFor(key)) is not { } path)
+            return;
+
+        await WriteAsync(path, material, isPrivate: true);
+        _status.Set($"Saved the private key of {key.Name} to {path}", ViewModels.StatusLevel.Ok);
+    }
+
+    public async Task DeleteAsync(SshKeyProfile key)
+    {
+        var users = _catalog.Hosts.Count(h => h.KeyId == key.Id);
+        var detail = users switch
+        {
+            0 => "No saved host uses it.",
+            1 => "1 host uses it and will need another way to log in.",
+            _ => $"{users} hosts use it and will need another way to log in.",
+        };
+        if (!await _dialogs.ConfirmAsync("Delete key", $"Delete {key.Name} from the vault? {detail} This cannot be undone.", "Delete", isDestructive: true))
+            return;
+
+        await _catalog.DeleteKeyAsync(key.Id);
+        _status.Set($"Deleted {key.Name}");
+    }
+
+    /// <summary>The key's name as a file name ("id_" style when it has none).</summary>
+    private static string FileNameFor(SshKeyProfile key)
+    {
+        var name = string.Concat(key.Name.Select(c => Path.GetInvalidFileNameChars().Contains(c) || char.IsWhiteSpace(c) ? '_' : c)).Trim('_', '.');
+        return name.Length > 0 ? name : "id_" + key.Algorithm.Replace("ssh-", string.Empty, StringComparison.Ordinal);
+    }
+
+    private static async Task WriteAsync(string path, string text, bool isPrivate)
+    {
+        if (!text.EndsWith('\n'))
+            text += "\n";
+
+        if (isPrivate && !OperatingSystem.IsWindows())
+        {
+            // ssh refuses private keys that others can read.
+            await using var stream = new FileStream(path, new FileStreamOptions
+            {
+                Mode = FileMode.Create,
+                Access = FileAccess.Write,
+                UnixCreateMode = UnixFileMode.UserRead | UnixFileMode.UserWrite,
+            });
+            await using var writer = new StreamWriter(stream);
+            await writer.WriteAsync(text);
+            File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            return;
+        }
+
+        await File.WriteAllTextAsync(path, text);
     }
 
     public async Task InstallOnHostAsync(HostProfile host)

@@ -39,6 +39,9 @@
         <DataTemplate DataType="sidebar:RecordingsSidebarViewModel">
             <sviews:RecordingsSidebarView />
         </DataTemplate>
+        <DataTemplate DataType="sidebar:KeysSidebarViewModel">
+            <sviews:KeysSidebarView />
+        </DataTemplate>
 
         <DataTemplate DataType="dialogs:ConfirmDialogViewModel">
             <dviews:ConfirmDialogView />

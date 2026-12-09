@@ -183,6 +183,10 @@ public sealed class KnownHostsVerifierTests
 
     private sealed class MemoryStore : IKnownHostsStore
     {
+        public Task<IReadOnlyList<KnownHost>> ListAsync(CancellationToken cancellationToken = default) => Task.FromResult<IReadOnlyList<KnownHost>>([]);
+
+        public Task RemoveAsync(KnownHost knownHost, CancellationToken cancellationToken = default) => Task.CompletedTask;
+
         private readonly List<KnownHost> _hosts = [];
 
         public Task<IReadOnlyList<KnownHost>> FindAsync(string host, int port, CancellationToken cancellationToken = default) =>

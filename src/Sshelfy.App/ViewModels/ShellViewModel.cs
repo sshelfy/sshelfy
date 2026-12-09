@@ -72,6 +72,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         SnippetsSidebarViewModel snippets,
         HistorySidebarViewModel history,
         RecordingsSidebarViewModel recordings,
+        KeysSidebarViewModel keys,
         CommandPaletteViewModel commandPalette,
         Sshelfy.Core.Backup.BackupService backup,
         Sshelfy.Core.Backup.IBackupFile backupFile,
@@ -107,7 +108,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         BottomPanel = bottomPanel;
 
         Hosts = hosts;
-        Sections = [hosts, snippets, history, recordings];
+        Sections = [hosts, snippets, history, recordings, keys];
         SelectedSection = hosts;
 
         var s = settings.Current;

@@ -34,6 +34,18 @@ internal sealed class JsonKnownHostsStore : IKnownHostsStore
         await _store.WriteAsync(all, cancellationToken).ConfigureAwait(false);
     }
 
+    public async Task<IReadOnlyList<KnownHost>> ListAsync(CancellationToken cancellationToken = default) =>
+        await _store.ReadAsync(cancellationToken).ConfigureAwait(false);
+
+    public async Task RemoveAsync(KnownHost knownHost, CancellationToken cancellationToken = default)
+    {
+        var all = await _store.ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (all.RemoveAll(k => Matches(k, knownHost.Host, knownHost.Port)
+                               && string.Equals(k.Algorithm, knownHost.Algorithm, StringComparison.Ordinal)
+                               && string.Equals(k.Fingerprint, knownHost.Fingerprint, StringComparison.Ordinal)) > 0)
+            await _store.WriteAsync(all, cancellationToken).ConfigureAwait(false);
+    }
+
     private static bool Matches(KnownHost k, string host, int port) =>
         k.Port == port && string.Equals(k.Host, host, StringComparison.OrdinalIgnoreCase);
 }

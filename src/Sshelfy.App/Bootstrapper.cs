@@ -72,6 +72,7 @@ internal static class Bootstrapper
         services.AddSingleton<SnippetsSidebarViewModel>();
         services.AddSingleton<HistorySidebarViewModel>();
         services.AddSingleton<RecordingsSidebarViewModel>();
+        services.AddSingleton<KeysSidebarViewModel>();
 
         var provider = services.BuildServiceProvider();
 
