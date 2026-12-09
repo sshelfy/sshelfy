@@ -45,10 +45,25 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     public UpdateService Updates { get; }
 
     [RelayCommand]
-    private void OpenUpdate()
+    private Task OpenUpdate()
     {
-        if (Updates.Available is { } release)
+        if (Updates.Available is not { } release)
+            return Task.CompletedTask;
+        if (_installer is null)
+        {
             _shell.OpenUrl(release.Url);
+            return Task.CompletedTask;
+        }
+
+        var installer = _installer;
+        return Dialogs.ShowAsync(new UpdateDialogViewModel(release, UpdateInstaller.WhyNot(release),
+            progress => installer.InstallAsync(release, progress),
+            () =>
+            {
+                UpdateInstaller.Restart();
+                AppLifetime.RequestExit();
+            },
+            _shell));
     }
 
     [RelayCommand]
@@ -82,8 +97,10 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         LayoutService layouts,
         UpdateService updates,
         ISshLinkHandler? sshLinks = null,
-        Services.SyncCoordinator? sync = null)
+        Services.SyncCoordinator? sync = null,
+        UpdateInstaller? installer = null)
     {
+        _installer = installer;
         _sync = sync;
         Updates = updates;
         _layouts = layouts;
@@ -509,6 +526,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
     /// <summary>Opens the settings tab, or brings the open one to the front (it may sit in a split).</summary>
     private readonly Services.SyncCoordinator? _sync;
+    private readonly UpdateInstaller? _installer;
 
     [RelayCommand]
     private void OpenSettings()

@@ -1,0 +1,28 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
+             x:Class="Sshelfy.App.Views.Dialogs.UpdateDialogView"
+             x:DataType="dialogs:UpdateDialogViewModel">
+    <StackPanel Margin="24,4,24,20" Spacing="14">
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Intro}" />
+
+        <Border Background="{DynamicResource Brush.SurfaceSunken}" CornerRadius="{StaticResource Radius.Md}" MaxHeight="240">
+            <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                <SelectableTextBlock Margin="12,10" TextWrapping="Wrap" Text="{Binding Notes}" />
+            </ScrollViewer>
+        </Border>
+
+        <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsVisible="{Binding IsInstalling}" />
+        <TextBlock Classes="hint" TextWrapping="Wrap"
+                   Text="The new version is checked against the release checksum, then replaces this one. Open sessions close when sshelfy restarts." />
+        <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+
+        <DockPanel>
+            <Button DockPanel.Dock="Left" Theme="{StaticResource GhostButton}" Content="Release page" Command="{Binding OpenReleasePageCommand}" />
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+                <Button Theme="{StaticResource SecondaryButton}" Content="Later" Command="{Binding CancelCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" Content="{Binding InstallText}" Command="{Binding InstallCommand}" IsDefault="True" />
+            </StackPanel>
+        </DockPanel>
+    </StackPanel>
+</UserControl>

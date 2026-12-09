@@ -32,7 +32,21 @@ public sealed class GitHubUpdateChecker(HttpClient http, string repository, ILog
             if (ReleaseVersions.Parse(tag) is not { } version || url is null || !url.StartsWith("https://github.com/", StringComparison.Ordinal))
                 return null;
 
-            return new ReleaseInfo(version.ToString(3), url, notes);
+            var assets = new List<ReleaseAsset>();
+            var downloads = $"https://github.com/{repository}/releases/download/";
+            if (root.TryGetProperty("assets", out var list) && list.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var asset in list.EnumerateArray())
+                {
+                    var name = asset.TryGetProperty("name", out var n) && n.ValueKind == JsonValueKind.String ? n.GetString() : null;
+                    var link = asset.TryGetProperty("browser_download_url", out var d) && d.ValueKind == JsonValueKind.String ? d.GetString() : null;
+                    var size = asset.TryGetProperty("size", out var s) && s.ValueKind == JsonValueKind.Number ? s.GetInt64() : 0;
+                    if (name is not null && link is not null && link.StartsWith(downloads, StringComparison.Ordinal))
+                        assets.Add(new ReleaseAsset(name, link, size));
+                }
+            }
+
+            return new ReleaseInfo(version.ToString(3), url, notes) { Assets = assets };
         }
         catch (Exception ex) when (ex is HttpRequestException or JsonException or OperationCanceledException or IOException)
         {

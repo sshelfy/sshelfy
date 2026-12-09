@@ -79,6 +79,9 @@
         <DataTemplate DataType="dialogs:SyncSetupDialogViewModel">
             <dviews:SyncSetupDialogView />
         </DataTemplate>
+        <DataTemplate DataType="dialogs:UpdateDialogViewModel">
+            <dviews:UpdateDialogView />
+        </DataTemplate>
         <DataTemplate DataType="dialogs:ExportDataDialogViewModel">
             <dviews:ExportDataDialogView />
         </DataTemplate>

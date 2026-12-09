@@ -10,6 +10,9 @@ All notable changes to sshelfy are listed here. The format follows
 - Settings open as a tab next to your sessions instead of a dialog.
 - The host editor is grouped into cards (server, authentication, labels; session, on connect, network) with
   fields of one height and switches instead of checkboxes.
+- Update from inside the app on Windows: clicking "sshelfy X is available" shows the release notes and installs
+  the new version in place after checking it against the release checksums, then restarts. Builds that cannot
+  replace themselves (no write access to their folder) still link to the release page.
 - Sync between devices without an account: Settings → Sync keeps hosts, groups, keys, saved passwords and
   snippets in one encrypted file in a folder you sync with OneDrive, Dropbox, Syncthing or similar. Additions,
   edits and deletions travel both ways; an item changed on two devices keeps the version of the device that

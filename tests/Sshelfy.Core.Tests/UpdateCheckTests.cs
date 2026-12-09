@@ -26,9 +26,27 @@ public sealed class UpdateCheckTests
 
         var release = await new GitHubUpdateChecker(new HttpClient(handler), "owner/app").GetLatestAsync();
 
-        Assert.Equal(new ReleaseInfo("1.3.0", "https://github.com/owner/app/releases/tag/v1.3.0", "Faster SFTP"), release);
+        Assert.Equal(("1.3.0", "https://github.com/owner/app/releases/tag/v1.3.0", "Faster SFTP"), (release!.Version, release.Url, release.Notes));
+        Assert.Empty(release.Assets);
         Assert.Equal("https://api.github.com/repos/owner/app/releases/latest", handler.LastUri);
         Assert.Contains("sshelfy", handler.LastUserAgent);
+    }
+
+    [Fact]
+    public async Task Keeps_only_assets_downloaded_from_the_repository()
+    {
+        var handler = new FakeHandler(HttpStatusCode.OK, """
+            { "tag_name": "v1.3.0", "html_url": "https://github.com/owner/app/releases/tag/v1.3.0", "assets": [
+              { "name": "sshelfy-1.3.0-win-x64.exe", "size": 42, "browser_download_url": "https://github.com/owner/app/releases/download/v1.3.0/sshelfy-1.3.0-win-x64.exe" },
+              { "name": "SHA256SUMS.txt", "size": 1, "browser_download_url": "https://evil.example/SHA256SUMS.txt" } ] }
+            """);
+
+        var release = await new GitHubUpdateChecker(new HttpClient(handler), "owner/app").GetLatestAsync();
+
+        var asset = Assert.Single(release!.Assets);
+        Assert.Equal(("sshelfy-1.3.0-win-x64.exe", 42L), (asset.Name, asset.Size));
+        Assert.Same(asset, UpdatePackage.WindowsExe(release));
+        Assert.Null(UpdatePackage.Checksums(release));
     }
 
     [Theory]
