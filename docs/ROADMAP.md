@@ -1,6 +1,6 @@
 # Roadmap
 
-What is planned after the first release. Nothing here is a promise; priorities follow what users
+What is planned next. Nothing here is a promise; priorities follow what users
 ask for, so comment on or open an issue if something matters to you.
 
 What already shipped is in [CHANGELOG.md](../CHANGELOG.md).
@@ -9,30 +9,26 @@ What already shipped is in [CHANGELOG.md](../CHANGELOG.md).
 
 - Code-signed releases (SignPath Foundation for open-source projects), so Windows SmartScreen does
   not warn on first start.
-- Installer with Start menu entry and uninstaller, plus a portable ZIP.
+- Installer with Start menu entry and uninstaller.
 - Packages for `winget` and Scoop.
-- In-app update: download and install a new release, not only notify about it.
+- In-app update on Linux (it works on Windows).
 
 ## Platforms
 
 - A signed and notarized macOS build.
 - Linux packages beyond the `.tar.gz`: AppImage, `.deb`, Flathub, and an arm64 build.
-- The Windows-only features on macOS and Linux. Avalonia UI is cross-platform and the Windows-only
-  parts (ConPTY local terminals, Windows Hello, DPAPI) live behind abstractions. Missing pieces:
-  a Unix pseudo-terminal for local shells, Keychain / Secret Service for "unlock automatically",
-  Touch ID instead of Windows Hello.
+- macOS: Keychain for "unlock automatically" and Touch ID instead of Windows Hello.
 
 ## SSH
 
 - Agent and X11 forwarding inside the built-in SSH client (today these sessions run in the
   Windows OpenSSH client, because SSH.NET cannot open the needed channels).
 - SFTP with FIDO2 security keys.
-- Mosh and serial (COM port) sessions.
+- Host import from AWS.
 
 ## Everyday use
 
-- Sync of hosts and snippets between computers (end-to-end encrypted, with a storage of your choice).
-- Interface translations, starting with Polish.
+- More interface languages (Polish is in), and translated connection errors.
 - Accessibility pass (screen readers, keyboard navigation everywhere, high contrast).
 
 ## Terminal

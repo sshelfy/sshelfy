@@ -214,7 +214,7 @@
                     </StackPanel>
                 </Button>
                 <Button Theme="{StaticResource GhostButton}" HorizontalAlignment="Center" Command="{Binding ImportSshConfigCommand}">
-                    <TextBlock Classes="small secondary" Text="{l:Tr 'Import hosts from SSH config, PuTTY…'}" />
+                    <TextBlock Classes="small secondary" TextWrapping="Wrap" TextAlignment="Center" Text="{l:Tr 'Import hosts from SSH config, PuTTY…'}" />
                 </Button>
             </StackPanel>
 

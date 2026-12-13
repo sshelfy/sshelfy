@@ -16,8 +16,8 @@ encrypted vault in one app.
   (on Debian and Ubuntu: `libfontconfig1` and `libicu`).
 - **macOS:** a packaged build is coming. Until then, run it from source (see [Building from source](#building-from-source)).
 
-sshelfy collects no telemetry and talks to nothing but your servers, plus an optional check for new
-releases on GitHub (can be turned off in Settings).
+sshelfy collects no telemetry and talks to nothing but your servers, plus GitHub for new releases (the check can
+be turned off in Settings) and the Hetzner Cloud or DigitalOcean API if you import hosts from there.
 
 ![sshelfy: SSH terminal with the host list](docs/screenshots/terminal-dark.png)
 
@@ -41,26 +41,32 @@ releases on GitHub (can be turned off in Settings).
 - Folder compare in two-panel SFTP mode: both folders are compared through all subfolders (size and time), newer or missing files are preselected and copied through the transfer queue; nothing is deleted
 - File preview pane in the SFTP browser: text (the end of large files) and pictures of the selected file, with a live follow mode for growing logs (like tail -f)
 - Clickable links in the terminal: URLs and OSC 8 hyperlinks are underlined on hover and open with Ctrl+click (or from the context menu)
-- Local terminals (PowerShell, cmd, Git Bash, WSL distributions) in tabs via ConPTY, with the same features as SSH sessions
+- Local terminals in tabs, with the same features as SSH sessions: PowerShell, cmd, Git Bash and WSL distributions on Windows, your shells on Linux (macOS: not tested yet)
+- Telnet and serial consoles for switches, routers and embedded boards (telnet is not encrypted)
 - Tab groups: named, colored groups of tabs that collapse to their label, move together and are kept in layouts
 - Split panes with broadcast input (type into several sessions at once), automatic reconnect after a dropped connection
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
 - Start from the command line or a link: `sshelfy prod-db`, `sshelfy user@host:port`, `ssh://user@host` (one window: later launches hand over to it)
 - SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder
-- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP and MobaXterm
+- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP, MobaXterm, Ansible inventories, Hetzner Cloud and DigitalOcean
+- Run a command on many hosts at once, with a table of exit codes and output
+- Containers tab (docker or podman): list, logs, a shell inside, start, stop and restart
+- Sync of hosts, keys, passwords and snippets between devices through one encrypted file in a folder you already sync (OneDrive, Dropbox, Syncthing…)
 - Jump hosts (ProxyJump), including chains of several hops; SOCKS5, SOCKS4 and HTTP proxies per host
 - Port forwarding (local, remote, SOCKS) saved per host or added to a running session
 - Password and private-key authentication (OpenSSH, PEM, PuTTY keys), keys shared between hosts; Ed25519/RSA key generation and one-click install into a server's authorized_keys
 - SSH agent authentication: Pageant, the OpenSSH agent for Windows, or `SSH_AUTH_SOCK`; agent forwarding and X11 forwarding per host (the session then runs in the Windows OpenSSH client, since SSH.NET cannot open these channels; X11 needs a local X server such as VcXsrv or X410, display set in Settings)
-- Encrypted vault for passwords and keys behind a master password
+- Encrypted vault for passwords and keys behind a master password; a Keys section to export, import and delete keys and forget trusted server keys
 - Session recording: readable text or replayable asciicast, optional encryption with a vault key, size limit and retention
 - Snippets with `{{variables}}` and per-host command history
 - Activity log (connections, host keys, transfers, tunnels) and a diagnostic log
 - Encrypted export / import of hosts, groups, keys, snippets and settings, with a preview and conflict choices
+- Interface in English and Polish
+- In-app update on Windows, checked against the release checksums
 - Light and dark theme, IDE-style layout: activity rail, sidebar, tabs, bottom transfer panel, status bar
 
-Local terminals and automatic vault unlock work on Windows (ConPTY, DPAPI) and Linux (a pseudo terminal, the
-desktop keyring through `secret-tool`). Windows only for now: Windows Hello and the features that run through the
+Automatic vault unlock works on Windows (DPAPI) and Linux (the desktop keyring through `secret-tool`, package
+`libsecret-tools` on Debian and Ubuntu). Windows only for now: Windows Hello and the features that run through the
 Windows OpenSSH client (agent and X11 forwarding, FIDO2 security keys).
 
 ## Roadmap and changes
@@ -114,14 +120,18 @@ The app icon (`Assets/sshelfy.ico` and `.png`) is generated from the logo in `to
 
 ## Security
 
-- Passwords and private keys are stored only in `vault.json`, encrypted with AES-256-GCM. The key is derived from the master password with PBKDF2-HMAC-SHA256 (600,000 iterations, random salt). Each entry is bound to its name as associated data.
+- Passwords and private keys are stored in `vault.json`, encrypted with AES-256-GCM, and nowhere else unless you turn on sync or export them. The key is derived from the master password with PBKDF2-HMAC-SHA256 (600,000 iterations, random salt). Each entry is bound to its name as associated data.
 - `hosts.json` holds connection metadata only (address, user, port, group), never secrets.
 - On Windows the vault key can optionally be kept protected by DPAPI (current user), so the vault unlocks automatically.
+- On Linux the same option seals the vault key with a random key kept in the desktop keyring, which programs running as you can read while the keyring is unlocked.
 - Windows Hello can unlock the vault instead of the master password: a TPM-bound Hello key signs a fixed random challenge, and the signature (via HKDF) unwraps the vault key stored in `vault.hello`. Without the fingerprint/face/PIN gesture the key cannot be rebuilt. Hello and automatic DPAPI unlock exclude each other; if Hello changes (PIN reset, new device) the app falls back to the master password.
 - The vault can lock itself after a chosen time without input in the app, and when the computer's screen is locked (on by default). Open sessions keep running.
 - Host keys are verified trust-on-first-use; a changed key triggers a warning before connecting.
 - The diagnostic log (`logs/app-*.log`, kept 14 days) records connection events and errors, never passwords, keys or terminal output.
 - Backups (Settings → Backup) are encrypted with AES-256-GCM under a key derived from their own password (PBKDF2-HMAC-SHA256, 600,000 iterations), separate from the master password; passwords and keys are included only if you choose so.
+- Sync is off by default. The sync file includes passwords and private keys and is encrypted like a backup, under its own sync password (kept in the vault), so its protection against whoever can read the folder is as strong as that password.
+- In-app updates are downloaded from the project's GitHub releases over HTTPS and installed only if they match `SHA256SUMS.txt` of the same release. The files are not code-signed yet.
+- A private key you export is readable only by your user account.
 - Session recordings are off by default; when encryption is on they are sealed with AES-256-GCM using a key derived from the vault.
 - Names coming from a server are made safe before they touch the local disk (no `..\`, drive letters, `:` streams or device names), and downloaded files get Windows' "Mark of the Web", so running one shows the same warning as a browser download. On Windows, files with executable types open in Notepad when no external editor is set.
 - Restoring settings from a backup never brings along approved pre-connect commands, the external editor or the X11 display; the import preview flags hosts that run local commands, forward the agent or X11, or open tunnels reachable from the network.
