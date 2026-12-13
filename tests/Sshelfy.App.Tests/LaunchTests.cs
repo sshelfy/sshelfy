@@ -35,9 +35,10 @@ public sealed class LaunchTests
     [Fact]
     public void Pipe_names_differ_per_data_folder()
     {
-        var a = SingleInstance.PipeNameFor(@"C:\data\a");
-        Assert.Equal(a, SingleInstance.PipeNameFor(@"C:\data\a\"));
-        Assert.NotEqual(a, SingleInstance.PipeNameFor(@"C:\data\b"));
+        var root = Path.GetTempPath();
+        var a = SingleInstance.PipeNameFor(Path.Combine(root, "a"));
+        Assert.Equal(a, SingleInstance.PipeNameFor(Path.Combine(root, "a") + Path.DirectorySeparatorChar));
+        Assert.NotEqual(a, SingleInstance.PipeNameFor(Path.Combine(root, "b")));
     }
 
     [AvaloniaFact]
