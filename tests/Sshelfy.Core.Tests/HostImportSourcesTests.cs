@@ -76,6 +76,26 @@ public sealed class HostImportSourcesTests
     }
 
     [Fact]
+    public void Reads_ports_in_host_names_and_inline_yaml_maps()
+    {
+        var ini = AnsibleInventory.Parse("[web]\nweb1.example.com:5309\nweb[2:3].example.com:2222 ansible_user=ops\n");
+        Assert.Equal([("web1.example.com", 5309), ("web2.example.com", 2222), ("web3.example.com", 2222)], ini.Hosts.Select(h => (h.HostName, h.Port)));
+
+        const string yaml = """
+            all:
+              vars: {ansible_user: ops}
+              hosts:
+                web1: {ansible_host: 10.0.0.5, ansible_user: "deploy", ansible_port: 2200}
+                web2: { ansible_host: '10.0.0.6' }
+                broken: {ansible_host: 10.0.0.7
+            """;
+        var result = AnsibleInventory.Parse(yaml);
+        Assert.Equal(("10.0.0.5", 2200, "deploy"), (result.Hosts[0].HostName, result.Hosts[0].Port, result.Hosts[0].User));
+        Assert.Equal(("10.0.0.6", 22, "ops"), (result.Hosts[1].HostName, result.Hosts[1].Port, result.Hosts[1].User));
+        Assert.StartsWith("broken:", Assert.Single(result.Warnings));
+    }
+
+    [Fact]
     public void Skips_templated_hosts_with_a_warning()
     {
         var result = AnsibleInventory.Parse("app ansible_host={{ lookup('env','APP') }}\n");

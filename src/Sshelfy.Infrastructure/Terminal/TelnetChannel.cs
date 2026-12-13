@@ -24,7 +24,7 @@ public sealed class TelnetChannel : IShellChannel
     private bool _windowSizeAgreed;
     private int _columns;
     private int _rows;
-    private int _closed;
+    private readonly ChannelEvents _events;
 
     internal TelnetChannel(Stream stream, IDisposable? owner, int columns, int rows)
     {
@@ -33,11 +33,20 @@ public sealed class TelnetChannel : IShellChannel
         _columns = columns;
         _rows = rows;
         _parser = new TelnetParser(OnCommand, OnSubnegotiation);
+        _events = new ChannelEvents(this);
     }
 
-    public event Action<byte[]>? DataReceived;
+    public event Action<byte[]>? DataReceived
+    {
+        add => _events.AddData(value);
+        remove => _events.RemoveData(value);
+    }
 
-    public event EventHandler? Closed;
+    public event EventHandler? Closed
+    {
+        add => _events.AddClosed(value);
+        remove => _events.RemoveClosed(value);
+    }
 
     /// <exception cref="LocalShellException">The server could not be reached.</exception>
     public static async Task<IShellChannel> ConnectAsync(string host, int port, int columns, int rows, CancellationToken cancellationToken = default)
@@ -177,7 +186,7 @@ public sealed class TelnetChannel : IShellChannel
                     break;
                 var text = _parser.Feed(buffer.AsSpan(0, read));
                 if (text.Length > 0)
-                    DataReceived?.Invoke(text);
+                    _events.RaiseData(text);
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or SocketException)
@@ -203,10 +212,8 @@ public sealed class TelnetChannel : IShellChannel
 
     private void Close()
     {
-        if (Interlocked.Exchange(ref _closed, 1) != 0)
-            return;
         _output.Writer.TryComplete();
-        Closed?.Invoke(this, EventArgs.Empty);
+        _events.RaiseClosed();
     }
 }
 

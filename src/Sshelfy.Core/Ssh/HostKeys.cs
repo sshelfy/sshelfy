@@ -46,6 +46,7 @@ public sealed class KnownHostsVerifier : IHostKeyVerifier
     private readonly IKnownHostsStore _store;
     private readonly IHostKeyPrompt _prompt;
     private readonly IActivityLog? _activity;
+    private readonly SemaphoreSlim _asking = new(1, 1);
 
     public KnownHostsVerifier(IKnownHostsStore store, IHostKeyPrompt prompt, IActivityLog? activity = null)
     {
@@ -56,9 +57,29 @@ public sealed class KnownHostsVerifier : IHostKeyVerifier
 
     public async Task<bool> VerifyAsync(string host, int port, string algorithm, string fingerprint)
     {
+        if (await IsKnownAsync(host, port, fingerprint).ConfigureAwait(false))
+            return true;
+
+        // One question at a time: with several hosts connecting at once, a new prompt must not replace the one being read.
+        await _asking.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            return await AskAsync(host, port, algorithm, fingerprint).ConfigureAwait(false);
+        }
+        finally
+        {
+            _asking.Release();
+        }
+    }
+
+    private async Task<bool> IsKnownAsync(string host, int port, string fingerprint) =>
+        (await _store.FindAsync(host, port).ConfigureAwait(false)).Any(k => string.Equals(k.Fingerprint, fingerprint, StringComparison.Ordinal));
+
+    private async Task<bool> AskAsync(string host, int port, string algorithm, string fingerprint)
+    {
         var known = await _store.FindAsync(host, port).ConfigureAwait(false);
         if (known.Any(k => string.Equals(k.Fingerprint, fingerprint, StringComparison.Ordinal)))
-            return true;
+            return true; // trusted while this one was waiting
 
         // A server may offer another algorithm than the key we know (e.g. after importing known_hosts):
         // only a different key of the *same* algorithm, or no known key at all, is suspicious.

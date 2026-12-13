@@ -3,6 +3,7 @@ using System.Text;
 using System.Threading.Channels;
 using Sshelfy.Core.Ssh;
 using Sshelfy.Core.Terminal;
+using Sshelfy.Infrastructure.Terminal;
 
 namespace Sshelfy.Infrastructure.Unix;
 
@@ -127,16 +128,26 @@ public sealed class UnixPtyShellLauncher : ILocalShellLauncher
         private readonly Channel<byte[]> _input = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
         private int _closed;
         private int _disposed;
+        private readonly ChannelEvents _events;
 
         private PtySession(int master, int pid)
         {
             _master = master;
             _pid = pid;
+            _events = new ChannelEvents(this);
         }
 
-        public event Action<byte[]>? DataReceived;
+        public event Action<byte[]>? DataReceived
+        {
+            add => _events.AddData(value);
+            remove => _events.RemoveData(value);
+        }
 
-        public event EventHandler? Closed;
+        public event EventHandler? Closed
+        {
+            add => _events.AddClosed(value);
+            remove => _events.RemoveClosed(value);
+        }
 
         public static PtySession Start(LocalShellProfile profile, int columns, int rows, string? workingDirectory)
         {
@@ -209,7 +220,7 @@ public sealed class UnixPtyShellLauncher : ILocalShellLauncher
                     if (read <= 0)
                         break; // EOF, or EIO once every process on the slave side is gone
 
-                    DataReceived?.Invoke(buffer.AsSpan(0, (int)read).ToArray());
+                    _events.RaiseData(buffer.AsSpan(0, (int)read).ToArray());
                 }
             }
             finally
@@ -218,7 +229,7 @@ public sealed class UnixPtyShellLauncher : ILocalShellLauncher
                 _input.Writer.TryComplete();
                 Native.waitpid(_pid, out _, 0);
                 Native.close(_master);
-                Closed?.Invoke(this, EventArgs.Empty);
+                _events.RaiseClosed();
             }
         }
 

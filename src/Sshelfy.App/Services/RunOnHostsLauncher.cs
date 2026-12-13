@@ -17,10 +17,11 @@ internal sealed class RunOnHostsLauncher(
     IConnectionResolver resolver,
     ISshConnectionFactory connections,
     IDialogService dialogs,
-    IClipboardService clipboard) : IRunOnHostsLauncher
+    IClipboardService clipboard,
+    Sshelfy.Core.Abstractions.IKnownHostsStore knownHosts) : IRunOnHostsLauncher
 {
     public void Open(IEnumerable<HostProfile> preselected, string? command = null) =>
-        workspace.Open(new RunOnHostsTabViewModel(catalog.Hosts, preselected.Select(h => h.Id), command, resolver, connections, dialogs, clipboard));
+        workspace.Open(new RunOnHostsTabViewModel(catalog.Hosts, preselected.Select(h => h.Id), command, resolver, connections, dialogs, clipboard, knownHosts));
 }
 
 /// <summary>Opens the containers tab of a host (one per host; an open one is brought to the front).</summary>

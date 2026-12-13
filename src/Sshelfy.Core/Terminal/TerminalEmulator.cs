@@ -141,6 +141,9 @@ public sealed partial class TerminalEmulator : IVtHandler
     /// <summary>Remote working directory announced through OSC 7.</summary>
     public event EventHandler<string>? WorkingDirectoryChanged;
 
+    /// <summary>The computer the last reported folder is on (OSC 7), set before <see cref="WorkingDirectoryChanged"/>; may be empty.</summary>
+    public string WorkingDirectoryHost { get; private set; } = string.Empty;
+
     /// <summary>A command line the user submitted, read back from the screen (best effort).</summary>
     public event EventHandler<string>? CommandSubmitted;
 

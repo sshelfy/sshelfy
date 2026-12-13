@@ -41,6 +41,9 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     private readonly IClipboardService _clipboard;
     private ISshConnection? _connection;
     private string _engine = "docker";
+    private readonly CancellationTokenSource _closing = new();
+    private int _outputRequest; // the latest log load or action; an older one that answers late is dropped
+    private bool _keepOutput;
 
     public ContainersTabViewModel(HostProfile host, IConnectionResolver resolver, ISshConnectionFactory connections,
         ISessionLauncher? launcher, IDialogService dialogs, IClipboardService clipboard)
@@ -91,15 +94,18 @@ public sealed partial class ContainersTabViewModel : TabViewModel
 
     partial void OnSelectedChanged(ContainerItemViewModel? value)
     {
-        if (value is not null)
+        if (value is not null && !_keepOutput)
             _ = ShowLogs(value);
     }
 
     /// <summary>Connects (asking for credentials as usual) and loads the list.</summary>
     [RelayCommand]
-    public async Task Refresh()
+    public Task Refresh() => LoadAsync(keepOutput: false);
+
+    /// <param name="keepOutput">Leave the output pane alone (it explains why an action failed) instead of loading logs.</param>
+    private async Task LoadAsync(bool keepOutput)
     {
-        if (IsBusy)
+        if (IsBusy || _closing.IsCancellationRequested)
             return;
         IsBusy = true;
         try
@@ -109,13 +115,19 @@ public sealed partial class ContainersTabViewModel : TabViewModel
                 if (_connection is not null)
                     await _connection.DisposeAsync();
                 _connection = null;
-                var target = await _resolver.ResolveAsync(_host);
+                var target = await _resolver.ResolveAsync(_host, cancellationToken: _closing.Token);
                 if (target is null)
                 {
                     Problem = Loc.T("Not connected.");
                     return;
                 }
-                _connection = await _connections.ConnectAsync(target);
+                var connection = await _connections.ConnectAsync(target, _closing.Token);
+                if (_closing.IsCancellationRequested)
+                {
+                    await connection.DisposeAsync(); // the tab was closed meanwhile
+                    return;
+                }
+                _connection = connection;
                 OnPropertyChanged(nameof(IsConnected));
 
                 var detect = await _connection.RunCommandAsync(ContainerCommands.DetectEngine);
@@ -142,10 +154,15 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             foreach (var info in ContainerCommands.ParseList(list.Output))
                 Containers.Add(new ContainerItemViewModel(info, this));
             Problem = Containers.Count == 0 ? Loc.F("No containers on this server ({0}).", _engine) : null;
+            _keepOutput = keepOutput;
             Selected = Containers.FirstOrDefault(c => c.Name == selected);
+            _keepOutput = false;
             OnPropertyChanged(nameof(StatusDetail));
         }
-        catch (SshConnectionFailedException ex)
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is SshConnectionFailedException or ObjectDisposedException)
         {
             Problem = ex.Message;
         }
@@ -166,10 +183,26 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     {
         if ((item ?? Selected) is not { } c || _connection is null)
             return;
+        var request = ++_outputRequest;
         OutputTitle = Loc.F("Logs: {0} (last {1} lines)", c.Name, LogLines);
-        var result = await _connection.RunCommandAsync(ContainerCommands.Logs(_engine, c.Name, LogLines));
-        if (Selected == c || item == c)
-            Output = result.Output.Length > 0 ? result.Output : "(no output)";
+        var text = await RunAsync(ContainerCommands.Logs(_engine, c.Name, LogLines)) is var (result, error) && result is not null
+            ? result.Output.Length > 0 ? result.Output : Loc.T("(no output)")
+            : error;
+        if (request == _outputRequest)
+            Output = text ?? string.Empty;
+    }
+
+    /// <summary>Runs a command; a dropped connection comes back as a message instead of an exception.</summary>
+    private async Task<(SshCommandResult? Result, string? Error)> RunAsync(string command)
+    {
+        try
+        {
+            return (await _connection!.RunCommandAsync(command), null);
+        }
+        catch (Exception ex) when (ex is SshConnectionFailedException or ObjectDisposedException or OperationCanceledException)
+        {
+            return (null, ex.Message);
+        }
     }
 
     [RelayCommand]
@@ -202,17 +235,22 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             return;
 
         IsBusy = true;
+        var failed = true;
         try
         {
-            var result = await _connection.RunCommandAsync(ContainerCommands.Run(_engine, action, c.Name));
+            var (result, error) = await RunAsync(ContainerCommands.Run(_engine, action, c.Name));
+            failed = result is not { ExitCode: 0 };
+            _outputRequest++;
             OutputTitle = $"{_engine} {verb} {c.Name}";
-            Output = result.ExitCode == 0 ? $"{c.Name}: {verb} done." : (FirstLine(result.Error) ?? Loc.F("Exit code {0}", result.ExitCode));
+            Output = result is null ? error ?? string.Empty
+                : failed ? FirstLine(result.Error) ?? Loc.F("Exit code {0}", result.ExitCode)
+                : $"{c.Name}: {verb} done.";
         }
         finally
         {
             IsBusy = false;
         }
-        await Refresh();
+        await LoadAsync(keepOutput: failed);
     }
 
     private static string? FirstLine(string text) =>
@@ -220,6 +258,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
 
     public override async ValueTask DisposeAsync()
     {
+        await _closing.CancelAsync();
         if (_connection is not null)
             await _connection.DisposeAsync();
         _connection = null;

@@ -34,7 +34,7 @@ public sealed class UpdateInstaller(HttpClient http)
         if (UpdatePackage.WindowsExe(release) is null || UpdatePackage.Checksums(release) is null)
             return Loc.T("The release has no Windows download yet.");
         if (!CanWrite(Path.GetDirectoryName(exe)!))
-            return "sshelfy cannot write to its own folder. Download the new version from the release page.";
+            return Loc.T("sshelfy cannot write to its own folder. Download the new version from the release page.");
         return null;
     }
 

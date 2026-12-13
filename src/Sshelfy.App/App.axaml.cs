@@ -60,18 +60,30 @@ public partial class App : Application
             var shell = _services.GetRequiredService<ShellViewModel>();
             var window = new ShellWindow { DataContext = shell };
             desktop.MainWindow = window;
+
+            // Listening starts at once: restoring tabs can wait for dialogs (unlock, password, host key), and a launch in
+            // the meantime must not start a second sshelfy on the same data. What it asked for opens after the restore.
+            var restored = new TaskCompletionSource();
+            _instance?.Listen(args => Dispatcher.UIThread.Post(async () =>
+            {
+                // A later launch: bring this window forward and open what it asked for.
+                if (window.WindowState == Avalonia.Controls.WindowState.Minimized)
+                    window.WindowState = Avalonia.Controls.WindowState.Normal;
+                window.Activate();
+                await restored.Task;
+                await shell.OpenLaunchTargetAsync(args);
+            }));
             window.Opened += async (_, _) =>
             {
-                await shell.RestoreTabsAsync();
-                await shell.OpenLaunchTargetAsync(_args);
-                _instance?.Listen(args => Dispatcher.UIThread.Post(async () =>
+                try
                 {
-                    // A later launch: bring this window forward and open what it asked for.
-                    if (window.WindowState == Avalonia.Controls.WindowState.Minimized)
-                        window.WindowState = Avalonia.Controls.WindowState.Normal;
-                    window.Activate();
-                    await shell.OpenLaunchTargetAsync(args);
-                }));
+                    await shell.RestoreTabsAsync();
+                    await shell.OpenLaunchTargetAsync(_args);
+                }
+                finally
+                {
+                    restored.TrySetResult();
+                }
                 await shell.Updates.CheckInBackgroundAsync();
             };
             _services.GetRequiredService<VaultAutoLocker>().Attach(desktop.MainWindow);

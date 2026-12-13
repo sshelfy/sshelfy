@@ -85,7 +85,16 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         Terminal.Output += OnTerminalOutput;
         Terminal.Resized += OnTerminalResized;
         Terminal.TitleChanged += (_, title) => Dispatcher.UIThread.Post(() => RemoteTitle = title);
-        Terminal.WorkingDirectoryChanged += (_, path) => Dispatcher.UIThread.Post(() => WorkingDirectory = path);
+        Terminal.WorkingDirectoryChanged += (_, path) =>
+        {
+            // The first computer to report a folder is this session's. Another name means the shell went on elsewhere
+            // ("ssh other-host"): its folders say nothing about this server, where files would be uploaded.
+            var computer = Terminal.WorkingDirectoryHost;
+            if (computer.Length > 0)
+                _computer ??= computer;
+            if (computer.Length == 0 || string.Equals(computer, _computer, StringComparison.OrdinalIgnoreCase))
+                Dispatcher.UIThread.Post(() => WorkingDirectory = path);
+        };
         Terminal.CommandSubmitted += (_, command) => Dispatcher.UIThread.Post(() =>
         {
             CommandSubmitted?.Invoke(this, command);
@@ -212,6 +221,8 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     /// <summary>The shell's current folder, when it reports it (OSC 7, see README).</summary>
     [ObservableProperty]
     public partial string? WorkingDirectory { get; private set; }
+
+    private string? _computer;
 
     /// <summary>The terminal should hold keyboard focus: tab is active, the session is live and the find bar is closed.</summary>
     public bool WantsKeyboardFocus => IsActive && State == SessionState.Connected && !Search.IsOpen;

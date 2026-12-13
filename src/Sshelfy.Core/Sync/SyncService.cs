@@ -8,10 +8,14 @@ using Sshelfy.Core.Snippets;
 
 namespace Sshelfy.Core.Sync;
 
-/// <summary>What this device knew at its last sync: a keyed hash of every item, and the sync file it saw.</summary>
+/// <param name="Hash">Keyed hash of the item at the last sync; null when it was deleted.</param>
+/// <param name="Version">See <see cref="SyncVersion"/>.</param>
+public sealed record SyncedItem(string? Hash, long Version);
+
+/// <summary>What this device knew at its last sync: a keyed hash and version of every item, and the sync file it saw.</summary>
 public sealed record SyncState
 {
-    public Dictionary<string, string> Base { get; init; } = [];
+    public Dictionary<string, SyncedItem> Items { get; init; } = [];
 
     /// <summary>Last write time and size of the sync file after the last sync; equal means nobody changed it since.</summary>
     public string? RemoteStamp { get; init; }
@@ -40,10 +44,15 @@ public sealed record SyncResult(int Pulled, int Pushed, int Conflicts)
 /// encrypted file in a folder the user syncs by other means (OneDrive, Dropbox, Syncthing…).
 /// A three-way merge against the state of the last sync carries additions, edits and deletions both ways;
 /// an item changed on both sides keeps this device's version (an edit wins over a deletion).
+/// Only a deletion recorded in the file deletes anything here: an item that is merely absent, or older than what this
+/// device has already seen, means the file was lost or the cloud put an older copy back, and is written again.
 /// </summary>
 public sealed class SyncService
 {
     public const string FileName = "sshelfy-sync.dat";
+
+    /// <summary>How long a deletion stays in the file for devices that sync rarely.</summary>
+    private static readonly TimeSpan KeepDeletions = TimeSpan.FromDays(365);
 
     private readonly IHostCatalog _catalog;
     private readonly ISnippetLibrary _snippets;
@@ -69,6 +78,7 @@ public sealed class SyncService
     /// <exception cref="VaultLockedException">The vault is locked.</exception>
     /// <exception cref="BackupPasswordException">The sync password does not open the file.</exception>
     /// <exception cref="BackupFormatException">The file is not a sync file, or from a newer version.</exception>
+    /// <exception cref="DirectoryNotFoundException">The folder is gone (an unplugged drive, a cloud client that is not running).</exception>
     public async Task<SyncResult> SyncAsync(string folder, string password, CancellationToken cancellationToken = default)
     {
         if (_vault.State != VaultState.Unlocked)
@@ -92,37 +102,51 @@ public sealed class SyncService
         try
         {
             var state = await _state.LoadAsync(cancellationToken);
-            var baseHashes = string.Equals(state.Folder, folder, StringComparison.OrdinalIgnoreCase) ? state.Base : [];
+            var known = string.Equals(state.Folder, folder, StringComparison.OrdinalIgnoreCase) ? state.Items : [];
+            if (known.Count > 0 && !Directory.Exists(folder))
+                throw new DirectoryNotFoundException($"The sync folder {folder} is not available.");
             var local = await SnapshotAsync(hmacKey);
 
             // Nothing changed here and nobody touched the file: no need to decrypt it.
             var stamp = Stamp(path);
-            if (stamp is not null && stamp == state.RemoteStamp && SameHashes(local, baseHashes))
+            if (stamp is not null && stamp == state.RemoteStamp && SameHashes(local, known))
                 return new SyncResult(0, 0, 0);
 
-            var remote = stamp is null ? new Dictionary<string, Item>() : Items(await _file.ReadAsync(path, password, cancellationToken), hmacKey);
+            var content = stamp is null ? new BackupContent() : await _file.ReadAsync(path, password, cancellationToken);
+            var remote = Items(content, hmacKey);
+            var remoteVersions = content.SyncVersions ?? [];
 
             var merged = new Dictionary<string, Item>(StringComparer.Ordinal);
+            var versions = new Dictionary<string, SyncVersion>(StringComparer.Ordinal);
             var toApply = new List<(string Key, Item? Item)>();
+            var now = DateTimeOffset.UtcNow;
             int pushed = 0, conflicts = 0;
-            foreach (var key in baseHashes.Keys.Concat(local.Keys).Concat(remote.Keys).Distinct(StringComparer.Ordinal))
+            foreach (var key in known.Keys.Concat(local.Keys).Concat(remote.Keys).Concat(remoteVersions.Keys).Distinct(StringComparer.Ordinal))
             {
-                var b = baseHashes.GetValueOrDefault(key);
+                var b = known.GetValueOrDefault(key) ?? new SyncedItem(null, 0);
                 var l = local.GetValueOrDefault(key);
                 var r = remote.GetValueOrDefault(key);
-                var localChanged = l?.Hash != b;
-                var remoteChanged = r?.Hash != b;
+                var rv = remoteVersions.GetValueOrDefault(key) ?? new SyncVersion(0, null);
+                var newest = Math.Max(b.Version, rv.Version);
+
+                var localChanged = l?.Hash != b.Hash;
+                var remoteChanged = (r is not null || rv.DeletedAt is not null) // absent without a recorded deletion: the file does not know it
+                                    && rv.Version >= b.Version                  // older than what this device has seen: a stale copy
+                                    && r?.Hash != b.Hash;
 
                 Item? result;
+                long version;
                 if (!remoteChanged)
                 {
                     result = l;
+                    version = localChanged ? newest + 1 : newest;
                     if (localChanged)
                         pushed++;
                 }
                 else if (!localChanged || l?.Hash == r?.Hash)
                 {
                     result = r;
+                    version = newest;
                     if (l?.Hash != r?.Hash)
                         toApply.Add((key, r));
                 }
@@ -130,17 +154,26 @@ public sealed class SyncService
                 {
                     // Deleted here, edited there: the edit wins.
                     result = r;
+                    version = newest;
                     toApply.Add((key, r));
                     conflicts++;
                 }
                 else
                 {
                     result = l;
+                    version = newest + 1;
                     conflicts++;
                 }
 
                 if (result is not null)
+                {
                     merged[key] = result;
+                    versions[key] = new SyncVersion(version, null);
+                }
+                else if ((rv.DeletedAt ?? now) > now - KeepDeletions)
+                {
+                    versions[key] = new SyncVersion(version, rv.DeletedAt ?? now);
+                }
             }
 
             IsApplying = true;
@@ -153,17 +186,17 @@ public sealed class SyncService
                 IsApplying = false;
             }
 
-            if (stamp is null || !SameHashes(remote, merged.ToDictionary(m => m.Key, m => m.Value.Hash)))
+            if (stamp is null || !SameVersions(versions, remoteVersions) || merged.Any(m => remote.GetValueOrDefault(m.Key)?.Hash != m.Value.Hash))
             {
                 Directory.CreateDirectory(folder);
                 var temp = path + ".tmp";
-                await _file.WriteAsync(temp, Content(merged.Values), password, cancellationToken);
+                await _file.WriteAsync(temp, Content(merged.Values) with { SyncVersions = versions }, password, cancellationToken);
                 File.Move(temp, path, overwrite: true);
             }
 
             await _state.SaveAsync(new SyncState
             {
-                Base = merged.ToDictionary(m => m.Key, m => m.Value.Hash, StringComparer.Ordinal),
+                Items = versions.ToDictionary(v => v.Key, v => new SyncedItem(merged.GetValueOrDefault(v.Key)?.Hash, v.Value.Version), StringComparer.Ordinal),
                 RemoteStamp = Stamp(path),
                 Folder = folder,
             }, cancellationToken);
@@ -291,8 +324,12 @@ public sealed class SyncService
         return Convert.ToHexString(HMACSHA256.HashData(key, json));
     }
 
-    private static bool SameHashes(Dictionary<string, Item> items, IReadOnlyDictionary<string, string> hashes) =>
-        items.Count == hashes.Count && items.All(i => hashes.TryGetValue(i.Key, out var h) && h == i.Value.Hash);
+    private static bool SameHashes(Dictionary<string, Item> items, Dictionary<string, SyncedItem> known) =>
+        items.Count == known.Values.Count(k => k.Hash is not null)
+        && items.All(i => known.TryGetValue(i.Key, out var k) && k.Hash == i.Value.Hash);
+
+    private static bool SameVersions(Dictionary<string, SyncVersion> a, Dictionary<string, SyncVersion> b) =>
+        a.Count == b.Count && a.All(v => b.TryGetValue(v.Key, out var other) && other == v.Value);
 
     private static string? Stamp(string path)
     {

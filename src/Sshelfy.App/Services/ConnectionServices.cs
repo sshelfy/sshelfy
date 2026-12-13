@@ -94,6 +94,11 @@ internal sealed class ConnectionResolver : IConnectionResolver
     {
         var isSaved = _catalog.FindHost(host.Id) is not null;
 
+        // The proxy password is in the vault whatever the login method is (behind a jump host the proxy is not used).
+        if (isSaved && host is { Proxy: not ProxyKind.None, ProxyUsername.Length: > 0, JumpHostId: null } && _vault.State == VaultState.Locked
+            && !await _vaultGate.EnsureUnlockedAsync(Loc.F("Unlock the vault to use the proxy password for {0}.", host.DisplayName)))
+            return null;
+
         // The agent holds the keys; nothing to unlock or ask for.
         if (host.AuthMethod == AuthMethod.Agent)
             return await _catalog.BuildTargetAsync(host);
@@ -123,7 +128,10 @@ internal sealed class ConnectionResolver : IConnectionResolver
 
             password = result.Password;
             if (result.Save && await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
-                await _catalog.SaveHostAsync(host, new SecretUpdate(password));
+            {
+                // The stored host, not this copy: it may carry a one-off startup command or be older than the last edit.
+                await _catalog.SaveHostAsync(_catalog.FindHost(host.Id) ?? host, new SecretUpdate(password));
+            }
         }
 
         return await _catalog.BuildTargetAsync(host, password);

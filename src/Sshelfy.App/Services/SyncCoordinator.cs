@@ -144,7 +144,7 @@ public sealed partial class SyncCoordinator : ObservableObject
             {
                 var text = result.NothingChanged ? Loc.T("Sync: up to date")
                     : Loc.F("Sync: {0} received, {1} sent", result.Pulled, result.Pushed)
-                      + (result.Conflicts > 0 ? $", {result.Conflicts} changed on both devices (kept this device's version)" : string.Empty);
+                      + (result.Conflicts > 0 ? Loc.F(", {0} changed on both devices (kept this device’s version)", result.Conflicts) : string.Empty);
                 _status.Set(text, StatusLevel.Ok);
             }
             return true;

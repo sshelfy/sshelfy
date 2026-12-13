@@ -148,14 +148,18 @@ internal sealed class KeyService : IKeyService
         var detail = users switch
         {
             0 => Loc.T("No saved host uses it."),
-            1 => "1 host uses it and will need another way to log in.",
-            _ => $"{users} hosts use it and will need another way to log in.",
+            1 => Loc.T("1 host uses it and will need another way to log in."),
+            _ => Loc.F("{0} hosts use it and will need another way to log in.", users),
         };
         if (!await _dialogs.ConfirmAsync(Loc.T("Delete key"), Loc.F("Delete {0} from the vault? {1} This cannot be undone.", key.Name, detail), Loc.T("Delete"), isDestructive: true))
             return;
 
+        // With a locked vault only the list entry would go and the private key would stay behind.
+        if (!await _vaultGate.EnsureUnlockedAsync(Loc.T("The key is stored in the encrypted vault.")))
+            return;
+
         await _catalog.DeleteKeyAsync(key.Id);
-        _status.Set($"Deleted {key.Name}");
+        _status.Set(Loc.F("Deleted {0}", key.Name));
     }
 
     /// <summary>The key's name as a file name ("id_" style when it has none).</summary>
@@ -182,6 +186,23 @@ internal sealed class KeyService : IKeyService
             await using var writer = new StreamWriter(stream);
             await writer.WriteAsync(text);
             File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+            return;
+        }
+
+        if (isPrivate && OperatingSystem.IsWindows())
+        {
+            // Nor does ssh.exe: only the current user, nothing inherited from the folder.
+            using var identity = System.Security.Principal.WindowsIdentity.GetCurrent();
+            var security = new System.Security.AccessControl.FileSecurity();
+            security.SetAccessRuleProtection(isProtected: true, preserveInheritance: false);
+            security.AddAccessRule(new System.Security.AccessControl.FileSystemAccessRule(
+                identity.User!, System.Security.AccessControl.FileSystemRights.FullControl, System.Security.AccessControl.AccessControlType.Allow));
+
+            File.Delete(path); // an existing file would keep its own permissions
+            await using var stream = new FileInfo(path).Create(FileMode.CreateNew, System.Security.AccessControl.FileSystemRights.FullControl,
+                FileShare.None, 4096, FileOptions.None, security);
+            await using var writer = new StreamWriter(stream);
+            await writer.WriteAsync(text);
             return;
         }
 

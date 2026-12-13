@@ -306,6 +306,7 @@ public sealed partial class TerminalEmulator
                 TitleChanged?.Invoke(this, argument);
                 break;
             case 7 when Uri.TryCreate(argument, UriKind.Absolute, out var uri) && uri.Scheme == "file":
+                WorkingDirectoryHost = uri.Host;
                 WorkingDirectoryChanged?.Invoke(this, Uri.UnescapeDataString(uri.AbsolutePath));
                 break;
             case 8:

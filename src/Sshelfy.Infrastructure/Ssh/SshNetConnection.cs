@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Renci.SshNet;
 using Renci.SshNet.Common;
 using Sshelfy.Core.Ssh;
+using Sshelfy.Infrastructure.Terminal;
 
 namespace Sshelfy.Infrastructure.Ssh;
 
@@ -139,17 +140,26 @@ internal sealed class SshNetConnection : ISshConnection
         private readonly CancellationTokenSource _cts = new();
         private Task? _readLoop;
         private Task? _writeLoop;
-        private int _closed;
+        private readonly ChannelEvents _events;
         private int _disposed;
 
         public ShellChannel(ShellStream stream)
         {
             _stream = stream;
+            _events = new ChannelEvents(this);
         }
 
-        public event Action<byte[]>? DataReceived;
+        public event Action<byte[]>? DataReceived
+        {
+            add => _events.AddData(value);
+            remove => _events.RemoveData(value);
+        }
 
-        public event EventHandler? Closed;
+        public event EventHandler? Closed
+        {
+            add => _events.AddClosed(value);
+            remove => _events.RemoveClosed(value);
+        }
 
         public void Start()
         {
@@ -207,7 +217,7 @@ internal sealed class SshNetConnection : ISshConnection
                     var read = await _stream.ReadAsync(buffer, _cts.Token).ConfigureAwait(false);
                     if (read <= 0)
                         break;
-                    DataReceived?.Invoke(buffer.AsSpan(0, read).ToArray());
+                    _events.RaiseData(buffer.AsSpan(0, read).ToArray());
                 }
             }
             catch (Exception ex) when (ex is OperationCanceledException or ObjectDisposedException or SshException or IOException)
@@ -239,10 +249,6 @@ internal sealed class SshNetConnection : ISshConnection
             }
         }
 
-        private void RaiseClosed()
-        {
-            if (Interlocked.Exchange(ref _closed, 1) == 0)
-                Closed?.Invoke(this, EventArgs.Empty);
-        }
+        private void RaiseClosed() => _events.RaiseClosed();
     }
 }

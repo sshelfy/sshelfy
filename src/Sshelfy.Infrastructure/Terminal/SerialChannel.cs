@@ -25,13 +25,25 @@ public sealed class SerialChannel : IShellChannel
     private readonly SerialPort _port;
     private readonly Channel<byte[]> _output = Channel.CreateUnbounded<byte[]>(new UnboundedChannelOptions { SingleReader = true });
     private readonly CancellationTokenSource _stop = new();
-    private int _closed;
+    private readonly ChannelEvents _events;
 
-    private SerialChannel(SerialPort port) => _port = port;
+    private SerialChannel(SerialPort port)
+    {
+        _port = port;
+        _events = new ChannelEvents(this);
+    }
 
-    public event Action<byte[]>? DataReceived;
+    public event Action<byte[]>? DataReceived
+    {
+        add => _events.AddData(value);
+        remove => _events.RemoveData(value);
+    }
 
-    public event EventHandler? Closed;
+    public event EventHandler? Closed
+    {
+        add => _events.AddClosed(value);
+        remove => _events.RemoveClosed(value);
+    }
 
     public static string[] PortNames()
     {
@@ -109,7 +121,7 @@ public sealed class SerialChannel : IShellChannel
                 var read = await _port.BaseStream.ReadAsync(buffer, _stop.Token);
                 if (read == 0)
                     break;
-                DataReceived?.Invoke(buffer.AsSpan(0, read).ToArray());
+                _events.RaiseData(buffer.AsSpan(0, read).ToArray());
             }
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException or InvalidOperationException or UnauthorizedAccessException)
@@ -136,9 +148,7 @@ public sealed class SerialChannel : IShellChannel
 
     private void Close()
     {
-        if (Interlocked.Exchange(ref _closed, 1) != 0)
-            return;
         _output.Writer.TryComplete();
-        Closed?.Invoke(this, EventArgs.Empty);
+        _events.RaiseClosed();
     }
 }

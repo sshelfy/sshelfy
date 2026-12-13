@@ -155,6 +155,61 @@ public sealed class SyncTests : IDisposable
         await Assert.ThrowsAsync<BackupPasswordException>(() => c.Sync.SyncAsync(_folder, "wrong"));
     }
 
+    [Fact]
+    public async Task A_missing_sync_file_deletes_nothing_and_is_written_again()
+    {
+        var (a, b) = await TwoSyncedDevicesAsync();
+        File.Delete(SyncService.PathIn(_folder));
+
+        await a.Sync.SyncAsync(_folder, Password);
+        await b.Sync.SyncAsync(_folder, Password);
+
+        Assert.Equal(2, a.Catalog.Hosts.Count);
+        Assert.Equal(2, b.Catalog.Hosts.Count);
+        Assert.True(File.Exists(SyncService.PathIn(_folder)));
+    }
+
+    [Fact]
+    public async Task A_missing_folder_is_reported_instead_of_started_over()
+    {
+        var (a, _) = await TwoSyncedDevicesAsync();
+        Directory.Delete(_folder, recursive: true);
+
+        await Assert.ThrowsAsync<DirectoryNotFoundException>(() => a.Sync.SyncAsync(_folder, Password));
+
+        Assert.Equal(2, a.Catalog.Hosts.Count);
+        Assert.False(Directory.Exists(_folder));
+    }
+
+    /// <summary>Two devices wrote while offline and the cloud kept the file that lacks the other one's changes.</summary>
+    [Fact]
+    public async Task An_older_file_put_back_by_the_cloud_neither_deletes_nor_reverts()
+    {
+        var (a, b) = await TwoSyncedDevicesAsync();
+        var path = SyncService.PathIn(_folder);
+        var web = a.Catalog.Hosts.Single(h => h.Name == "web");
+        var db = a.Catalog.Hosts.Single(h => h.Name == "db");
+        var older = await File.ReadAllBytesAsync(path);
+
+        await a.Catalog.SaveHostAsync(new HostProfile { Name = "new", Address = "10.0.0.4", Username = "root" });
+        await a.Catalog.SaveHostAsync(web with { Port = 2222 });
+        await a.Catalog.DeleteHostAsync(db.Id);
+        await a.Sync.SyncAsync(_folder, Password);
+
+        await File.WriteAllBytesAsync(path, older);
+        await b.Catalog.SaveHostAsync(new HostProfile { Name = "from-b", Address = "10.0.0.5", Username = "root" });
+        await b.Sync.SyncAsync(_folder, Password);
+        await a.Sync.SyncAsync(_folder, Password);
+        await b.Sync.SyncAsync(_folder, Password);
+
+        foreach (var device in new[] { a, b })
+        {
+            Assert.Equal(["from-b", "new", "web"], device.Catalog.Hosts.Select(h => h.Name).Order());
+            Assert.Equal(2222, device.Catalog.FindHost(web.Id)!.Port);
+        }
+        Assert.True((await a.Sync.SyncAsync(_folder, Password)).NothingChanged);
+    }
+
     private async Task<(Device A, Device B)> TwoSyncedDevicesAsync()
     {
         var a = new Device();

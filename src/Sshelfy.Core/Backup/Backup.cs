@@ -32,7 +32,14 @@ public sealed record BackupContent
     public List<Snippet> Snippets { get; init; } = [];
 
     public AppSettings? Settings { get; init; }
+
+    /// <summary>Sync files only: the version of every item ("host:id"), including the deleted ones.</summary>
+    public Dictionary<string, SyncVersion>? SyncVersions { get; init; }
 }
+
+/// <param name="Version">Goes up with every change, so an older copy of the file is recognised.</param>
+/// <param name="DeletedAt">When the item was deleted; null while it exists.</param>
+public sealed record SyncVersion(long Version, DateTimeOffset? DeletedAt);
 
 /// <summary>Reads and writes password-protected backup files.</summary>
 public interface IBackupFile

@@ -127,7 +127,13 @@ public static partial class AnsibleInventory
                         if (i > 0)
                             vars[token[..i]] = Unquote(token[(i + 1)..]);
                     }
-                    addHost(section, tokens[0], vars);
+                    var pattern = tokens[0];
+                    if (HostWithPort().Match(pattern) is { Success: true } m)
+                    {
+                        pattern = m.Groups[1].Value;
+                        vars.TryAdd("ansible_port", m.Groups[2].Value);
+                    }
+                    addHost(section, pattern, vars);
                     break;
             }
         }
@@ -162,6 +168,14 @@ public static partial class AnsibleInventory
             while (stack[^1].Indent >= indent)
                 stack.RemoveAt(stack.Count - 1);
             var node = new Node(key, value.Length == 0 || value is "{}" or "~" or "null" ? null : Unquote(value), []);
+            if (value.StartsWith('{') && !value.StartsWith("{{", StringComparison.Ordinal) && value != "{}")
+            {
+                var position = 0;
+                if (InlineMap(value, ref position) is { } entries && value[position..].Trim().Length == 0)
+                    node = new Node(key, null, entries);
+                else
+                    warnings.Add($"{key}: could not read \"{value}\"; check this entry.");
+            }
             stack[^1].Node.Children.Add(node);
             stack.Add((indent, node));
         }
@@ -195,7 +209,79 @@ public static partial class AnsibleInventory
             Group(top);
     }
 
+    /// <summary>"{ansible_host: 10.0.0.5, vars: {a: b}}" from its opening brace; null when it is not a map like that.</summary>
+    private static List<Node>? InlineMap(string text, ref int position)
+    {
+        var entries = new List<Node>();
+        position++; // {
+        while (true)
+        {
+            SkipSpaces(text, ref position);
+            if (position < text.Length && text[position] == '}')
+            {
+                position++;
+                return entries;
+            }
+
+            if (Scalar(text, ref position, ":,}") is not { Length: > 0 } key)
+                return null;
+            string? value = null;
+            List<Node> children = [];
+            if (position < text.Length && text[position] == ':')
+            {
+                position++;
+                SkipSpaces(text, ref position);
+                if (position < text.Length && text[position] == '{')
+                {
+                    if (InlineMap(text, ref position) is not { } nested)
+                        return null;
+                    children = nested;
+                }
+                else
+                {
+                    value = Scalar(text, ref position, ",}") is { Length: > 0 } v && v is not ("~" or "null") ? v : null;
+                }
+            }
+            entries.Add(new Node(key, value, children));
+
+            SkipSpaces(text, ref position);
+            if (position >= text.Length)
+                return null;
+            if (text[position] == ',')
+                position++;
+            else if (text[position] != '}')
+                return null;
+        }
+    }
+
+    private static string? Scalar(string text, ref int position, string ends)
+    {
+        if (position < text.Length && text[position] is '"' or '\'')
+        {
+            var close = text.IndexOf(text[position], position + 1);
+            if (close < 0)
+                return null;
+            var quoted = text[(position + 1)..close];
+            position = close + 1;
+            return quoted;
+        }
+        var start = position;
+        while (position < text.Length && !ends.Contains(text[position]))
+            position++;
+        return text[start..position].Trim();
+    }
+
+    private static void SkipSpaces(string text, ref int position)
+    {
+        while (position < text.Length && char.IsWhiteSpace(text[position]))
+            position++;
+    }
+
     // ------------------------------------------------------------------ helpers
+
+    /// <summary>"web1.example.com:5309" or "web[01:03]:2222"; not an IPv6 address.</summary>
+    [GeneratedRegex(@"^((?:[^:\[\]]|\[[^\]]*\])+):(\d+)$")]
+    private static partial Regex HostWithPort();
 
     private static IEnumerable<string> GroupsOf(string host, Dictionary<string, List<string>> groupHosts, Dictionary<string, List<string>> parents)
     {

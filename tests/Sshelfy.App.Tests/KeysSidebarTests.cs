@@ -74,6 +74,49 @@ public sealed class KeysSidebarTests : IDisposable
         Assert.Null(Assert.Single(catalog.Hosts).KeyId);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Deleting_a_key_needs_the_vault_so_nothing_stays_behind(bool unlocks)
+    {
+        var vault = new FakeVault();
+        await vault.SetAsync(SecretKeys.KeyMaterial(Key.Id), "material", TestContext.Current.CancellationToken);
+        var hosts = new MemoryHosts();
+        await hosts.SaveAsync(new HostCatalogData { Keys = [Key] }, TestContext.Current.CancellationToken);
+        var catalog = new HostCatalog(hosts, vault, new NoKeys());
+        await catalog.InitializeAsync(TestContext.Current.CancellationToken);
+        vault.State = VaultState.Locked;
+        var keys = new KeyService(null!, null!, catalog, vault, new AskingVaultGate(vault, unlocks), new ScriptedDialogs(), new NoClipboard(), new DirectResolver(), null!, new StatusBarViewModel(), new SaveTo(null));
+
+        await keys.DeleteAsync(Key);
+
+        Assert.Equal(unlocks, catalog.Keys.Count == 0);
+        Assert.Equal(unlocks, await vault.GetAsync(SecretKeys.KeyMaterial(Key.Id), TestContext.Current.CancellationToken) is null);
+    }
+
+    [Fact]
+    public async Task An_exported_private_key_is_readable_only_by_this_user()
+    {
+        var path = Path.Combine(_dir, "laptop");
+        await File.WriteAllTextAsync(path, "an older file", TestContext.Current.CancellationToken);
+        var (sidebar, _, _, _) = await CreateAsync(path);
+
+        await sidebar.ExportPrivateKeyCommand.ExecuteAsync(sidebar.Keys[0]);
+
+        if (OperatingSystem.IsWindows())
+        {
+            var security = new FileInfo(path).GetAccessControl();
+            Assert.True(security.AreAccessRulesProtected);
+            var rule = Assert.Single(security.GetAccessRules(true, true, typeof(System.Security.Principal.SecurityIdentifier)).Cast<System.Security.AccessControl.FileSystemAccessRule>());
+            Assert.Equal(System.Security.Principal.WindowsIdentity.GetCurrent().User, rule.IdentityReference);
+        }
+        else
+        {
+            Assert.Equal(UnixFileMode.UserRead | UnixFileMode.UserWrite, File.GetUnixFileMode(path));
+        }
+        Assert.StartsWith("-----BEGIN OPENSSH PRIVATE KEY-----", await File.ReadAllTextAsync(path, TestContext.Current.CancellationToken));
+    }
+
     [Fact]
     public async Task Forgetting_a_known_host_removes_only_that_key()
     {

@@ -167,7 +167,8 @@ internal sealed class SessionLauncher : ISessionLauncher
             return;
         var folder = terminal.WorkingDirectory ?? sftp.CurrentPath;
         sftp.Upload(paths, folder);
-        _status.Set(paths.Count == 1 ? Loc.F("Uploading {0} to {1}", Path.GetFileName(paths[0]), folder) : Loc.F("Uploading {0} items to {1}", paths.Count, folder), StatusLevel.Busy);
+        var destination = $"{terminal.Host.DisplayName}:{folder}";
+        _status.Set(paths.Count == 1 ? Loc.F("Uploading {0} to {1}", Path.GetFileName(paths[0]), destination) : Loc.F("Uploading {0} items to {1}", paths.Count, destination), StatusLevel.Busy);
     }
 
     private SftpTabViewModel CreateSftp(HostProfile host, string? password, string? startPath)

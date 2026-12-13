@@ -99,6 +99,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
     private readonly ISshConnectionFactory _connections;
     private readonly IDialogService _dialogs;
     private readonly IClipboardService _clipboard;
+    private readonly Sshelfy.Core.Abstractions.IKnownHostsStore? _knownHosts;
     private CancellationTokenSource? _run;
 
     public RunOnHostsTabViewModel(
@@ -108,8 +109,10 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         IConnectionResolver resolver,
         ISshConnectionFactory connections,
         IDialogService dialogs,
-        IClipboardService clipboard)
+        IClipboardService clipboard,
+        Sshelfy.Core.Abstractions.IKnownHostsStore? knownHosts = null)
     {
+        _knownHosts = knownHosts;
         _resolver = resolver;
         _connections = connections;
         _dialogs = dialogs;
@@ -278,7 +281,12 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
                 }
 
                 await slots.WaitAsync(token);
-                running.Add(RunOneAsync(target, resolved, command, slots, token));
+                var connected = new TaskCompletionSource();
+                running.Add(RunOneAsync(target, resolved, command, slots, connected, token));
+
+                // A new host asks to trust its key, and the connection times out if that question waits behind others.
+                if (_knownHosts is not null && (await _knownHosts.FindAsync(resolved.Address, resolved.Port, token)).Count == 0)
+                    await connected.Task;
             }
 
             await Task.WhenAll(running);
@@ -297,7 +305,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         }
     }
 
-    private async Task RunOneAsync(RunTargetViewModel target, ConnectionTarget resolved, string command, SemaphoreSlim slots, CancellationToken token)
+    private async Task RunOneAsync(RunTargetViewModel target, ConnectionTarget resolved, string command, SemaphoreSlim slots, TaskCompletionSource connected, CancellationToken token)
     {
         var clock = Stopwatch.StartNew();
         target.State = RunState.Running;
@@ -305,6 +313,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         try
         {
             await using var connection = await _connections.ConnectAsync(resolved, token);
+            connected.TrySetResult();
             var result = await connection.RunCommandAsync(command, token);
             var output = string.IsNullOrEmpty(result.Error) ? result.Output
                 : string.IsNullOrEmpty(result.Output) ? result.Error
@@ -321,6 +330,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         }
         finally
         {
+            connected.TrySetResult();
             slots.Release();
         }
     }

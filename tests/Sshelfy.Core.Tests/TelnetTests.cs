@@ -86,6 +86,27 @@ public sealed class TelnetTests
         await channel.DisposeAsync();
     }
 
+    /// <summary>The terminal tab subscribes after the connection is made; a fast server has already spoken (and hung up) by then.</summary>
+    [Fact]
+    public async Task Output_and_the_end_are_kept_until_someone_listens()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var accept = listener.AcceptTcpClientAsync();
+        await using var channel = await TelnetChannel.ConnectAsync("127.0.0.1", ((IPEndPoint)listener.LocalEndpoint).Port, 80, 24);
+        using (var server = await accept)
+            await server.GetStream().WriteAsync("Too many users, try later"u8.ToArray());
+        await Task.Delay(300);
+
+        var text = new StringBuilder();
+        var closed = new TaskCompletionSource();
+        channel.DataReceived += data => text.Append(Encoding.ASCII.GetString(data));
+        channel.Closed += (_, _) => closed.TrySetResult();
+
+        await closed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.Equal("Too many users, try later", text.ToString());
+    }
+
     [Fact]
     public async Task An_unreachable_server_is_reported()
     {

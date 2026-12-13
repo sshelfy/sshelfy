@@ -11,7 +11,7 @@
         <StackPanel>
             <TextBlock Classes="label" Text="{l:Tr 'Sync folder'}" />
             <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <TextBox Height="30" Text="{Binding Folder}" PlaceholderText="{l:Tr 'e.g. C:\Users\you\OneDrive\sshelfy'}" />
+                <TextBox Height="30" Text="{Binding Folder}" PlaceholderText="{l:Tr 'e.g. C:\\Users\\you\\OneDrive\\sshelfy'}" />
                 <Button Grid.Column="1" Height="30" Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Choose…'}" Command="{Binding ChooseFolderCommand}" />
             </Grid>
         </StackPanel>

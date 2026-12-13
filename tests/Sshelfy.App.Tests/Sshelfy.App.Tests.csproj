@@ -23,6 +23,11 @@
     <ProjectReference Include="..\..\src\Sshelfy.App\Sshelfy.App.csproj" />
   </ItemGroup>
 
+  <!-- Uses the Windows-only project. -->
+  <ItemGroup Condition="!$([MSBuild]::IsOSPlatform('Windows'))">
+    <Compile Remove="ConPtyTests.cs" />
+  </ItemGroup>
+
   <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>

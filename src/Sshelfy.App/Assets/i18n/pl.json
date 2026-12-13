@@ -1,6 +1,9 @@
 {
+  "(no output)": "(brak wyjścia)",
   ", encrypted with your vault key": ", zaszyfrowane kluczem z sejfu",
+  ", {0} changed on both devices (kept this device’s version)": ", zmienione na obu urządzeniach: {0} (zostaje wersja z tego urządzenia)",
   "0 keeps them forever.": "0 przechowuje je bezterminowo.",
+  "1 host uses it and will need another way to log in.": "Używa go 1 host, który będzie potrzebował innego sposobu logowania.",
   "A SOCKS5 proxy on this computer; traffic leaves through the server (ssh -D).": "Proxy SOCKS5 na tym komputerze; ruch wychodzi przez serwer (ssh -D).",
   "A command on this PC (cmd.exe); the connection stops if it fails. SSHELFY_HOST, SSHELFY_PORT and SSHELFY_USER are set.": "Polecenie na tym komputerze (cmd.exe); jeśli się nie powiedzie, połączenie zostanie przerwane. Ustawiane są SSHELFY_HOST, SSHELFY_PORT i SSHELFY_USER.",
   "A free, open-source SSH and SFTP client. Released under the MIT License.": "Darmowy klient SSH i SFTP o otwartym kodzie. Wydany na licencji MIT.",
@@ -150,6 +153,7 @@
   "Delete the recording of {0} from {1:yyyy-MM-dd HH:mm}?": "Usunąć nagranie {0} z {1:yyyy-MM-dd HH:mm}?",
   "Delete {0} from the vault? {1} This cannot be undone.": "Usunąć {0} z sejfu? {1} Tego nie można cofnąć.",
   "Delete {0} from this computer? This cannot be undone.": "Usunąć {0} z tego komputera? Tego nie można cofnąć.",
+  "Deleted {0}": "Usunięto: {0}",
   "Diagnostic log": "Dziennik diagnostyczny",
   "Diagnostics": "Diagnostyka",
   "Different host key type": "Inny typ klucza hosta",
@@ -749,6 +753,7 @@
   "Unlock the vault to see commands from earlier sessions. New commands are kept and added when it opens.": "Odblokuj sejf, aby zobaczyć polecenia z wcześniejszych sesji. Nowe polecenia są zachowywane i dodane po otwarciu sejfu.",
   "Unlock the vault to sync.": "Odblokuj sejf, aby zsynchronizować.",
   "Unlock the vault to use the key for {0}.": "Odblokuj sejf, aby użyć klucza dla {0}.",
+  "Unlock the vault to use the proxy password for {0}.": "Odblokuj sejf, aby użyć hasła proxy dla {0}.",
   "Unlock the vault to use the saved password for {0}.": "Odblokuj sejf, aby użyć zapisanego hasła dla {0}.",
   "Unlock vault": "Odblokuj sejf",
   "Unlock vault automatically": "Odblokowuj sejf automatycznie",
@@ -811,5 +816,7 @@
   "e.g. web, eu-west": "np. web, eu-west",
   "git and ssh on the server use your local keys.": "git i ssh na serwerze używają Twoich lokalnych kluczy.",
   "hostname or IP": "nazwa hosta lub IP",
-  "{0}  ·  About": "{0}  ·  O programie"
+  "sshelfy cannot write to its own folder. Download the new version from the release page.": "sshelfy nie może zapisywać w swoim folderze. Pobierz nową wersję ze strony wydania.",
+  "{0}  ·  About": "{0}  ·  O programie",
+  "{0} hosts use it and will need another way to log in.": "Hosty, które go używają ({0}), będą potrzebowały innego sposobu logowania."
 }

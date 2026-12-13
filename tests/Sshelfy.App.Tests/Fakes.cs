@@ -107,6 +107,22 @@ internal sealed class OpenVaultGate : IVaultGate
     public Task<bool> EnsureUnlockedAsync(string? reason = null) => Task.FromResult(true);
 }
 
+/// <summary>Unlocks a locked vault when asked, or refuses (the user cancelled).</summary>
+internal sealed class AskingVaultGate(FakeVault vault, bool unlocks = true) : IVaultGate
+{
+    public int Asked { get; private set; }
+
+    public Task<bool> EnsureUnlockedAsync(string? reason = null)
+    {
+        if (vault.State == VaultState.Unlocked)
+            return Task.FromResult(true);
+        Asked++;
+        if (unlocks)
+            vault.State = VaultState.Unlocked;
+        return Task.FromResult(unlocks);
+    }
+}
+
 /// <summary>Answers every dialog with a fixed result instead of showing it.</summary>
 internal sealed class ScriptedDialogs : IDialogService
 {

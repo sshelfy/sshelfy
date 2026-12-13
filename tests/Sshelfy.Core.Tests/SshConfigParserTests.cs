@@ -167,6 +167,35 @@ public sealed class KnownHostsVerifierTests
         Assert.Equal(2, (await _store.FindAsync("h", 22)).Count);
     }
 
+    [Fact]
+    public async Task Only_one_question_is_open_at_a_time()
+    {
+        var prompt = new SlowPrompt();
+        var verifier = new KnownHostsVerifier(_store, prompt);
+
+        var first = verifier.VerifyAsync("a", 22, "ssh-ed25519", "SHA256:a");
+        var second = verifier.VerifyAsync("b", 22, "ssh-ed25519", "SHA256:b");
+        var same = verifier.VerifyAsync("a", 22, "ssh-ed25519", "SHA256:a");
+        Assert.Equal(["a"], prompt.Asked);
+
+        prompt.Answer.SetResult(true);
+        Assert.All(await Task.WhenAll(first, second, same), Assert.True);
+        Assert.Equal(["a", "b"], prompt.Asked); // the second connection to "a" uses the first answer
+    }
+
+    private sealed class SlowPrompt : IHostKeyPrompt
+    {
+        public List<string> Asked { get; } = [];
+
+        public TaskCompletionSource<bool> Answer { get; } = new();
+
+        public Task<bool> ConfirmAsync(HostKeyChallenge challenge)
+        {
+            Asked.Add(challenge.Host);
+            return Answer.Task;
+        }
+    }
+
     private sealed class RecordingPrompt : IHostKeyPrompt
     {
         public HostKeyChallenge? Last { get; private set; }
