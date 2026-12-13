@@ -18,8 +18,9 @@ public static class DataLocation
     public static bool IsPortable => Current.Portable;
 
     /// <summary>The data folder in use.</summary>
+    /// <remarks>Create: without it the path is empty on a new Linux account that has no ~/.config yet.</remarks>
     public static string Directory =>
-        Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "sshelfy");
+        Override ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData, Environment.SpecialFolderOption.Create), "sshelfy");
 
     public static (string? Override, bool Portable) Resolve(string? environmentValue, string? programDirectory)
     {
