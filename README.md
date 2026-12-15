@@ -48,7 +48,7 @@ be turned off in Settings) and the Hetzner Cloud or DigitalOcean API if you impo
 - Command palette (Ctrl+Shift+P) for hosts, snippets, recent commands and actions
 - Start from the command line or a link: `sshelfy prod-db`, `sshelfy user@host:port`, `ssh://user@host` (one window: later launches hand over to it)
 - SFTP browser: folder tree + file list, two-panel mode (this computer next to the server, F5 / drag to copy), upload/download with progress, drag and drop from the OS, move by dragging onto folders, remote text editor with line numbers and syntax highlighting, follows the terminal's current folder
-- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP, MobaXterm, Ansible inventories, Hetzner Cloud and DigitalOcean
+- Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP, MobaXterm, Ansible inventories, Hetzner Cloud, DigitalOcean and Proxmox VE (read over SSH)
 - Run a command on many hosts at once, with a table of exit codes and output
 - Containers tab (docker or podman): list, logs, a shell inside, start, stop and restart
 - Sync of hosts, keys, passwords and snippets between devices through one encrypted file in a folder you already sync (OneDrive, Dropbox, Syncthing…)

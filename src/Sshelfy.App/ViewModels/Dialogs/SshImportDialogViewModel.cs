@@ -61,6 +61,8 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     private string? _ansibleInventory;
     private readonly Dictionary<ImportSource, SshConfigParseResult> _cloud = [];
     private readonly Func<CloudProvider, string, CancellationToken, Task<SshConfigParseResult>> _fetchCloud;
+    private readonly Func<HostProfile, CancellationToken, Task<SshConfigParseResult>>? _fetchProxmox;
+    private HostProfile? _proxmoxLoadedFrom;
 
     private const long MaxInventorySize = 4 * 1024 * 1024;
 
@@ -79,8 +81,10 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         string configPath,
         IForeignSessionStore? sessions = null,
         IFilePickerService? files = null,
-        Func<CloudProvider, string, CancellationToken, Task<SshConfigParseResult>>? fetchCloud = null)
+        Func<CloudProvider, string, CancellationToken, Task<SshConfigParseResult>>? fetchCloud = null,
+        Func<HostProfile, CancellationToken, Task<SshConfigParseResult>>? fetchProxmox = null)
     {
+        _fetchProxmox = fetchProxmox;
         _fetchCloud = fetchCloud ?? ((provider, token, ct) => CloudInventory.FetchAsync(provider, token, CloudHttp.Value, ct));
         _importer = importer;
         _catalog = catalog;
@@ -92,6 +96,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
 
         Sources = (sessions?.Available ?? [ImportSource.OpenSsh])
             .Concat([ImportSource.Ansible, ImportSource.Hetzner, ImportSource.DigitalOcean])
+            .Concat(fetchProxmox is null ? [] : [ImportSource.Proxmox])
             .Select(s => new ImportSourceOption(s, s switch
             {
                 ImportSource.PuTTY => "PuTTY",
@@ -100,9 +105,14 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
                 ImportSource.Ansible => Loc.T("Ansible inventory"),
                 ImportSource.Hetzner => Loc.T("Hetzner Cloud"),
                 ImportSource.DigitalOcean => "DigitalOcean",
+                ImportSource.Proxmox => "Proxmox VE",
                 _ => Loc.T("SSH config"),
             }))
             .ToList();
+        ProxmoxNodes = catalog.Hosts.OrderBy(h => h.Name, StringComparer.CurrentCultureIgnoreCase).ToList();
+        SelectedProxmoxNode = ProxmoxNodes.FirstOrDefault(h => h.Name.Contains("pve", StringComparison.OrdinalIgnoreCase)
+                                                               || h.Name.Contains("proxmox", StringComparison.OrdinalIgnoreCase))
+                              ?? ProxmoxNodes.FirstOrDefault();
         SelectedSource = Sources[0];
     }
 
@@ -115,7 +125,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     public bool HasSeveralSources => Sources.Count > 1;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(CanChooseFile), nameof(NewGroupName), nameof(IsCloud), nameof(CloudHelp))]
+    [NotifyPropertyChangedFor(nameof(CanChooseFile), nameof(NewGroupName), nameof(IsCloud), nameof(CloudHelp), nameof(IsProxmox))]
     public partial ImportSourceOption SelectedSource { get; set; }
 
     /// <summary>The source is a cloud API: the dialog asks for a token and loads on demand.</summary>
@@ -130,8 +140,31 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     public partial string CloudToken { get; set; } = string.Empty;
 
     [ObservableProperty]
-    [NotifyCanExecuteChangedFor(nameof(LoadCloudCommand))]
+    [NotifyCanExecuteChangedFor(nameof(LoadCloudCommand), nameof(LoadProxmoxCommand))]
     public partial bool IsFetching { get; private set; }
+
+    /// <summary>The source is a Proxmox VE node: the dialog reads it over SSH through a saved host.</summary>
+    public bool IsProxmox => SelectedSource.Source == ImportSource.Proxmox;
+
+    /// <summary>Saved hosts the Proxmox node can be read through.</summary>
+    public IReadOnlyList<HostProfile> ProxmoxNodes { get; }
+
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(LoadProxmoxCommand))]
+    public partial HostProfile? SelectedProxmoxNode { get; set; }
+
+    /// <summary>
+    /// Imported guests connect through the node (as a jump host), for guests on a network only the node reaches.
+    /// Loading turns it on when the guests are outside the node's network; the user can still change it.
+    /// </summary>
+    [ObservableProperty]
+    public partial bool ProxmoxThroughNode { get; set; }
+
+    partial void OnProxmoxThroughNodeChanged(bool value)
+    {
+        if (IsProxmox)
+            Load();
+    }
 
     /// <summary>Why the last cloud request failed.</summary>
     [ObservableProperty]
@@ -155,6 +188,10 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         (ImportSource.Ansible, true) => Loc.T("The inventory has no hosts sshelfy can connect to."),
         (ImportSource.Hetzner or ImportSource.DigitalOcean, false) => CloudError ?? Loc.T("Paste an API token and choose Load."),
         (ImportSource.Hetzner or ImportSource.DigitalOcean, true) => Loc.T("The account has no servers."),
+        (ImportSource.Proxmox, false) => CloudError ?? (ProxmoxNodes.Count == 0
+            ? Loc.T("Save the Proxmox node as a host first, then import its guests here.")
+            : Loc.T("Choose the saved host of a Proxmox node and choose Load.")),
+        (ImportSource.Proxmox, true) => Loc.T("The node has no virtual machines or containers with an IP address."),
         _ => Loc.F("No SSH sessions from {0} were found.", SelectedSource.Name),
     };
 
@@ -162,6 +199,9 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     public bool CanChooseFile => SelectedSource.Source is ImportSource.MobaXterm or ImportSource.Ansible && _files is not null;
 
     public bool HasCandidates => Items.Count > 0;
+
+    /// <summary>Only the file-based sources bring key files along; a cloud or Proxmox list has none.</summary>
+    public bool ShowsKeyHint => HasCandidates && !IsCloud && !IsProxmox;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasWarnings), nameof(WarningsText))]
@@ -202,7 +242,11 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         var n => Loc.F("Import {0} hosts", n),
     };
 
-    partial void OnSelectedSourceChanged(ImportSourceOption value) => Load();
+    partial void OnSelectedSourceChanged(ImportSourceOption value)
+    {
+        LoadProxmoxCommand.NotifyCanExecuteChanged();
+        Load();
+    }
 
     private void Load()
     {
@@ -219,6 +263,14 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
             var loaded = _cloud.GetValueOrDefault(source);
             scan = _importer.ScanForeign(loaded ?? new SshConfigParseResult([], []), sourceFound: loaded is not null);
             SourcePath = loaded is null ? string.Empty : $"{loaded.Hosts.Count} servers in the account";
+        }
+        else if (IsProxmox)
+        {
+            var loaded = _cloud.GetValueOrDefault(source);
+            if (loaded is not null && ProxmoxThroughNode && _proxmoxLoadedFrom is { } node)
+                loaded = loaded with { Hosts = loaded.Hosts.Select(h => h with { ProxyJump = JumpSpec(node) }).ToList() };
+            scan = _importer.ScanForeign(loaded ?? new SshConfigParseResult([], []), sourceFound: loaded is not null);
+            SourcePath = loaded is null || _proxmoxLoadedFrom is null ? string.Empty : Loc.F("{0} guests on {1}", loaded.Hosts.Count, _proxmoxLoadedFrom.Name);
         }
         else if (source == ImportSource.OpenSsh || _sessions is null)
         {
@@ -259,6 +311,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         SelectedGroup = Groups[0];
 
         OnPropertyChanged(nameof(HasCandidates));
+        OnPropertyChanged(nameof(ShowsKeyHint));
         OnPropertyChanged(nameof(EmptyText));
         RefreshCounts();
     }
@@ -320,6 +373,55 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
             IsFetching = false;
         }
         if (SelectedSource.Source == source)
+            Load();
+    }
+
+    /// <summary>"user@address:port", which the importer matches to the saved node host.</summary>
+    private static string JumpSpec(HostProfile node) =>
+        $"{(string.IsNullOrEmpty(node.Username) ? string.Empty : node.Username + "@")}{node.Address}:{node.Port}";
+
+    /// <summary>The node's addresses, to compare with the guests'; empty when its name does not resolve.</summary>
+    private static async Task<IReadOnlyList<System.Net.IPAddress>> NodeAddressesAsync(string address)
+    {
+        if (System.Net.IPAddress.TryParse(address, out var ip))
+            return [ip];
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            return await System.Net.Dns.GetHostAddressesAsync(address, timeout.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException or ArgumentException)
+        {
+            return [];
+        }
+    }
+
+    private bool CanLoadProxmox => IsProxmox && !IsFetching && SelectedProxmoxNode is not null && _fetchProxmox is not null;
+
+    [RelayCommand(CanExecute = nameof(CanLoadProxmox))]
+    private async Task LoadProxmox()
+    {
+        var node = SelectedProxmoxNode!;
+        IsFetching = true;
+        CloudError = null;
+        try
+        {
+            var loaded = await _fetchProxmox!(node, CancellationToken.None);
+            _cloud[ImportSource.Proxmox] = loaded;
+            _proxmoxLoadedFrom = node;
+            ProxmoxThroughNode = node.JumpHostId is not null
+                                 || ProxmoxInventory.GuestsNeedNode(await NodeAddressesAsync(node.Address), loaded.Hosts.Select(h => h.HostName));
+        }
+        catch (CloudInventoryException ex)
+        {
+            _cloud.Remove(ImportSource.Proxmox);
+            CloudError = ex.Message;
+        }
+        finally
+        {
+            IsFetching = false;
+        }
+        if (IsProxmox)
             Load();
     }
 

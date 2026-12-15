@@ -5,6 +5,14 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Import from Proxmox VE: choose the saved host of a node, and sshelfy reads its virtual machines and containers
+  (the whole cluster) over SSH with pvesh. Addresses come from running containers, the QEMU guest agent or a
+  static address in the configuration; containers log in as root, virtual machines as their cloud-init user.
+  The guests can connect through the node as a jump host, which is turned on by itself when they are on another
+  network than the node.
+
 ## [1.1.0] - 2026-12-15
 
 ### Hosts and connections
