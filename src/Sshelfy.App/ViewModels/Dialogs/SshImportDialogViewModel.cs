@@ -153,7 +153,10 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     [NotifyCanExecuteChangedFor(nameof(LoadProxmoxCommand))]
     public partial HostProfile? SelectedProxmoxNode { get; set; }
 
-    /// <summary>Imported guests connect through the node (as a jump host), for guests on a network only the node reaches.</summary>
+    /// <summary>
+    /// Imported guests connect through the node (as a jump host), for guests on a network only the node reaches.
+    /// Loading turns it on when the guests are outside the node's network; the user can still change it.
+    /// </summary>
     [ObservableProperty]
     public partial bool ProxmoxThroughNode { get; set; }
 
@@ -377,6 +380,22 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
     private static string JumpSpec(HostProfile node) =>
         $"{(string.IsNullOrEmpty(node.Username) ? string.Empty : node.Username + "@")}{node.Address}:{node.Port}";
 
+    /// <summary>The node's addresses, to compare with the guests'; empty when its name does not resolve.</summary>
+    private static async Task<IReadOnlyList<System.Net.IPAddress>> NodeAddressesAsync(string address)
+    {
+        if (System.Net.IPAddress.TryParse(address, out var ip))
+            return [ip];
+        try
+        {
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(3));
+            return await System.Net.Dns.GetHostAddressesAsync(address, timeout.Token);
+        }
+        catch (Exception ex) when (ex is System.Net.Sockets.SocketException or OperationCanceledException or ArgumentException)
+        {
+            return [];
+        }
+    }
+
     private bool CanLoadProxmox => IsProxmox && !IsFetching && SelectedProxmoxNode is not null && _fetchProxmox is not null;
 
     [RelayCommand(CanExecute = nameof(CanLoadProxmox))]
@@ -387,8 +406,11 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         CloudError = null;
         try
         {
-            _cloud[ImportSource.Proxmox] = await _fetchProxmox!(node, CancellationToken.None);
+            var loaded = await _fetchProxmox!(node, CancellationToken.None);
+            _cloud[ImportSource.Proxmox] = loaded;
             _proxmoxLoadedFrom = node;
+            ProxmoxThroughNode = node.JumpHostId is not null
+                                 || ProxmoxInventory.GuestsNeedNode(await NodeAddressesAsync(node.Address), loaded.Hosts.Select(h => h.HostName));
         }
         catch (CloudInventoryException ex)
         {

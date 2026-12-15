@@ -91,6 +91,20 @@ public sealed class ProxmoxInventoryTests
         Assert.Equal("{\"a\":1}", details[(102, ProxmoxInventory.DetailKind.Config)]);
     }
 
+    [Theory]
+    [InlineData("192.168.1.10", "192.168.1.20,192.168.1.30", false)] // one home network: connect directly
+    [InlineData("192.168.1.10", "192.168.1.20,10.10.10.5", true)]    // a guest on the node's private bridge
+    [InlineData("127.0.0.1", "172.30.0.101", true)]                  // a forwarded port: only the node reaches them
+    [InlineData("203.0.113.7", "10.0.0.5", true)]                   // a rented server with guests behind it
+    [InlineData("2001:db8:1::10", "2001:db8:1::20", false)]
+    [InlineData("2001:db8:1::10", "192.168.1.20", true)]
+    [InlineData("", "192.168.1.20", true)]                          // the node's name did not resolve
+    public void Guests_outside_the_nodes_network_go_through_it(string node, string guests, bool expected)
+    {
+        var nodeAddresses = node.Length == 0 ? [] : new[] { System.Net.IPAddress.Parse(node) };
+        Assert.Equal(expected, ProxmoxInventory.GuestsNeedNode(nodeAddresses, guests.Split(',')));
+    }
+
     [Fact]
     public void Same_names_get_their_id_and_ipv6_is_the_fallback()
     {

@@ -264,6 +264,30 @@ public static partial class ProxmoxInventory
             return Str(doc.RootElement, "ciuser") is { Length: > 0 } user ? user : null;
     }
 
+    /// <summary>
+    /// Whether the guests should connect through the node: some guest is outside the node's own network (another
+    /// /24, or /64 for IPv6), or the node is only known by a loopback address (a forwarded port). Without any
+    /// address of the node there is nothing to compare, so the node is used, which reaches the guests either way.
+    /// </summary>
+    public static bool GuestsNeedNode(IReadOnlyList<IPAddress> nodeAddresses, IEnumerable<string> guestAddresses)
+    {
+        if (nodeAddresses.Count == 0 || nodeAddresses.Any(IPAddress.IsLoopback))
+            return true;
+        return guestAddresses.Any(g => !IPAddress.TryParse(g, out var guest) || !nodeAddresses.Any(n => SameNetwork(n, guest)));
+    }
+
+    private static bool SameNetwork(IPAddress a, IPAddress b)
+    {
+        if (a.IsIPv4MappedToIPv6)
+            a = a.MapToIPv4();
+        if (b.IsIPv4MappedToIPv6)
+            b = b.MapToIPv4();
+        if (a.AddressFamily != b.AddressFamily)
+            return false;
+        var prefix = a.AddressFamily == AddressFamily.InterNetwork ? 3 : 8; // /24 or /64
+        return a.GetAddressBytes().AsSpan(0, prefix).SequenceEqual(b.GetAddressBytes().AsSpan(0, prefix));
+    }
+
     private static readonly string[] IgnoredInterfaces = ["lo", "docker", "br-", "veth", "virbr", "cni", "flannel", "cali", "kube"];
 
     private static bool UsefulInterface(string? name) =>

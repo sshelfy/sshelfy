@@ -84,7 +84,7 @@ public sealed class ImportSourcesDialogTests
         await dialog.LoadProxmoxCommand.ExecuteAsync(null);
         Assert.Equal(node.Id, usedNode?.Id);
 
-        dialog.ProxmoxThroughNode = true;
+        Assert.True(dialog.ProxmoxThroughNode); // 10.0.0.5 is not on the node's network
         Assert.Equal("root@10.0.0.5 via root@192.0.2.10:22", Assert.Single(dialog.Items).Endpoint);
 
         var window = UiHelpers.Show(new SshImportDialogView { DataContext = dialog }, 560, 640);
@@ -95,6 +95,23 @@ public sealed class ImportSourcesDialogTests
         var guest = Assert.Single(catalog.Hosts, h => h.Name == "web");
         Assert.Equal(node.Id, guest.JumpHostId);
         Assert.Equal("Proxmox VE", catalog.Groups.Single(g => g.Id == guest.GroupId).Name);
+    }
+
+    [AvaloniaFact]
+    public async Task Proxmox_guests_on_the_nodes_network_connect_directly()
+    {
+        var catalog = new HostCatalog(new MemoryHosts(), new FakeVault(), new NoKeys());
+        await catalog.InitializeAsync();
+        await catalog.SaveHostAsync(new HostProfile { Name = "pve", Address = "192.168.1.10", Username = "root" });
+        var importer = new SshConfigImporter(catalog, new MemoryKnownHosts(), new NoSshFiles(), new NoKeys());
+        var dialog = new SshImportDialogViewModel(importer, catalog, new ScriptedDialogs(), new OpenVaultGate(), "~/.ssh/config", null, new NoFiles(),
+            fetchProxmox: (_, _) => Task.FromResult(new SshConfigParseResult([new SshConfigHost("web", "192.168.1.20", 22, "root", [], null)], [])));
+
+        dialog.SelectedSource = dialog.Sources.Single(s => s.Source == ImportSource.Proxmox);
+        await dialog.LoadProxmoxCommand.ExecuteAsync(null);
+
+        Assert.False(dialog.ProxmoxThroughNode);
+        Assert.Equal("root@192.168.1.20", Assert.Single(dialog.Items).Endpoint);
     }
 
     [AvaloniaFact]
