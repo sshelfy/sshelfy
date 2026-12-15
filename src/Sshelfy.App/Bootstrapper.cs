@@ -54,6 +54,7 @@ internal static class Bootstrapper
         services.AddSingleton<ISessionLauncher, SessionLauncher>();
         services.AddSingleton<IRunOnHostsLauncher, RunOnHostsLauncher>();
         services.AddSingleton<IContainersLauncher, ContainersLauncher>();
+        services.AddSingleton<IProxmoxInventoryService, ProxmoxInventoryService>();
         services.AddSingleton<IConnectionResolver, ConnectionResolver>();
         services.AddSingleton<IHostKeyPrompt, HostKeyPrompt>();
         services.AddSingleton<IClipboardService, ClipboardService>();
