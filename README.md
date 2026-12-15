@@ -29,7 +29,7 @@ be turned off in Settings) and the Hetzner Cloud or DigitalOcean API if you impo
 
 - Host list with nested groups, colors, tags, search and quick connect (`user@host:port`); production hosts are marked in red and ask before broadcast typing reaches them
 - SSH terminal in tabs: xterm-256color, truecolor, alternate screen (vim, htop, less), mouse reporting, scrollback, selection, copy/paste, find (with regex), reflow on resize
-- Server resources of the active session (CPU, memory, disk, uptime) in the status bar, read from /proc over a separate exec channel (Linux servers; can be turned off in Settings)
+- Server resources of the active session (CPU, memory, disk, uptime) in the status bar, read from /proc over a separate exec channel (Linux servers; can be turned off in Settings), and a server panel with gauges, two minutes of history, cores, top processes, filesystems and network interfaces
 - Terminal color schemes: built-in (Dracula, Nord, One Dark, Tokyo Night, Catppuccin, Gruvbox, Monokai, Solarized, GitHub Light) or imported from Windows Terminal, iTerm2 (.itermcolors) and base16 files, with a live preview in Settings
 - Highlight rules: regular expressions color matching terminal text (ERROR and WARN out of the box); a rule can notify when it matches in a background tab, and a long command finishing in the background is reported too (tab dot, status bar, taskbar flash)
 - Images in the terminal: DEC sixel (img2sixel, chafa, lsix) and the iTerm2 inline image protocol (imgcat), scrolling with the text

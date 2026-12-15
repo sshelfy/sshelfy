@@ -57,8 +57,24 @@ public sealed partial class SplitTabViewModel : TabViewModel
     public partial PaneNode Root { get; private set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(StatusDetail), nameof(IsRecording), nameof(ServerStats))]
+    [NotifyPropertyChangedFor(nameof(StatusDetail), nameof(IsRecording), nameof(ServerStats), nameof(ServerPanel))]
     public partial TabViewModel ActivePane { get; private set; }
+
+    public override ServerPanelViewModel? ServerPanel => ActivePane.ServerPanel;
+
+    private bool _wantsServerDetails;
+
+    /// <summary>Only the pane the panel shows reads the details.</summary>
+    public override bool WantsServerDetails
+    {
+        get => _wantsServerDetails;
+        set
+        {
+            _wantsServerDetails = value;
+            foreach (var pane in Panes)
+                pane.WantsServerDetails = value && pane == ActivePane;
+        }
+    }
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(BroadcastText))]
@@ -145,6 +161,7 @@ public sealed partial class SplitTabViewModel : TabViewModel
 
     partial void OnActivePaneChanged(TabViewModel value)
     {
+        WantsServerDetails = _wantsServerDetails;
         UpdatePaneActivity();
         UpdateTitle();
         ActivePaneChanged?.Invoke(this, EventArgs.Empty);
@@ -174,6 +191,7 @@ public sealed partial class SplitTabViewModel : TabViewModel
     {
         Panes.Remove(pane);
         pane.PropertyChanged -= OnPanePropertyChanged;
+        pane.WantsServerDetails = false;
         UpdateTitle();
     }
 

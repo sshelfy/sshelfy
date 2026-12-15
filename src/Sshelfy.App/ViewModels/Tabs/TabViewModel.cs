@@ -65,6 +65,12 @@ public abstract partial class TabViewModel : ViewModelBase, IAsyncDisposable
     /// <summary>Resource usage of the tab's server, shown in the status bar (null hides it).</summary>
     public virtual string? ServerStats => null;
 
+    /// <summary>The server panel's data for this tab's SSH session (null for tabs without one).</summary>
+    public virtual ServerPanelViewModel? ServerPanel => null;
+
+    /// <summary>Set while the server panel shows this tab, so the session reads the details more often.</summary>
+    public virtual bool WantsServerDetails { get; set; }
+
     public virtual bool IsConnected => false;
 
     public virtual bool CanClose => true;

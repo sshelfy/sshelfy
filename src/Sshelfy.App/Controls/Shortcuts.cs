@@ -14,6 +14,7 @@ public static class Shortcuts
     {
         ["ToggleSidebar"] = Pick(Key.B, Ctrl | Shift, Key.B, Cmd),
         ["ToggleBottomPanel"] = Pick(Key.J, Ctrl | Shift, Key.J, Cmd),
+        ["ToggleServerPanel"] = Pick(Key.M, Ctrl | Shift, Key.M, Cmd | Shift),
         ["FindInTerminal"] = Pick(Key.F, Ctrl | Shift, Key.F, Cmd),
         ["CommandPalette"] = Pick(Key.P, Ctrl | Shift, Key.P, Cmd | Shift),
         ["PaletteAlternate"] = Pick(Key.Enter, Ctrl, Key.Enter, Cmd),

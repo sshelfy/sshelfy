@@ -13,6 +13,9 @@ public sealed record AppSettings
     public bool IsBottomPanelOpen { get; init; }
     public double BottomPanelHeight { get; init; } = 200;
 
+    public bool IsServerPanelOpen { get; init; }
+    public double ServerPanelWidth { get; init; } = 300;
+
     public string TerminalFontFamily { get; init; } = "Cascadia Mono, Consolas, SF Mono, Menlo, DejaVu Sans Mono, monospace";
     public double TerminalFontSize { get; init; } = 13;
     public int TerminalScrollbackLines { get; init; } = 5000;

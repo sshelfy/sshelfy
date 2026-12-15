@@ -565,13 +565,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             Highlighter = new TerminalHighlighter(settings.HighlightRules);
         }
 
-        if (settings.ShowServerStats != (_statsCts is not null))
-        {
-            if (settings.ShowServerStats && State == SessionState.Connected)
-                StartServerStats();
-            else
-                StopServerStats();
-        }
+        UpdateServerStats();
     });
 
     // ---------------------------------------------------------------- highlights and notifications
@@ -684,10 +678,31 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     // ---------------------------------------------------------------- server resources
 
     private static readonly TimeSpan StatsInterval = TimeSpan.FromSeconds(5);
+    private static readonly TimeSpan DetailsInterval = TimeSpan.FromSeconds(1); // the details probe itself takes a second
+    private readonly ServerPanelViewModel _serverPanel = new();
+    private readonly SemaphoreSlim _statsWake = new(0, 1);
     private CancellationTokenSource? _statsCts;
     private string? _serverStats;
+    private bool _wantsServerDetails;
 
     public override string? ServerStats => _serverStats;
+
+    public override ServerPanelViewModel? ServerPanel => IsLocal ? null : _serverPanel;
+
+    public override bool WantsServerDetails
+    {
+        get => _wantsServerDetails;
+        set
+        {
+            if (_wantsServerDetails == value)
+                return;
+            _wantsServerDetails = value;
+            UpdateServerStats();
+        }
+    }
+
+    private bool StatsWanted => !IsLocal && _connection is not null && State == SessionState.Connected
+        && (_settings.Current.ShowServerStats || _wantsServerDetails);
 
     private void SetServerStats(string? text)
     {
@@ -697,10 +712,24 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         OnPropertyChanged(nameof(ServerStats));
     }
 
+    /// <summary>Starts, stops or wakes the probe after the session, the status bar setting or the panel changed.</summary>
+    private void UpdateServerStats()
+    {
+        if (!_settings.Current.ShowServerStats)
+            SetServerStats(null);
+        if (!StatsWanted)
+            StopServerStats();
+        else if (_statsCts is null)
+            StartServerStats();
+        else if (_statsWake.CurrentCount == 0)
+            _statsWake.Release(); // switch between the short and the detailed reading now
+    }
+
     private void StartServerStats()
     {
         StopServerStats();
-        if (IsLocal || _connection is not { } connection || !_settings.Current.ShowServerStats)
+        _serverPanel.Reset();
+        if (!StatsWanted || _connection is not { } connection)
             return;
 
         _statsCts = new CancellationTokenSource();
@@ -719,28 +748,60 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         SetServerStats(null);
     }
 
-    /// <summary>Samples /proc over exec channels while the session lives; stops quietly on servers without it.</summary>
+    /// <summary>
+    /// Samples /proc over exec channels while the session lives: a short reading for the status bar, or the
+    /// details while the server panel shows this session. Stops quietly on servers without /proc.
+    /// </summary>
     private async Task PollServerStatsAsync(ISshConnection connection, CancellationToken token)
     {
         ServerSample? previous = null;
+        ServerSnapshot? previousDetails = null;
         try
         {
             while (!token.IsCancellationRequested)
             {
-                var result = await connection.RunCommandAsync(ServerStatsProbe.Command, token);
-                if (result.ExitCode != 0 || ServerStatsProbe.Parse(result.Output) is not { } sample)
-                    return; // not a Linux server
+                var details = _wantsServerDetails;
+                ServerSnapshot? snapshot = null;
+                ServerSample? sample;
+                if (details)
+                {
+                    var result = await connection.RunCommandAsync(ServerDetailsProbe.Command, token);
+                    snapshot = ServerDetailsProbe.Parse(result.Output);
+                    sample = snapshot?.ToSample();
+                }
+                else
+                {
+                    var result = await connection.RunCommandAsync(ServerStatsProbe.Command, token);
+                    sample = result.ExitCode == 0 ? ServerStatsProbe.Parse(result.Output) : null;
+                }
 
-                var text = Sshelfy.Core.Ssh.ServerStats.From(sample, previous).Format();
+                if (sample is null)
+                {
+                    await Dispatcher.UIThread.InvokeAsync(() =>
+                    {
+                        if (!token.IsCancellationRequested)
+                            _serverPanel.MarkUnavailable();
+                    });
+                    return; // not a Linux server
+                }
+
+                var stats = Sshelfy.Core.Ssh.ServerStats.From(sample, previous);
+                var text = _settings.Current.ShowServerStats ? stats.Format() : null;
+                var before = previousDetails;
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
-                    if (!token.IsCancellationRequested)
-                        SetServerStats(text);
+                    if (token.IsCancellationRequested)
+                        return;
+                    SetServerStats(text);
+                    if (snapshot is not null)
+                        _serverPanel.Update(snapshot, before, stats.CpuPercent);
                 });
 
                 // CPU usage needs two samples, so the second one comes quickly.
-                await Task.Delay(previous is null ? TimeSpan.FromSeconds(1) : StatsInterval, token);
+                var interval = previous is null ? TimeSpan.FromSeconds(1) : details ? DetailsInterval : StatsInterval;
                 previous = sample;
+                previousDetails = snapshot; // after a short reading the panel's rates start over
+                await _statsWake.WaitAsync(interval, token);
             }
         }
         catch (OperationCanceledException)
