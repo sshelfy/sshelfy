@@ -17,6 +17,16 @@ All notable changes to sshelfy are listed here. The format follows
   processes, filesystems, network interfaces and system details of the active session's Linux server. It is read
   over a separate exec channel every two seconds only while the panel is open, and the status bar keeps its
   five-second reading otherwise.
+- Windows installer (`sshelfy-<version>-win-x64-setup.exe`): installs for the current user without administrator
+  rights, adds a Start menu shortcut (a desktop one on request) and an entry under Installed apps. The installed copy
+  updates itself like the portable exe, and the entry shows the updated version. Uninstalling keeps hosts, keys and
+  settings, and removes the ssh:// link registration only when it points at that copy.
+
+### Changed
+
+- A newer version opens in its own tab, like Settings, instead of a small dialog: its release notes with headings,
+  lists, code and links, and Install and restart. The status bar link and Update… in About both open it (About used
+  to open the release page).
 
 ## [1.1.0] - 2026-12-15
 

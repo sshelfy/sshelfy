@@ -7,9 +7,11 @@ encrypted vault in one app.
 
 **Download:** the latest version is on the [Releases](https://github.com/sshelfy/sshelfy/releases/latest) page.
 
-- **Windows:** download `sshelfy-<version>-win-x64.exe` (a single file, no installer or .NET needed) or the `.zip`.
-  The file is not code-signed yet, so Windows SmartScreen may say it "protected your PC": choose
-  **More info → Run anyway**. You can compare the file with `SHA256SUMS.txt` from the same release.
+- **Windows:** run `sshelfy-<version>-win-x64-setup.exe`, which installs sshelfy for your user (no administrator
+  rights, Start menu shortcut, uninstall from Installed apps), or download the portable
+  `sshelfy-<version>-win-x64.exe` (a single file, no .NET needed) or the `.zip`. Both update themselves from inside
+  the app. The files are not code-signed yet, so Windows SmartScreen may say it "protected your PC": choose
+  **More info → Run anyway**. You can compare the files with `SHA256SUMS.txt` from the same release.
 - **Linux (x64):** download `sshelfy-<version>-linux-x64.tar.gz`, extract it and run `./sshelfy`, or run
   `./install.sh` to install it for your user with an application menu entry (`./install.sh --uninstall`
   removes it). It needs X11 or XWayland, fontconfig and ICU, which desktop distributions normally have

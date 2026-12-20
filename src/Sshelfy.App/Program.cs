@@ -11,6 +11,7 @@ internal static class Program
     {
         // After an in-app update: wait for the old process, then remove its exe.
         args = Services.UpdateInstaller.OnStartup(args);
+        Services.InstalledCopy.UpdateVersion();
 
         // A running sshelfy on the same data takes over the arguments (and comes to the front) instead.
         var pipeName = Services.SingleInstance.PipeNameFor(Services.DataLocation.Directory);

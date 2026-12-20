@@ -5,7 +5,10 @@ using Sshelfy.App.Services;
 
 namespace Sshelfy.App.ViewModels.Dialogs;
 
-/// <summary>Version, license, project links, the update check and problem reports.</summary>
+/// <summary>
+/// Version, license, project links, the update check and problem reports. Closes with true when the user wants to
+/// install the update that was found; the shell then shows the update dialog.
+/// </summary>
 public sealed partial class AboutDialogViewModel(IShellIntegration shell, string dataDirectory, UpdateService? updates = null) : DialogViewModel<bool>
 {
     public override string Title => Loc.T("About sshelfy");
@@ -61,10 +64,10 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
     }
 
     [RelayCommand]
-    private void OpenUpdate()
+    private void InstallUpdate()
     {
-        if (updates?.Available is { } release)
-            shell.OpenUrl(release.Url);
+        if (updates?.Available is not null)
+            Close(true);
     }
 
     [RelayCommand]
@@ -89,5 +92,5 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
     private void OpenDataFolder() => shell.OpenFolder(dataDirectory);
 
     [RelayCommand]
-    private void Done() => Close(true);
+    private void Done() => Close(false);
 }

@@ -34,6 +34,9 @@
         <DataTemplate DataType="tabs:SettingsTabViewModel">
             <tviews:SettingsTabView />
         </DataTemplate>
+        <DataTemplate DataType="tabs:UpdateTabViewModel">
+            <tviews:UpdateTabView />
+        </DataTemplate>
         <DataTemplate DataType="sidebar:HostsSidebarViewModel">
             <sviews:HostsSidebarView />
         </DataTemplate>
@@ -82,9 +85,6 @@
         </DataTemplate>
         <DataTemplate DataType="dialogs:OtherConnectionDialogViewModel">
             <dviews:OtherConnectionDialogView />
-        </DataTemplate>
-        <DataTemplate DataType="dialogs:UpdateDialogViewModel">
-            <dviews:UpdateDialogView />
         </DataTemplate>
         <DataTemplate DataType="dialogs:ExportDataDialogViewModel">
             <dviews:ExportDataDialogView />

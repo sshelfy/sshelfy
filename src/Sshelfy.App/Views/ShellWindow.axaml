@@ -738,7 +738,7 @@
                            Text="{Binding Workspace.ActiveTab.StatusDetail, FallbackValue={x:Null}}" />
                 <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,0" Margin="0,0,16,0"
                         VerticalAlignment="Center" IsVisible="{Binding Updates.IsUpdateAvailable}"
-                        Command="{Binding OpenUpdateCommand}" ToolTip.Tip="{l:Tr 'Open the release page'}">
+                        Command="{Binding OpenUpdateCommand}" ToolTip.Tip="{l:Tr 'Update sshelfy'}">
                     <TextBlock Classes="caption" Foreground="{DynamicResource Brush.Accent}" Text="{Binding Updates.UpdateText}" />
                 </Button>
                 <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,0" Margin="0,0,18,0"

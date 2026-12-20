@@ -1,17 +1,14 @@
-using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using Sshelfy.App.Localization;
 using Sshelfy.App.Services;
 using Sshelfy.Core.Services;
 
-namespace Sshelfy.App.ViewModels.Dialogs;
+namespace Sshelfy.App.ViewModels.Tabs;
 
-/// <summary>A newer release: its notes, and installing it in place (or the release page when that is not possible).</summary>
-public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
+/// <summary>A newer release in its own tab: its notes (Markdown), and installing it in place, or its release page.</summary>
+public sealed partial class UpdateTabViewModel : TabViewModel
 {
-    private const int MaxNotes = 2000;
-
-    private readonly ReleaseInfo _release;
     private readonly Func<IProgress<double>, Task> _install;
     private readonly Action _restart;
     private readonly IShellIntegration _shell;
@@ -19,25 +16,28 @@ public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
     /// <param name="whyNot">Why installing in place is not possible; null when it is.</param>
     /// <param name="install">Downloads, checks and puts the new build in place.</param>
     /// <param name="restart">Starts the new build and closes this one.</param>
-    public UpdateDialogViewModel(ReleaseInfo release, string? whyNot, Func<IProgress<double>, Task> install, Action restart, IShellIntegration shell)
+    public UpdateTabViewModel(ReleaseInfo release, string? whyNot, Func<IProgress<double>, Task> install, Action restart, IShellIntegration shell)
     {
-        _release = release;
+        Release = release;
         _install = install;
         _restart = restart;
         _shell = shell;
         Problem = whyNot;
         CanInstall = whyNot is null;
+        Title = $"sshelfy {release.Version}";
     }
 
-    public override string Title => $"sshelfy {_release.Version}";
+    public ReleaseInfo Release { get; }
 
-    public override double Width => 520;
+    public override AppIcon Icon => AppIcon.Download;
 
-    public string Intro => Loc.F("You have {0}. Version {1} is available.", AppInfo.Version, _release.Version);
+    public override bool CanClose => !IsInstalling;
 
-    public string Notes => _release.Notes is { Length: > 0 } notes
-        ? notes.Length > MaxNotes ? notes[..MaxNotes] + "…" : notes
-        : Loc.T("No release notes.");
+    public string Heading => $"sshelfy {Release.Version}";
+
+    public string Intro => Loc.F("You have {0}. Version {1} is available.", AppInfo.Version, Release.Version);
+
+    public string Notes => string.IsNullOrWhiteSpace(Release.Notes) ? Loc.T("No release notes.") : Release.Notes;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
@@ -45,41 +45,39 @@ public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
 
     /// <summary>Why the update cannot be installed from here, or why it failed.</summary>
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(HasProblem))]
     public partial string? Problem { get; private set; }
+
+    public bool HasProblem => Problem is not null;
 
     [ObservableProperty]
     public partial double Progress { get; private set; }
 
     [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(InstallCommand))]
     public partial bool IsInstalling { get; private set; }
 
-    [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(InstallText))]
-    public partial bool IsInstalled { get; private set; }
-
-    public string InstallText => IsInstalled ? Loc.T("Restart now") : Loc.T("Install and restart");
+    [RelayCommand]
+    private void OpenReleasePage() => _shell.OpenUrl(Release.Url);
 
     [RelayCommand]
-    private void OpenReleasePage() => _shell.OpenUrl(_release.Url);
+    private void OpenLink(string? url)
+    {
+        if (!string.IsNullOrEmpty(url))
+            _shell.OpenUrl(url);
+    }
 
-    [RelayCommand(CanExecute = nameof(CanInstall))]
+    private bool CanRunInstall => CanInstall && !IsInstalling;
+
+    [RelayCommand(CanExecute = nameof(CanRunInstall))]
     private async Task Install()
     {
-        if (IsInstalled)
-        {
-            Close(true);
-            _restart();
-            return;
-        }
-
         IsInstalling = true;
-        IsBusy = true;
         Problem = null;
+        Progress = 0;
         try
         {
             await _install(new Progress<double>(p => Progress = p * 100));
-            IsInstalled = true;
-            Close(true);
             _restart();
         }
         catch (UpdateInstallException ex)
@@ -89,7 +87,6 @@ public sealed partial class UpdateDialogViewModel : DialogViewModel<bool>
         finally
         {
             IsInstalling = false;
-            IsBusy = false;
         }
     }
 }
