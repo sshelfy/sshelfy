@@ -40,7 +40,11 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private readonly string _dataDirectory;
 
     [RelayCommand]
-    private Task ShowAbout() => Dialogs.ShowAsync(new AboutDialogViewModel(_shell, _dataDirectory, Updates));
+    private async Task ShowAbout()
+    {
+        if (await Dialogs.ShowAsync(new AboutDialogViewModel(_shell, _dataDirectory, Updates)) == true)
+            await OpenUpdate();
+    }
 
     /// <summary>Newer releases (shown in the status bar when one is found).</summary>
     public UpdateService Updates { get; }
