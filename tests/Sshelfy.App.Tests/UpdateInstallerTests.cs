@@ -1,9 +1,7 @@
 using System.Net;
 using System.Security.Cryptography;
 using System.Text;
-using Avalonia.Headless.XUnit;
 using Sshelfy.App.Services;
-using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Services;
 
 namespace Sshelfy.App.Tests;
@@ -92,39 +90,6 @@ public sealed class UpdateInstallerTests : IDisposable
         var args = UpdateInstaller.OnStartup(["--updated-from", "999999", "user@host"]);
 
         Assert.Equal(["user@host"], args);
-    }
-
-    [AvaloniaFact]
-    public async Task The_dialog_shows_why_an_update_failed()
-    {
-        var restarted = false;
-        var dialog = new UpdateDialogViewModel(Release, null, _ => throw new UpdateInstallException("Network down."), () => restarted = true, new NoShell());
-
-        await dialog.InstallCommand.ExecuteAsync(null);
-
-        Assert.Equal("Network down.", dialog.Problem);
-        Assert.False(restarted);
-        Assert.False(dialog.IsInstalling);
-    }
-
-    [AvaloniaFact]
-    public async Task The_dialog_restarts_after_installing()
-    {
-        var restarted = false;
-        var dialog = new UpdateDialogViewModel(Release, null, _ => Task.CompletedTask, () => restarted = true, new NoShell());
-
-        await dialog.InstallCommand.ExecuteAsync(null);
-
-        Assert.True(restarted);
-    }
-
-    [AvaloniaFact]
-    public void The_dialog_offers_only_the_release_page_when_it_cannot_install()
-    {
-        var dialog = new UpdateDialogViewModel(Release, "This build cannot update itself.", _ => Task.CompletedTask, () => { }, new NoShell());
-
-        Assert.False(dialog.InstallCommand.CanExecute(null));
-        Assert.Equal("This build cannot update itself.", dialog.Problem);
     }
 
     private sealed class SyncProgress(List<double> reports) : IProgress<double>

@@ -1,0 +1,40 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
+             xmlns:c="using:Sshelfy.App.Controls"
+             x:Class="Sshelfy.App.Views.Tabs.UpdateTabView"
+             x:DataType="tabs:UpdateTabViewModel">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+        <StackPanel MaxWidth="760" Margin="40,32,40,40" Spacing="20">
+            <StackPanel Orientation="Horizontal" Spacing="16">
+                <Image Source="avares://sshelfy/Assets/sshelfy.png" Width="48" Height="48" VerticalAlignment="Center"
+                       RenderOptions.BitmapInterpolationMode="HighQuality" />
+                <StackPanel VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Classes="heading" Text="{Binding Heading}" />
+                    <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Intro}" />
+                </StackPanel>
+            </StackPanel>
+
+            <StackPanel Spacing="10">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button Theme="{StaticResource PrimaryButton}" Command="{Binding InstallCommand}">
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <c:Icon Size="14" Data="{StaticResource Icon.Download}" />
+                            <TextBlock Text="{l:Tr 'Install and restart'}" />
+                        </StackPanel>
+                    </Button>
+                    <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Release page'}" Command="{Binding OpenReleasePageCommand}" />
+                </StackPanel>
+                <ProgressBar Minimum="0" Maximum="100" Value="{Binding Progress}" IsVisible="{Binding IsInstalling}" MaxWidth="360" HorizontalAlignment="Left" />
+                <TextBlock Classes="hint" TextWrapping="Wrap"
+                           Text="{l:Tr 'The new version is checked against the release checksum, then replaces this one. Open sessions close when sshelfy restarts.'}" />
+                <TextBlock Classes="error" TextWrapping="Wrap" Text="{Binding Problem}" IsVisible="{Binding HasProblem}" />
+            </StackPanel>
+
+            <Border Classes="hline" />
+
+            <c:MarkdownView Markdown="{Binding Notes}" LinkCommand="{Binding OpenLinkCommand}" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

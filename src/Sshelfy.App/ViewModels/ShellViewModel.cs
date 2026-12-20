@@ -43,26 +43,30 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     private async Task ShowAbout()
     {
         if (await Dialogs.ShowAsync(new AboutDialogViewModel(_shell, _dataDirectory, Updates)) == true)
-            await OpenUpdate();
+            OpenUpdate();
     }
 
     /// <summary>Newer releases (shown in the status bar when one is found).</summary>
     public UpdateService Updates { get; }
 
+    /// <summary>Opens the found release in its own tab (notes, install and restart), or brings that tab to the front.</summary>
     [RelayCommand]
-    private Task OpenUpdate()
+    private void OpenUpdate()
     {
         if (Updates.Available is not { } release)
-            return Task.CompletedTask;
-        if (_installer is null)
+            return;
+        if (FindTab<UpdateTabViewModel>(t => t.Release.Version == release.Version) is { } open)
         {
-            _shell.OpenUrl(release.Url);
-            return Task.CompletedTask;
+            Workspace.Activate(open);
+            return;
         }
 
         var installer = _installer;
-        return Dialogs.ShowAsync(new UpdateDialogViewModel(release, UpdateInstaller.WhyNot(release),
-            progress => installer.InstallAsync(release, progress),
+        var whyNot = installer is null
+            ? Loc.T("This build cannot update itself. Download the new version from the release page.")
+            : UpdateInstaller.WhyNot(release);
+        Workspace.Open(new UpdateTabViewModel(release, whyNot,
+            progress => installer?.InstallAsync(release, progress) ?? Task.CompletedTask,
             () =>
             {
                 UpdateInstaller.Restart();
@@ -70,6 +74,13 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             },
             _shell));
     }
+
+    /// <summary>An open tab of type <typeparamref name="T"/>, also one sitting in a split.</summary>
+    private T? FindTab<T>(Func<T, bool>? predicate = null) where T : TabViewModel =>
+        Workspace.Tabs
+            .SelectMany(t => t is SplitTabViewModel split ? split.Panes : (IEnumerable<TabViewModel>)[t])
+            .OfType<T>()
+            .FirstOrDefault(t => predicate?.Invoke(t) ?? true);
 
     [RelayCommand]
     private void ReportProblem() => _shell.OpenUrl(UpdateService.ReportProblemUrl());
@@ -594,11 +605,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     [RelayCommand]
     private void OpenSettings()
     {
-        var open = Workspace.Tabs
-            .SelectMany(t => t is SplitTabViewModel split ? split.Panes : (IEnumerable<TabViewModel>)[t])
-            .OfType<SettingsTabViewModel>()
-            .FirstOrDefault();
-        if (open is not null)
+        if (FindTab<SettingsTabViewModel>() is { } open)
             Workspace.Activate(open);
         else
             Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks, _sync));

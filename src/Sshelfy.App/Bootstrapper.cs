@@ -18,7 +18,8 @@ namespace Sshelfy.App;
 /// <summary>Composition root.</summary>
 internal static class Bootstrapper
 {
-    public static IServiceProvider BuildServices()
+    /// <param name="configure">Tests replace services here (registered last, so they win).</param>
+    public static IServiceProvider BuildServices(Action<IServiceCollection>? configure = null)
     {
         var services = new ServiceCollection();
 #if WINDOWS
@@ -78,6 +79,8 @@ internal static class Bootstrapper
         services.AddSingleton<HistorySidebarViewModel>();
         services.AddSingleton<RecordingsSidebarViewModel>();
         services.AddSingleton<KeysSidebarViewModel>();
+
+        configure?.Invoke(services);
 
         var provider = services.BuildServiceProvider();
 

@@ -24,8 +24,9 @@ All notable changes to sshelfy are listed here. The format follows
 
 ### Changed
 
-- About: when a newer version is found, Update… opens the same update dialog as the status bar (install and restart)
-  instead of the release page.
+- A newer version opens in its own tab, like Settings, instead of a small dialog: its release notes with headings,
+  lists, code and links, and Install and restart. The status bar link and Update… in About both open it (About used
+  to open the release page).
 
 ## [1.1.0] - 2026-12-15
 
