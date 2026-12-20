@@ -275,7 +275,6 @@
   "Import data: review": "Import danych: przegląd",
   "Import host keys": "Importuj klucze hostów",
   "Import hosts": "Importuj hosty",
-  "Import hosts (SSH config, PuTTY, WinSCP, MobaXterm)": "Importuj hosty (SSH config, PuTTY, WinSCP, MobaXterm)",
   "Import hosts (SSH config, other clients, Ansible, cloud, Proxmox)": "Importuj hosty (SSH config, inne klienty, Ansible, chmura, Proxmox)",
   "Import hosts from SSH config, PuTTY…": "Importuj hosty z SSH config, PuTTY…",
   "Import key": "Importuj klucz",
