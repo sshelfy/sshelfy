@@ -112,6 +112,16 @@ public sealed class ServerPanelTests
 
         Assert.False(shell.IsServerPanelOpen);
         Assert.False(second.WantsServerDetails);
+        Assert.False(shell.ActiveServerPanelIsProduction);
+
+        var production = launcher.CreateTerminalTab(new HostProfile { Name = "prod", Address = "127.0.0.1", Port = 1, Username = "me", IsProduction = true });
+        shell.Workspace.Open(production);
+        await UiHelpers.SettleAsync();
+
+        Assert.False(shell.ActiveServerPanelIsProduction); // the panel is closed
+        shell.IsServerPanelOpen = true;
+        Assert.True(shell.ActiveServerPanelIsProduction); // the panel carries the terminal's red bar
+        shell.IsServerPanelOpen = false;
         await shell.Workspace.CloseAllAsync();
     }
 

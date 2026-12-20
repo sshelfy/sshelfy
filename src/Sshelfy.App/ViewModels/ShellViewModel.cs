@@ -164,6 +164,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
                 _watchedTab.PropertyChanged += OnActiveTabPropertyChanged;
             UpdateServerPanelTab();
             OnPropertyChanged(nameof(ActiveServerPanel));
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
             OnPropertyChanged(nameof(ServerPanelTitle));
             WindowTitle = tab is null or WelcomeTabViewModel ? "sshelfy" : $"{tab.Title} · sshelfy";
         };
@@ -425,6 +426,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
     public ServerPanelViewModel? ActiveServerPanel => Workspace.ActiveTab?.ServerPanel;
 
+    /// <summary>The panel shows a production server: it carries the terminal's red bar too.</summary>
+    public bool ActiveServerPanelIsProduction => IsServerPanelOpen && Workspace.ActiveTab is { ServerPanel: not null, IsProduction: true };
+
     public string ServerPanelTitle => Workspace.ActiveTab is { ServerPanel: not null } tab ? tab.Title : Loc.T("Server");
 
     /// <summary>Only the tab the panel shows reads the server's details.</summary>
@@ -658,10 +662,13 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         {
             UpdateServerPanelTab();
             OnPropertyChanged(nameof(ActiveServerPanel));
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
             OnPropertyChanged(nameof(ServerPanelTitle));
         }
         else if (e.PropertyName == nameof(TabViewModel.Title))
             OnPropertyChanged(nameof(ServerPanelTitle));
+        else if (e.PropertyName == nameof(TabViewModel.IsProduction))
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
     }
 
     private bool CanToggleRecordingForActive => Workspace.ActiveTerminal is not null;
@@ -722,6 +729,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     {
         _settings.Update(s => s with { IsServerPanelOpen = value });
         UpdateServerPanelTab();
+        OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
     }
 
     partial void OnServerPanelWidthChanged(double value) => _settings.Update(s => s with { ServerPanelWidth = value });

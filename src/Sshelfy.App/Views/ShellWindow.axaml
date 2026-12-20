@@ -511,6 +511,10 @@
                             </Panel>
                         </DockPanel>
                     </Border>
+                    <!-- A production server keeps its red bar across the panel, drawn over the resize line so it stays unbroken. -->
+                    <Border Grid.Column="1" Grid.ColumnSpan="2" ZIndex="11" Margin="-3,0,0,0"
+                            VerticalAlignment="Top" Height="3" Background="{DynamicResource Brush.Danger}"
+                            IsVisible="{Binding ActiveServerPanelIsProduction}" ToolTip.Tip="{l:Tr 'Production server'}" />
                 </Grid>
 
                 <!-- Bottom panel -->
