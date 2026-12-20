@@ -15,6 +15,8 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: 'System.Security.Cryptography.ProtectedData'
         update-types: ['version-update:semver-major']
+      - dependency-name: 'System.IO.Ports'
+        update-types: ['version-update:semver-major']
     groups:
       minor-and-patch:
         update-types: [minor, patch]
