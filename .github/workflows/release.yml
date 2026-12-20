@@ -43,6 +43,19 @@ jobs:
           Compress-Archive -Path artifacts/publish/sshelfy.exe, LICENSE, THIRD-PARTY-NOTICES.md `
             -DestinationPath "artifacts/release/sshelfy-${{ steps.version.outputs.version }}-win-x64.zip"
 
+      - name: Installer
+        shell: pwsh
+        run: |
+          # Inno Setup 6 is on the Windows runner image; install it only if an image ever drops it.
+          $iscc = Join-Path ${env:ProgramFiles(x86)} "Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+          & $iscc /Qp "/DAppVersion=${{ steps.version.outputs.version }}" "/DSourceExe=$PWD\artifacts\publish\sshelfy.exe" `
+            "/O$PWD\artifacts\release" packaging\windows\sshelfy.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
       - uses: actions/upload-artifact@v7
         with:
           name: windows
