@@ -483,9 +483,7 @@
                     <Border Grid.Column="2"
                             IsVisible="{Binding IsServerPanelOpen}"
                             Width="{Binding ServerPanelWidth}"
-                            Background="{DynamicResource Brush.Sidebar}"
-                            BorderBrush="{DynamicResource Brush.Separator}"
-                            BorderThickness="{StaticResource Line.Left}">
+                            Background="{DynamicResource Brush.Sidebar}">
                         <DockPanel>
                             <Border DockPanel.Dock="Top" Height="40" Padding="16,0,8,0"
                                     BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
