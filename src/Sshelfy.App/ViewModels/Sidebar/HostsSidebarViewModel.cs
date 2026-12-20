@@ -36,8 +36,10 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         PreConnectGate? preConnect = null,
         Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null,
         IRunOnHostsLauncher? runOnHosts = null,
-        IContainersLauncher? containers = null)
+        IContainersLauncher? containers = null,
+        IProxmoxInventoryService? proxmox = null)
     {
+        _proxmox = proxmox;
         _containers = containers;
         _runOnHosts = runOnHosts;
         _foreignSessions = foreignSessions;
@@ -213,6 +215,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
 
     private readonly IRunOnHostsLauncher? _runOnHosts;
     private readonly IContainersLauncher? _containers;
+    private readonly IProxmoxInventoryService? _proxmox;
 
     [RelayCommand]
     private Task OpenContainers(HostTreeNodeViewModel? node) =>
@@ -263,7 +266,8 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     [RelayCommand]
     private async Task ImportSshConfig()
     {
-        var result = await _dialogs.ShowAsync(new SshImportDialogViewModel(_importer, _catalog, _dialogs, _vaultGate, _sshFiles.ConfigPath, _foreignSessions, _files));
+        var result = await _dialogs.ShowAsync(new SshImportDialogViewModel(_importer, _catalog, _dialogs, _vaultGate, _sshFiles.ConfigPath, _foreignSessions, _files,
+            fetchProxmox: _proxmox is null ? null : _proxmox.FetchAsync));
         if (result is null)
             return;
 

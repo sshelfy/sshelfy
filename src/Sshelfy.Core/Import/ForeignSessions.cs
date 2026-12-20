@@ -23,6 +23,9 @@ public enum ImportSource
 
     /// <summary>Droplets of a DigitalOcean account, through its API.</summary>
     DigitalOcean,
+
+    /// <summary>Virtual machines and containers of a Proxmox VE node, read over SSH with pvesh.</summary>
+    Proxmox,
 }
 
 /// <summary>A saved session of another client: its name and its settings as text.</summary>

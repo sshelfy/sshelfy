@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
              xmlns:c="using:Sshelfy.App.Controls"
+             xmlns:hosts="using:Sshelfy.Core.Hosts"
              x:Class="Sshelfy.App.Views.Dialogs.SshImportDialogView"
              x:DataType="dialogs:SshImportDialogViewModel">
     <StackPanel Margin="24,4,24,20" Spacing="14">
@@ -41,6 +42,32 @@
                 </Button>
             </Grid>
             <TextBlock Classes="caption" TextWrapping="Wrap" Text="{Binding CloudHelp}" />
+        </StackPanel>
+
+        <!-- Proxmox VE: read over SSH through a saved host -->
+        <StackPanel IsVisible="{Binding IsProxmox}" Spacing="6">
+            <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
+                <TextBlock Classes="label" Margin="0,0,8,0" VerticalAlignment="Center" Text="{l:Tr 'Node'}" />
+                <ComboBox Grid.Column="1" Height="30" HorizontalAlignment="Stretch"
+                          ItemsSource="{Binding ProxmoxNodes}" SelectedItem="{Binding SelectedProxmoxNode}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate DataType="hosts:HostProfile">
+                            <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button Grid.Column="2" Theme="{StaticResource SecondaryButton}" Height="30" Command="{Binding LoadProxmoxCommand}">
+                    <StackPanel Orientation="Horizontal" Spacing="6">
+                        <ProgressBar IsIndeterminate="True" Width="20" MinWidth="20" VerticalAlignment="Center" IsVisible="{Binding IsFetching}" />
+                        <TextBlock Text="{l:Tr 'Load'}" />
+                    </StackPanel>
+                </Button>
+            </Grid>
+            <CheckBox IsChecked="{Binding ProxmoxThroughNode}">
+                <TextBlock Text="{l:Tr 'Connect to the guests through this node'}" />
+            </CheckBox>
+            <TextBlock Classes="caption" TextWrapping="Wrap"
+                       Text="{l:Tr 'sshelfy reads the node over SSH with pvesh, as root or with sudo without a password. Turn on the option above when only the node reaches the guests. Virtual machines need the QEMU guest agent or a static cloud-init address.'}" />
         </StackPanel>
 
         <!-- Nothing to import -->
@@ -106,7 +133,7 @@
             </StackPanel>
         </Border>
 
-        <TextBlock Classes="hint" IsVisible="{Binding HasCandidates}"
+        <TextBlock Classes="hint" IsVisible="{Binding ShowsKeyHint}"
                    Text="{l:Tr 'Key files are copied into the encrypted vault; hosts without a usable key use password login. Passwords are not imported.'}" />
 
         <DockPanel>
