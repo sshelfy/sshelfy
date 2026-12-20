@@ -27,7 +27,12 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
 
       - name: Test
-        run: dotnet test -c Release
+        run: dotnet test -c Release --logger trx --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Failed tests
+        if: failure()
+        shell: pwsh
+        run: ./.github/scripts/report-failed-tests.ps1 "${{ runner.temp }}/test-results"
 
       - name: Publish
         shell: pwsh
@@ -78,7 +83,12 @@ jobs:
 
       # The Windows job runs every test; here the unit tests check the Linux build of the core.
       - name: Test
-        run: dotnet test tests/Sshelfy.Core.Tests -c Release
+        run: dotnet test tests/Sshelfy.Core.Tests -c Release --logger trx --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Failed tests
+        if: failure()
+        shell: pwsh
+        run: ./.github/scripts/report-failed-tests.ps1 "${{ runner.temp }}/test-results"
 
       - name: Publish
         run: |

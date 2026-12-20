@@ -23,7 +23,12 @@ jobs:
         run: dotnet build -c Release -warnaserror
 
       - name: Test (unit and headless UI)
-        run: dotnet test -c Release --no-build
+        run: dotnet test -c Release --no-build --logger trx --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Failed tests
+        if: failure()
+        shell: pwsh
+        run: ./.github/scripts/report-failed-tests.ps1 "${{ runner.temp }}/test-results"
 
   integration:
     name: SSH/SFTP integration tests (Linux)
@@ -64,4 +69,9 @@ jobs:
           SSHELFY_TEST_SSH: tester:sshelfy-test@127.0.0.1:2222
           SSHELFY_TEST_JUMP: inner:inner-test@inner:2222
           SSHELFY_TEST_CA: ${{ runner.temp }}/test-ca
-        run: dotnet test tests/Sshelfy.Core.Tests -c Release
+        run: dotnet test tests/Sshelfy.Core.Tests -c Release --logger trx --results-directory "${{ runner.temp }}/test-results"
+
+      - name: Failed tests
+        if: failure()
+        shell: pwsh
+        run: ./.github/scripts/report-failed-tests.ps1 "${{ runner.temp }}/test-results"
