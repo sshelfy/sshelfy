@@ -12,6 +12,11 @@ All notable changes to sshelfy are listed here. The format follows
   static address in the configuration; containers log in as root, virtual machines as their cloud-init user.
   The guests can connect through the node as a jump host, which is turned on by itself when they are on another
   network than the node.
+- Server panel (Ctrl+Shift+M, the pulse button above the tabs, or a click on the resources in the status bar): CPU,
+  memory, disk and load gauges, CPU, memory and network over the last two minutes, usage per core, the five busiest
+  processes, filesystems, network interfaces and system details of the active session's Linux server. It is read
+  over a separate exec channel every two seconds only while the panel is open, and the status bar keeps its
+  five-second reading otherwise.
 
 ## [1.1.0] - 2026-12-15
 

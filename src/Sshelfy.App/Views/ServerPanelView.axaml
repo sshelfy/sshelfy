@@ -1,0 +1,267 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:vm="using:Sshelfy.App.ViewModels"
+             xmlns:c="using:Sshelfy.App.Controls"
+             x:Class="Sshelfy.App.Views.ServerPanelView"
+             x:DataType="vm:ServerPanelViewModel">
+    <UserControl.Styles>
+        <Style Selector="c|RingGauge">
+            <Setter Property="Width" Value="52" />
+            <Setter Property="Height" Value="52" />
+            <Setter Property="Thickness" Value="5" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent}" />
+            <Setter Property="Track" Value="{DynamicResource Brush.Fill.Pressed}" />
+            <Setter Property="Warning" Value="{DynamicResource Brush.Warning}" />
+            <Setter Property="Danger" Value="{DynamicResource Brush.Danger}" />
+        </Style>
+        <Style Selector="Border.panelSection">
+            <Setter Property="Padding" Value="16,14" />
+            <Setter Property="BorderBrush" Value="{DynamicResource Brush.Separator}" />
+            <Setter Property="BorderThickness" Value="{StaticResource Line.Bottom}" />
+        </Style>
+        <Style Selector="TextBlock.gaugeValue">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="HorizontalAlignment" Value="Center" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="UniformGrid TextBlock.caption">
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+        </Style>
+        <Style Selector="TextBlock.received">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Success}" />
+        </Style>
+        <Style Selector="TextBlock.sent">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Accent.Text}" />
+        </Style>
+        <Style Selector="ProgressBar.full">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+        </Style>
+        <Style Selector="TextBlock.infoValue">
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
+            <Setter Property="Margin" Value="0,2,0,10" />
+        </Style>
+    </UserControl.Styles>
+
+    <Panel>
+        <!-- First reading -->
+        <StackPanel IsVisible="{Binding IsWaiting}" Spacing="12" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <ProgressBar IsIndeterminate="True" Width="120" HorizontalAlignment="Center" />
+            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'Reading the server…'}" />
+        </StackPanel>
+
+        <!-- Not Linux -->
+        <StackPanel IsVisible="{Binding IsUnavailable}" Spacing="8" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center">
+            <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.Server}" />
+            <TextBlock Classes="secondary" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="{l:Tr 'Not available for this server'}" />
+            <TextBlock Classes="hint" TextAlignment="Center"
+                       Text="{l:Tr 'The panel reads /proc, which Linux servers have.'}" />
+        </StackPanel>
+
+        <ScrollViewer IsVisible="{Binding HasData}" HorizontalScrollBarVisibility="Disabled">
+            <StackPanel>
+                <!-- Gauges -->
+                <Border Classes="panelSection">
+                    <UniformGrid Columns="4">
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <Panel HorizontalAlignment="Center">
+                                <c:RingGauge Value="{Binding CpuPercent}" />
+                                <TextBlock Classes="gaugeValue" Text="{Binding CpuText}" />
+                            </Panel>
+                            <TextBlock Classes="small" FontWeight="Medium" HorizontalAlignment="Center" Text="{l:Tr 'CPU'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding CpuCaption}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <Panel HorizontalAlignment="Center">
+                                <c:RingGauge Value="{Binding MemoryPercent}" />
+                                <TextBlock Classes="gaugeValue" Text="{Binding MemoryText}" />
+                            </Panel>
+                            <TextBlock Classes="small" FontWeight="Medium" HorizontalAlignment="Center" Text="{l:Tr 'Memory'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding MemoryCaption}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <Panel HorizontalAlignment="Center">
+                                <c:RingGauge Value="{Binding DiskPercent}" />
+                                <TextBlock Classes="gaugeValue" Text="{Binding DiskText}" />
+                            </Panel>
+                            <TextBlock Classes="small" FontWeight="Medium" HorizontalAlignment="Center" Text="{l:Tr 'Disk'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding DiskCaption}" />
+                        </StackPanel>
+                        <StackPanel Spacing="4" HorizontalAlignment="Center">
+                            <Panel HorizontalAlignment="Center">
+                                <c:RingGauge Value="{Binding LoadPercent}" />
+                                <TextBlock Classes="gaugeValue" Text="{Binding LoadText}" />
+                            </Panel>
+                            <TextBlock Classes="small" FontWeight="Medium" HorizontalAlignment="Center" Text="{l:Tr 'Load avg'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{Binding LoadCaption}" />
+                        </StackPanel>
+                    </UniformGrid>
+                </Border>
+
+                <!-- CPU and memory over time -->
+                <Border Classes="panelSection">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{l:Tr 'Last two minutes'}" />
+                            <StackPanel Orientation="Horizontal" Spacing="12">
+                                <TextBlock Classes="section sent" Text="{l:Tr 'CPU'}" />
+                                <TextBlock Classes="section received" Text="{l:Tr 'Memory'}" />
+                            </StackPanel>
+                        </DockPanel>
+                        <Panel Height="44">
+                            <c:Sparkline Values="{Binding MemoryHistory}" Maximum="100" Capacity="60"
+                                         Stroke="{DynamicResource Brush.Success}" IsDashed="True" />
+                            <c:Sparkline Values="{Binding CpuHistory}" Maximum="100" Capacity="60"
+                                         Stroke="{DynamicResource Brush.Accent}" Fill="{DynamicResource Brush.Accent.Subtle}" />
+                        </Panel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Network -->
+                <Border Classes="panelSection">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+                                <TextBlock Classes="small received" Text="{Binding ReceivedText, StringFormat='↓ {0}'}" />
+                                <TextBlock Classes="small sent" Text="{Binding SentText, StringFormat='↑ {0}'}" />
+                            </StackPanel>
+                            <TextBlock Classes="section" Text="{l:Tr 'Network'}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <Panel Height="44">
+                            <c:Sparkline Values="{Binding ReceivedHistory}" Scale="{Binding NetworkScale}" Capacity="60"
+                                         Stroke="{DynamicResource Brush.Success}" />
+                            <c:Sparkline Values="{Binding SentHistory}" Scale="{Binding NetworkScale}" Capacity="60"
+                                         Stroke="{DynamicResource Brush.Accent}" IsDashed="True" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Left" VerticalAlignment="Top"
+                                       Text="{Binding NetworkScaleText}" />
+                        </Panel>
+                    </StackPanel>
+                </Border>
+
+                <!-- Cores -->
+                <Border Classes="panelSection">
+                    <StackPanel Spacing="8">
+                        <DockPanel>
+                            <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding CoresCaption}" />
+                            <TextBlock Classes="section" Text="{l:Tr 'Cores'}" />
+                        </DockPanel>
+                        <c:BarStrip Height="30" Values="{Binding CorePercents}"
+                                    Foreground="{DynamicResource Brush.Accent}" Track="{DynamicResource Brush.Fill.Selected}" />
+                    </StackPanel>
+                </Border>
+
+                <!-- Processes -->
+                <Border Classes="panelSection">
+                    <StackPanel Spacing="6">
+                        <Grid ColumnDefinitions="*,52,68">
+                            <TextBlock Classes="section" Text="{l:Tr 'Top processes'}" />
+                            <TextBlock Grid.Column="1" Classes="caption" HorizontalAlignment="Right" Text="{l:Tr 'CPU'}" />
+                            <TextBlock Grid.Column="2" Classes="caption" HorizontalAlignment="Right" Text="{l:Tr 'Memory'}" />
+                        </Grid>
+                        <ItemsControl ItemsSource="{Binding Processes}">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ServerProcessRow">
+                                    <Grid ColumnDefinitions="*,52,68" Height="22" Background="Transparent"
+                                          ToolTip.Tip="{Binding Pid, StringFormat='PID {0}'}">
+                                        <TextBlock Classes="small" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Text="{Binding Name}" />
+                                        <TextBlock Grid.Column="1" Classes="small mono" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Cpu}" />
+                                        <TextBlock Grid.Column="2" Classes="small mono secondary" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Memory}" />
+                                    </Grid>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Storage -->
+                <Border Classes="panelSection">
+                    <StackPanel Spacing="10">
+                        <DockPanel>
+                            <TextBlock Classes="caption" DockPanel.Dock="Right" Text="{Binding Disks.Count}" />
+                            <TextBlock Classes="section" Text="{l:Tr 'Storage'}" />
+                        </DockPanel>
+                        <ItemsControl ItemsSource="{Binding Disks}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="12" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ServerDiskRow">
+                                    <StackPanel Spacing="5">
+                                        <DockPanel>
+                                            <TextBlock Classes="small" DockPanel.Dock="Right" Text="{Binding PercentText}" />
+                                            <TextBlock Classes="small mono" FontWeight="Medium" TextTrimming="CharacterEllipsis" Text="{Binding Mount}" />
+                                        </DockPanel>
+                                        <ProgressBar Classes.full="{Binding IsNearlyFull}" Minimum="0" Maximum="100" Value="{Binding Percent}" />
+                                        <DockPanel>
+                                            <TextBlock Classes="caption" DockPanel.Dock="Right" Margin="8,0,0,0" Text="{Binding Size}" />
+                                            <TextBlock Classes="caption" TextTrimming="CharacterEllipsis" Text="{Binding Detail}" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- Interfaces -->
+                <Border Classes="panelSection" IsVisible="{Binding HasInterfaces}">
+                    <StackPanel Spacing="10">
+                        <TextBlock Classes="section" Text="{l:Tr 'Interfaces'}" />
+                        <ItemsControl ItemsSource="{Binding Interfaces}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Spacing="10" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="vm:ServerInterfaceRow">
+                                    <StackPanel Spacing="3">
+                                        <DockPanel>
+                                            <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="10">
+                                                <TextBlock Classes="small received" Text="{Binding Received}" />
+                                                <TextBlock Classes="small sent" Text="{Binding Sent}" />
+                                            </StackPanel>
+                                            <StackPanel Orientation="Horizontal" Spacing="8">
+                                                <Ellipse Width="6" Height="6" Fill="{DynamicResource Brush.Success}" VerticalAlignment="Center" />
+                                                <TextBlock Classes="small mono" FontWeight="Medium" Text="{Binding Name}" />
+                                            </StackPanel>
+                                        </DockPanel>
+                                        <TextBlock Classes="caption" Margin="14,0,0,0" Text="{Binding Totals}" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <!-- System -->
+                <Border Classes="panelSection" BorderThickness="0">
+                    <StackPanel>
+                        <TextBlock Classes="section" Margin="0,0,0,10" Text="{l:Tr 'System'}" />
+                        <Grid ColumnDefinitions="*,12,*" RowDefinitions="Auto,Auto,Auto,Auto,Auto,Auto">
+                            <TextBlock Grid.Row="0" Classes="caption" Text="{l:Tr 'Operating system'}" />
+                            <TextBlock Grid.Row="1" Classes="infoValue" Text="{Binding OperatingSystem}" ToolTip.Tip="{Binding OperatingSystem}" />
+                            <TextBlock Grid.Row="0" Grid.Column="2" Classes="caption" Text="{l:Tr 'Kernel'}" />
+                            <TextBlock Grid.Row="1" Grid.Column="2" Classes="infoValue" Text="{Binding Kernel}" ToolTip.Tip="{Binding Kernel}" />
+
+                            <TextBlock Grid.Row="2" Classes="caption" Text="{l:Tr 'Uptime'}" />
+                            <TextBlock Grid.Row="3" Classes="infoValue" Text="{Binding Uptime}" />
+                            <TextBlock Grid.Row="2" Grid.Column="2" Classes="caption" Text="{l:Tr 'Load 1 / 5 / 15 min'}" />
+                            <TextBlock Grid.Row="3" Grid.Column="2" Classes="infoValue" Text="{Binding LoadAverages}" />
+
+                            <TextBlock Grid.Row="4" Classes="caption" Text="{l:Tr 'Swap'}" />
+                            <TextBlock Grid.Row="5" Classes="infoValue" Text="{Binding Swap}" />
+                            <TextBlock Grid.Row="4" Grid.Column="2" Classes="caption" Text="{l:Tr 'Processor'}" />
+                            <TextBlock Grid.Row="5" Grid.Column="2" Classes="infoValue" Text="{Binding CpuModel}" ToolTip.Tip="{Binding CpuModel}" />
+                        </Grid>
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </ScrollViewer>
+    </Panel>
+</UserControl>

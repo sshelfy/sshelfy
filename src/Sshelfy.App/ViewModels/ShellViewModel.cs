@@ -135,6 +135,8 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         IsSidebarOpen = s.IsSidebarOpen;
         SidebarWidth = Math.Clamp(s.SidebarWidth, MinSidebarWidth, MaxSidebarWidth);
         IsBottomPanelOpen = s.IsBottomPanelOpen;
+        IsServerPanelOpen = s.IsServerPanelOpen;
+        ServerPanelWidth = Math.Clamp(s.ServerPanelWidth, MinServerPanelWidth, MaxServerPanelWidth);
         BottomPanelHeight = Math.Clamp(s.BottomPanelHeight, MinBottomHeight, MaxBottomHeight);
         UpdateSectionHighlight();
 
@@ -160,6 +162,10 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             _watchedTab = tab;
             if (_watchedTab is not null)
                 _watchedTab.PropertyChanged += OnActiveTabPropertyChanged;
+            UpdateServerPanelTab();
+            OnPropertyChanged(nameof(ActiveServerPanel));
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
+            OnPropertyChanged(nameof(ServerPanelTitle));
             WindowTitle = tab is null or WelcomeTabViewModel ? "sshelfy" : $"{tab.Title} · sshelfy";
         };
 
@@ -360,6 +366,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             Panel(Loc.T("Show activity log"), AppIcon.Activity, BottomPanel.ShowActivity),
             Command("Toggle sidebar", AppIcon.Settings, ToggleSidebarCommand, Shortcuts.Text("ToggleSidebar")),
             Command("Toggle bottom panel", AppIcon.Settings, ToggleBottomPanelCommand, Shortcuts.Text("ToggleBottomPanel")),
+            Command("Toggle server panel", AppIcon.Activity, ToggleServerPanelCommand, Shortcuts.Text("ToggleServerPanel")),
             Command(Loc.T("Switch theme (system / light / dark)"), AppIcon.SunMoon, CycleThemeCommand),
             Command(Loc.T("Lock or unlock the vault"), AppIcon.Lock, ToggleVaultCommand),
             Command("Open settings", AppIcon.Settings, OpenSettingsCommand, Shortcuts.Text("Settings")),
@@ -402,6 +409,39 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     [ObservableProperty]
     public partial double BottomPanelHeight { get; set; }
 
+    private const double MinServerPanelWidth = 240;
+    private const double MaxServerPanelWidth = 520;
+
+    public double ServerPanelMinWidth => MinServerPanelWidth;
+    public double ServerPanelMaxWidth => MaxServerPanelWidth;
+
+    /// <summary>The panel on the right with the resources of the active tab's server.</summary>
+    [ObservableProperty]
+    public partial bool IsServerPanelOpen { get; set; }
+
+    [ObservableProperty]
+    public partial double ServerPanelWidth { get; set; }
+
+    private TabViewModel? _serverPanelTab;
+
+    public ServerPanelViewModel? ActiveServerPanel => Workspace.ActiveTab?.ServerPanel;
+
+    /// <summary>The panel shows a production server: it carries the terminal's red bar too.</summary>
+    public bool ActiveServerPanelIsProduction => IsServerPanelOpen && Workspace.ActiveTab is { ServerPanel: not null, IsProduction: true };
+
+    public string ServerPanelTitle => Workspace.ActiveTab is { ServerPanel: not null } tab ? tab.Title : Loc.T("Server");
+
+    /// <summary>Only the tab the panel shows reads the server's details.</summary>
+    private void UpdateServerPanelTab()
+    {
+        var tab = IsServerPanelOpen ? Workspace.ActiveTab : null;
+        if (_serverPanelTab is not null && _serverPanelTab != tab)
+            _serverPanelTab.WantsServerDetails = false;
+        _serverPanelTab = tab;
+        if (tab is not null)
+            tab.WantsServerDetails = true;
+    }
+
     public AppIcon ThemeIcon => _theme.Current switch
     {
         AppTheme.Light => AppIcon.Sun,
@@ -433,6 +473,9 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
     [RelayCommand]
     private void ToggleBottomPanel() => IsBottomPanelOpen = !IsBottomPanelOpen;
+
+    [RelayCommand]
+    private void ToggleServerPanel() => IsServerPanelOpen = !IsServerPanelOpen;
 
     [RelayCommand]
     private void FindInTerminal() => Workspace.ActiveTerminal?.Search.Open();
@@ -615,6 +658,17 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     {
         if (e.PropertyName == nameof(TabViewModel.IsRecording))
             OnPropertyChanged(nameof(IsActiveRecording));
+        else if (e.PropertyName == nameof(TabViewModel.ServerPanel))
+        {
+            UpdateServerPanelTab();
+            OnPropertyChanged(nameof(ActiveServerPanel));
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
+            OnPropertyChanged(nameof(ServerPanelTitle));
+        }
+        else if (e.PropertyName == nameof(TabViewModel.Title))
+            OnPropertyChanged(nameof(ServerPanelTitle));
+        else if (e.PropertyName == nameof(TabViewModel.IsProduction))
+            OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
     }
 
     private bool CanToggleRecordingForActive => Workspace.ActiveTerminal is not null;
@@ -670,6 +724,15 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     partial void OnIsBottomPanelOpenChanged(bool value) => _settings.Update(s => s with { IsBottomPanelOpen = value });
 
     partial void OnBottomPanelHeightChanged(double value) => _settings.Update(s => s with { BottomPanelHeight = value });
+
+    partial void OnIsServerPanelOpenChanged(bool value)
+    {
+        _settings.Update(s => s with { IsServerPanelOpen = value });
+        UpdateServerPanelTab();
+        OnPropertyChanged(nameof(ActiveServerPanelIsProduction));
+    }
+
+    partial void OnServerPanelWidthChanged(double value) => _settings.Update(s => s with { ServerPanelWidth = value });
 
     private void UpdateSectionHighlight()
     {

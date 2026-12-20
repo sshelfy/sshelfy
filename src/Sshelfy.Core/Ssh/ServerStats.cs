@@ -40,7 +40,7 @@ public sealed record ServerStats(double? CpuPercent, long MemoryUsedKb, long Mem
 
     private static string Gigabytes(long kb) => (kb / 1024.0 / 1024.0).ToString("0.0", CultureInfo.InvariantCulture);
 
-    internal static string FormatUptime(TimeSpan uptime) =>
+    public static string FormatUptime(TimeSpan uptime) =>
         uptime.TotalDays >= 1 ? $"{(int)uptime.TotalDays}d {uptime.Hours}h"
         : uptime.TotalHours >= 1 ? $"{uptime.Hours}h {uptime.Minutes}m"
         : $"{uptime.Minutes}m";
@@ -110,7 +110,7 @@ public static class ServerStatsProbe
         return new ServerSample(total - idle, total, memTotal.Value, memAvailable.Value, diskTotal, diskUsed, TimeSpan.FromSeconds(uptime), load);
     }
 
-    private static string[] Fields(string text) => text.Split([' ', '\t', '\n'], StringSplitOptions.RemoveEmptyEntries);
+    internal static string[] Fields(string text) => text.Split([' ', '\t', '\n'], StringSplitOptions.RemoveEmptyEntries);
 
-    private static long? Long(string text) => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
+    internal static long? Long(string text) => long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value) ? value : null;
 }

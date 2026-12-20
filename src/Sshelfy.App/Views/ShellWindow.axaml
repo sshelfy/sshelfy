@@ -26,6 +26,7 @@
     <Window.KeyBindings>
         <KeyBinding Gesture="{c:Shortcut ToggleSidebar}" Command="{Binding ToggleSidebarCommand}" />
         <KeyBinding Gesture="{c:Shortcut ToggleBottomPanel}" Command="{Binding ToggleBottomPanelCommand}" />
+        <KeyBinding Gesture="{c:Shortcut ToggleServerPanel}" Command="{Binding ToggleServerPanelCommand}" />
         <KeyBinding Gesture="{c:Shortcut FindInTerminal}" Command="{Binding FindInTerminalCommand}" />
         <KeyBinding Gesture="{c:Shortcut CommandPalette}" Command="{Binding OpenCommandPaletteCommand}" />
         <KeyBinding Gesture="{c:Shortcut NewLocalTerminal}" Command="{Binding NewLocalTerminalCommand}" CommandParameter="{x:Null}" />
@@ -291,6 +292,11 @@
                                     ToolTip.Tip="{c:Shortcut ToggleBottomPanel, Label='Toggle panel'}">
                                 <c:Icon Data="{StaticResource Icon.PanelBottom}" />
                             </Button>
+                            <ToggleButton Theme="{StaticResource IconToggleButton}"
+                                          IsChecked="{Binding IsServerPanelOpen}"
+                                          ToolTip.Tip="{c:Shortcut ToggleServerPanel, Label='Toggle server panel'}">
+                                <c:Icon Data="{StaticResource Icon.Activity}" />
+                            </ToggleButton>
                         </StackPanel>
 
                         <ListBox Theme="{StaticResource PlainListBox}"
@@ -443,27 +449,73 @@
                 </Border>
 
                 <!-- Documents: every tab view stays alive, only the active one is visible. -->
-                <Panel Grid.Row="1">
-                    <ItemsControl ItemsSource="{Binding Workspace.Tabs}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <Panel />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="tabs:TabViewModel">
-                                <ContentControl Content="{Binding}" IsVisible="{Binding IsActive}" />
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto,Auto">
+                    <Panel>
+                        <ItemsControl ItemsSource="{Binding Workspace.Tabs}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <Panel />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="tabs:TabViewModel">
+                                    <ContentControl Content="{Binding}" IsVisible="{Binding IsActive}" />
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
 
-                    <StackPanel IsVisible="{Binding Workspace.Tabs.Count, Converter={x:Static conv:AppConverters.IsZero}}"
-                                HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
-                        <c:Icon Classes="tertiary" Size="32" StrokeThickness="1.4" Data="{StaticResource Icon.SquareTerminal}" />
-                        <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'No open tabs'}" />
-                        <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{l:Tr 'Pick a host from the sidebar to connect'}" />
-                    </StackPanel>
-                </Panel>
+                        <StackPanel IsVisible="{Binding Workspace.Tabs.Count, Converter={x:Static conv:AppConverters.IsZero}}"
+                                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+                            <c:Icon Classes="tertiary" Size="32" StrokeThickness="1.4" Data="{StaticResource Icon.SquareTerminal}" />
+                            <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'No open tabs'}" />
+                            <TextBlock Classes="caption" HorizontalAlignment="Center" Text="{l:Tr 'Pick a host from the sidebar to connect'}" />
+                        </StackPanel>
+                    </Panel>
+
+                    <!-- Server panel: resources of the active tab's server -->
+                    <c:ResizeHandle Grid.Column="1"
+                                    Theme="{StaticResource VerticalResizeHandle}"
+                                    IsInverted="True"
+                                    IsVisible="{Binding IsServerPanelOpen}"
+                                    Value="{Binding ServerPanelWidth}"
+                                    Minimum="{Binding ServerPanelMinWidth}"
+                                    Maximum="{Binding ServerPanelMaxWidth}" />
+                    <Border Grid.Column="2"
+                            IsVisible="{Binding IsServerPanelOpen}"
+                            Width="{Binding ServerPanelWidth}"
+                            Background="{DynamicResource Brush.Sidebar}">
+                        <DockPanel>
+                            <Border DockPanel.Dock="Top" Height="40" Padding="16,0,8,0"
+                                    BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" VerticalAlignment="Center"
+                                            Command="{Binding ToggleServerPanelCommand}" ToolTip.Tip="{l:Tr 'Close panel'}">
+                                        <c:Icon Size="14" Data="{StaticResource Icon.X}" />
+                                    </Button>
+                                    <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+                                        <c:Icon Size="14" Classes="accent" Data="{StaticResource Icon.Activity}" />
+                                        <TextBlock FontWeight="SemiBold" TextTrimming="CharacterEllipsis" VerticalAlignment="Center"
+                                                   Text="{Binding ServerPanelTitle}" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+                            <Panel>
+                                <ContentControl Content="{Binding ActiveServerPanel}" />
+                                <StackPanel IsVisible="{Binding ActiveServerPanel, Converter={x:Static ObjectConverters.IsNull}}"
+                                            Margin="24" Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.Server}" />
+                                    <TextBlock Classes="secondary" HorizontalAlignment="Center" Text="{l:Tr 'No SSH session'}" />
+                                    <TextBlock Classes="hint" TextAlignment="Center"
+                                               Text="{l:Tr 'Open an SSH session to a Linux server to see its CPU, memory, disks and processes here.'}" />
+                                </StackPanel>
+                            </Panel>
+                        </DockPanel>
+                    </Border>
+                    <!-- A production server keeps its red bar across the panel, drawn over the resize line so it stays unbroken. -->
+                    <Border Grid.Column="1" Grid.ColumnSpan="2" ZIndex="11" Margin="-3,0,0,0"
+                            VerticalAlignment="Top" Height="3" Background="{DynamicResource Brush.Danger}"
+                            IsVisible="{Binding ActiveServerPanelIsProduction}" ToolTip.Tip="{l:Tr 'Production server'}" />
+                </Grid>
 
                 <!-- Bottom panel -->
                 <c:ResizeHandle Grid.Row="2"
@@ -689,12 +741,13 @@
                         Command="{Binding OpenUpdateCommand}" ToolTip.Tip="{l:Tr 'Open the release page'}">
                     <TextBlock Classes="caption" Foreground="{DynamicResource Brush.Accent}" Text="{Binding Updates.UpdateText}" />
                 </Button>
-                <TextBlock DockPanel.Dock="Right"
-                           Classes="caption"
-                           Margin="0,0,24,0"
-                           VerticalAlignment="Center"
-                           IsVisible="{Binding Workspace.ActiveTab.ServerStats, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"
-                           Text="{Binding Workspace.ActiveTab.ServerStats, FallbackValue={x:Null}}" />
+                <Button DockPanel.Dock="Right" Theme="{StaticResource GhostButton}" Padding="6,0" Margin="0,0,18,0"
+                        VerticalAlignment="Center"
+                        IsVisible="{Binding Workspace.ActiveTab.ServerStats, Converter={x:Static StringConverters.IsNotNullOrEmpty}, FallbackValue=False}"
+                        Command="{Binding ToggleServerPanelCommand}"
+                        ToolTip.Tip="{c:Shortcut ToggleServerPanel, Label='Toggle server panel'}">
+                    <TextBlock Classes="caption" Text="{Binding Workspace.ActiveTab.ServerStats, FallbackValue={x:Null}}" />
+                </Button>
                 <StackPanel Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
                     <Ellipse Classes="statusDot"
                              Classes.busy="{Binding StatusBar.IsBusy}"
