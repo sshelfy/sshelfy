@@ -5,6 +5,8 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-22
+
 ### Fixed
 
 - On a small screen (1366×768, or a laptop at 150% scaling) the window opened larger than the screen, with its title
@@ -201,7 +203,8 @@ First public release.
 - About dialog, daily check for new releases on GitHub (can be turned off), "Report a problem" with the version
   filled in.
 
-[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/sshelfy/sshelfy/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/sshelfy/sshelfy/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sshelfy/sshelfy/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/sshelfy/sshelfy/compare/v1.0.3...v1.1.0
