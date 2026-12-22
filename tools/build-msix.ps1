@@ -80,6 +80,3 @@ Remove-Item -Recurse $index, $configPath
 if ($LASTEXITCODE -ne 0) { throw "makeappx failed ($LASTEXITCODE). Run it without | Out-Null to see why." }
 
 Write-Host "Built $package ($([math]::Round((Get-Item $package).Length / 1MB)) MB)" -ForegroundColor Green
-if ($manifest.Package.Identity.Publisher -like '*PARTNER-CENTER*') {
-    Write-Warning 'The identity in packaging\msix\AppxManifest.xml is still a placeholder; Partner Center will refuse this package.'
-}

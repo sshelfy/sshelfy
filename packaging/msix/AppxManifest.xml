@@ -14,11 +14,11 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 desktop desktop6 rescap">
 
-  <Identity Name="PARTNER-CENTER-NAME" Publisher="CN=PARTNER-CENTER-PUBLISHER" Version="0.0.0.0" ProcessorArchitecture="x64" />
+  <Identity Name="szymczakovv.sshelfy" Publisher="CN=964160D7-F4EE-4235-9E17-5CBF76AEDC62" Version="0.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
     <DisplayName>sshelfy</DisplayName>
-    <PublisherDisplayName>PARTNER-CENTER-PUBLISHER-NAME</PublisherDisplayName>
+    <PublisherDisplayName>szymczakovv</PublisherDisplayName>
     <Logo>Assets\StoreLogo.png</Logo>
     <!--
       Without these two, Windows redirects what a packaged app writes to AppData and HKEY_CURRENT_USER into a private
