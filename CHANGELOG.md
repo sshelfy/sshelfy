@@ -5,6 +5,11 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Scoop: this repository is a Scoop bucket, so `scoop bucket add sshelfy https://github.com/sshelfy/sshelfy` and
+  `scoop install sshelfy/sshelfy` install sshelfy on Windows.
+
 ## [1.2.0] - 2026-12-20
 
 ### Added
