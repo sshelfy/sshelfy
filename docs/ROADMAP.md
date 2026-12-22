@@ -9,7 +9,7 @@ What already shipped is in [CHANGELOG.md](../CHANGELOG.md).
 
 - Code-signed releases (SignPath Foundation for open-source projects), so Windows SmartScreen does
   not warn on first start.
-- Packages for `winget` and Scoop.
+- A package for `winget`.
 - In-app update on Linux (it works on Windows).
 
 ## Platforms
