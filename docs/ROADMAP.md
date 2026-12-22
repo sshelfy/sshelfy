@@ -10,6 +10,7 @@ What already shipped is in [CHANGELOG.md](../CHANGELOG.md).
 - Code-signed releases (SignPath Foundation for open-source projects), so Windows SmartScreen does
   not warn on first start.
 - A package for `winget`.
+- sshelfy in the Microsoft Store.
 - In-app update on Linux (it works on Windows).
 
 ## Platforms

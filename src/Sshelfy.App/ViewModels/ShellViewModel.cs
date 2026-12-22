@@ -608,7 +608,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         if (FindTab<SettingsTabViewModel>() is { } open)
             Workspace.Activate(open);
         else
-            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks, _sync));
+            Workspace.Open(new SettingsTabViewModel(_settings, _theme, _vault, Dialogs, _shell, _logDirectory, _sessionLogs, _files, _terminalThemes, _sshLinks, _sync, Updates.ManagedByStore));
     }
 
     private static bool CanDropOnTerminal(FileDropRequest? request) =>

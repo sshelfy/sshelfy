@@ -44,10 +44,11 @@ internal static class Bootstrapper
         services.AddSingleton<Sshelfy.Core.Services.IUpdateChecker>(sp => new Sshelfy.Infrastructure.GitHubUpdateChecker(
             sp.GetRequiredService<HttpClient>(), AppInfo.Repository,
             sp.GetRequiredService<Microsoft.Extensions.Logging.ILogger<Sshelfy.Infrastructure.GitHubUpdateChecker>>()));
-        services.AddSingleton<UpdateService>();
+        services.AddSingleton(sp => new UpdateService(
+            sp.GetRequiredService<Sshelfy.Core.Services.IUpdateChecker>(), sp.GetRequiredService<ISettingsService>(), StorePackage.IsRunning));
         services.AddSingleton<UpdateInstaller>();
         services.AddSingleton<IShellIntegration, ShellIntegration>();
-        services.AddSingleton<ISshLinkHandler, SshLinkHandler>();
+        services.AddSingleton<ISshLinkHandler>(_ => StorePackage.IsRunning ? new StoreSshLinkHandler() : new SshLinkHandler());
         services.AddSingleton<DialogHostViewModel>();
         services.AddSingleton<IDialogService>(sp => sp.GetRequiredService<DialogHostViewModel>());
         services.AddSingleton<IVaultGate, VaultGate>();

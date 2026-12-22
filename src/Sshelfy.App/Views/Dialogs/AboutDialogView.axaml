@@ -38,6 +38,8 @@
         <StackPanel Spacing="2">
             <TextBlock Classes="hint" Text="{Binding Copyright}" />
             <TextBlock Classes="hint" Text="{Binding Runtime}" TextWrapping="Wrap" />
+            <TextBlock Classes="hint" Text="{Binding StoreNote}" TextWrapping="Wrap"
+                       IsVisible="{Binding StoreNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
             <TextBlock Classes="hint" Text="{Binding PortableNote}" TextWrapping="Wrap"
                        IsVisible="{Binding PortableNote, Converter={x:Static ObjectConverters.IsNotNull}}" />
         </StackPanel>

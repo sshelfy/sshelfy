@@ -67,7 +67,7 @@
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding AutoReconnect}" OnContent="" OffContent="" />
                         </Grid>
                     </Border>
-                    <Border Classes="row">
+                    <Border Classes="row" IsVisible="{Binding CanCheckForUpdates}">
                         <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
                             <StackPanel VerticalAlignment="Center">
                                 <TextBlock Text="{l:Tr 'Check for updates'}" />
@@ -85,6 +85,16 @@
                                            IsVisible="{Binding SshLinksError, Converter={x:Static ObjectConverters.IsNotNull}}" />
                             </StackPanel>
                             <ToggleSwitch Grid.Column="1" IsChecked="{Binding HandleSshLinks}" OnContent="" OffContent="" />
+                        </Grid>
+                    </Border>
+                    <Border Classes="row" IsVisible="{Binding ChoosesSshLinksInWindows}">
+                        <Grid ColumnDefinitions="*,200" ColumnSpacing="16">
+                            <StackPanel VerticalAlignment="Center">
+                                <TextBlock Text="{l:Tr 'Open ssh:// links'}" />
+                                <TextBlock Classes="hint" Text="{l:Tr 'Choose sshelfy for the SSH link type in the default apps of Windows. Unknown hosts open Quick connect first.'}" />
+                            </StackPanel>
+                            <Button Grid.Column="1" Classes="field" Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Right"
+                                    Content="{l:Tr 'Default apps…'}" Command="{Binding OpenSshLinkSettingsCommand}" />
                         </Grid>
                     </Border>
                     <Border Classes="row">

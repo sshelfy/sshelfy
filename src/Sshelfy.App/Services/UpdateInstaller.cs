@@ -17,9 +17,9 @@ public sealed class UpdateInstaller(HttpClient http)
     private const string OldSuffix = ".old";
     private const string DownloadSuffix = ".download";
 
-    /// <summary>The file to replace, or null when this build cannot update itself (not Windows, not a single-file exe).</summary>
+    /// <summary>The file to replace, or null when this build cannot update itself (not Windows, not a single-file exe, the Store version).</summary>
     public static string? CurrentExe =>
-        OperatingSystem.IsWindows() && Environment.ProcessPath is { } path
+        OperatingSystem.IsWindows() && !StorePackage.IsRunning && Environment.ProcessPath is { } path
         && string.Equals(Path.GetFileName(path), "sshelfy.exe", StringComparison.OrdinalIgnoreCase)
         && !File.Exists(Path.Combine(Path.GetDirectoryName(path)!, "sshelfy.dll")) // a framework-dependent dev build
             ? path

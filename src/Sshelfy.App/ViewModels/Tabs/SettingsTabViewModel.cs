@@ -46,9 +46,11 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         IFilePickerService files,
         TerminalThemeService? terminalThemes = null,
         ISshLinkHandler? sshLinks = null,
-        SyncCoordinator? sync = null)
+        SyncCoordinator? sync = null,
+        bool updatedByStore = false)
     {
         Sync = sync;
+        CanCheckForUpdates = !updatedByStore;
         _sshLinks = sshLinks;
         _terminalThemes = terminalThemes;
         _sessionLogs = sessionLogs;
@@ -526,6 +528,9 @@ public sealed partial class SettingsTabViewModel : TabViewModel
             _settings.Update(s => s with { SftpPathBar = position });
     }
 
+    /// <summary>False in the Microsoft Store version, which the Store updates.</summary>
+    public bool CanCheckForUpdates { get; }
+
     [ObservableProperty]
     public partial bool CheckForUpdates { get; set; }
 
@@ -537,6 +542,12 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     /// <summary>Windows only: sshelfy can register itself for ssh:// links (for this user).</summary>
     public bool CanHandleSshLinks => _sshLinks?.IsSupported == true;
+
+    /// <summary>The Microsoft Store version: the app for ssh:// links is picked in Windows Settings.</summary>
+    public bool ChoosesSshLinksInWindows => _sshLinks?.IsChosenInWindows == true;
+
+    [RelayCommand]
+    private void OpenSshLinkSettings() => _sshLinks?.OpenWindowsSettings();
 
     [ObservableProperty]
     public partial bool HandleSshLinks { get; set; }

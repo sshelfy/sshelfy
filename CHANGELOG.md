@@ -9,6 +9,10 @@ All notable changes to sshelfy are listed here. The format follows
 
 - Scoop: this repository is a Scoop bucket, so `scoop bucket add sshelfy https://github.com/sshelfy/sshelfy` and
   `scoop install sshelfy/sshelfy` install sshelfy on Windows.
+- Package for the Microsoft Store (`tools/build-msix.ps1`); it is not in the Store yet. That version keeps its data in
+  the same folder as the others, leaves updates to the Store, and is chosen for ssh:// links in the default apps of
+  Windows.
+- A [privacy policy](PRIVACY.md).
 
 ## [1.2.0] - 2026-12-20
 

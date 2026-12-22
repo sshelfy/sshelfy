@@ -24,7 +24,10 @@ public sealed partial class AboutDialogViewModel(IShellIntegration shell, string
     /// <summary>Shown when the data travels with the program (a sshelfy-data folder next to it).</summary>
     public string? PortableNote => DataLocation.IsPortable ? Loc.F("Portable: data in {0}", dataDirectory) : null;
 
-    public bool CanCheckForUpdates => updates is not null;
+    public bool CanCheckForUpdates => updates is { ManagedByStore: false };
+
+    /// <summary>Shown in the Microsoft Store version instead of the update check.</summary>
+    public string? StoreNote => updates is { ManagedByStore: true } ? Loc.T("Installed from the Microsoft Store, which also updates it.") : null;
 
     /// <summary>Result of the last check, e.g. "sshelfy 1.2.0 is available".</summary>
     [ObservableProperty]
