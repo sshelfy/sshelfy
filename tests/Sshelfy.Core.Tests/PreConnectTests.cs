@@ -78,11 +78,23 @@ public sealed class PreConnectTests
         third.Start();
         using var second = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
         var ports = new[] { ((IPEndPoint)first.LocalEndpoint).Port, ((IPEndPoint)second.Client.LocalEndPoint!).Port, ((IPEndPoint)third.LocalEndpoint).Port };
-        var order = new List<int>();
-        var knocked = Task.WhenAll(
-            first.AcceptTcpClientAsync(token).AsTask().ContinueWith(_ => { lock (order) order.Add(1); }, token),
-            second.ReceiveAsync(token).AsTask().ContinueWith(_ => { lock (order) order.Add(2); }, token),
-            third.AcceptTcpClientAsync(token).AsTask().ContinueWith(_ => { lock (order) order.Add(3); }, token));
+
+        // Each check looks back: when a knock arrives, the one before it must already wait in its socket. Writing the
+        // arrivals down as they are handled would record the order in which a busy thread pool gets to them instead.
+        async Task<bool> FirstCameBeforeSecond()
+        {
+            await second.Client.ReceiveAsync(new byte[1], SocketFlags.Peek, token);
+            return first.Pending();
+        }
+
+        async Task<bool> SecondCameBeforeThird()
+        {
+            using var knock = await third.AcceptTcpClientAsync(token);
+            return second.Available > 0;
+        }
+
+        var firstBeforeSecond = FirstCameBeforeSecond();
+        var secondBeforeThird = SecondCameBeforeThird();
 
         var host = new HostProfile
         {
@@ -92,9 +104,9 @@ public sealed class PreConnectTests
             KnockDelayMilliseconds = 50,
         };
         await Runner.RunAsync(host, knock: true, token);
-        await knocked.WaitAsync(TimeSpan.FromSeconds(5), token);
 
-        Assert.Equal([1, 2, 3], order);
+        Assert.True(await firstBeforeSecond.WaitAsync(TimeSpan.FromSeconds(5), token), "The second knock came before the first");
+        Assert.True(await secondBeforeThird.WaitAsync(TimeSpan.FromSeconds(5), token), "The third knock came before the second");
     }
 
     [Fact]
