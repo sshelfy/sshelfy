@@ -3,6 +3,7 @@ using System.Diagnostics;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Threading.Channels;
+using Microsoft.Win32;
 using Microsoft.Win32.SafeHandles;
 using Sshelfy.Core.Ssh;
 using Sshelfy.Core.Terminal;
@@ -36,10 +37,11 @@ public sealed class ConPtyShellLauncher : ILocalShellLauncher
             shells.Add(new LocalShellProfile("gitbash", "Git Bash", gitBash, "--login -i"));
 
         var wsl = Path.Combine(system, "wsl.exe");
-        if (File.Exists(wsl))
+        if (File.Exists(wsl) && HasWslDistribution())
         {
+            // No quotes around the name: WSL 3 takes them as a part of it, and a name cannot contain spaces.
             foreach (var distribution in await ListWslDistributionsAsync(wsl, cancellationToken))
-                shells.Add(new LocalShellProfile("wsl:" + distribution, distribution + " (WSL)", wsl, $"-d \"{distribution}\" --cd ~"));
+                shells.Add(new LocalShellProfile("wsl:" + distribution, distribution + " (WSL)", wsl, $"-d {distribution} --cd ~"));
         }
 
         return shells;
@@ -79,6 +81,15 @@ public sealed class ConPtyShellLauncher : ILocalShellLauncher
         return File.Exists(installed) ? installed : null;
     }
 
+    /// <summary>
+    /// Whether the user has a Linux distribution. Without WSL, wsl.exe offers to install it and waits for a key.
+    /// </summary>
+    private static bool HasWslDistribution()
+    {
+        using var distributions = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Lxss");
+        return distributions?.SubKeyCount > 0;
+    }
+
     /// <summary>`wsl.exe -l -q` prints distribution names in UTF-16.</summary>
     private static async Task<IReadOnlyList<string>> ListWslDistributionsAsync(string wsl, CancellationToken cancellationToken)
     {
@@ -96,8 +107,18 @@ public sealed class ConPtyShellLauncher : ILocalShellLauncher
 
             using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
             timeout.CancelAfter(TimeSpan.FromSeconds(5));
-            var output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
-            await process.WaitForExitAsync(timeout.Token);
+            string output;
+            try
+            {
+                output = await process.StandardOutput.ReadToEndAsync(timeout.Token);
+                await process.WaitForExitAsync(timeout.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                process.Kill();
+                return [];
+            }
+
             return process.ExitCode != 0
                 ? []
                 : output.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -105,7 +126,7 @@ public sealed class ConPtyShellLauncher : ILocalShellLauncher
                     .Where(n => n.Length > 0 && !n.StartsWith("docker-desktop", StringComparison.OrdinalIgnoreCase))
                     .ToList();
         }
-        catch (Exception ex) when (ex is Win32Exception or OperationCanceledException or InvalidOperationException)
+        catch (Exception ex) when (ex is Win32Exception or InvalidOperationException)
         {
             return [];
         }
