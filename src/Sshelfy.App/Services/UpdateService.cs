@@ -12,7 +12,8 @@ public enum UpdateCheckResult
 }
 
 /// <summary>Finds out whether a newer release exists: once a day in the background (if enabled) or on request.</summary>
-public sealed partial class UpdateService(IUpdateChecker checker, ISettingsService settings) : ObservableObject
+/// <param name="managedByStore">The Microsoft Store version: the Store updates it, so GitHub is never asked.</param>
+public sealed partial class UpdateService(IUpdateChecker checker, ISettingsService settings, bool managedByStore = false) : ObservableObject
 {
     private static readonly TimeSpan CheckInterval = TimeSpan.FromDays(1);
 
@@ -23,13 +24,16 @@ public sealed partial class UpdateService(IUpdateChecker checker, ISettingsServi
 
     public bool IsUpdateAvailable => Available is not null;
 
+    /// <summary>The Microsoft Store installs the updates; sshelfy neither looks for them nor offers them.</summary>
+    public bool ManagedByStore => managedByStore;
+
     public string? UpdateText => Available is { } release ? $"sshelfy {release.Version} is available" : null;
 
     /// <summary>Background check shortly after start-up, at most once a day.</summary>
     public async Task CheckInBackgroundAsync()
     {
         var current = settings.Current;
-        if (!current.CheckForUpdates || current.LastUpdateCheck is { } last && DateTimeOffset.UtcNow - last < CheckInterval)
+        if (managedByStore || !current.CheckForUpdates || current.LastUpdateCheck is { } last && DateTimeOffset.UtcNow - last < CheckInterval)
             return;
 
         await Task.Delay(TimeSpan.FromSeconds(10));

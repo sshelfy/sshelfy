@@ -84,3 +84,9 @@ Add the Polish text to `src/Sshelfy.App/Assets/i18n/pl.json`; anything missing t
    (`.tar.gz`) packages with that version, and publishes a GitHub release with them, SHA-256 checksums and
    the changelog section as notes.
    Installed copies see the new version through the update check within a day.
+4. For the Microsoft Store, build the package from the tagged commit and upload it in Partner Center. It is unsigned:
+   the Store signs it.
+
+   ```
+   powershell -ExecutionPolicy Bypass -File tools\build-msix.ps1 -Version 1.1.0
+   ```

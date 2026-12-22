@@ -52,6 +52,27 @@ public sealed class SettingsViewTests
         Assert.Equal(SftpPathBarPosition.Top, settings.Current.SftpPathBar);
     }
 
+    [AvaloniaTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Settings_leave_updates_and_ssh_links_to_windows_in_the_store_version(bool store)
+    {
+        var vm = new SettingsTabViewModel(new MemorySettings(), new FixedTheme(), new FakeVault(), new ScriptedDialogs(), new NoShell(),
+            Path.GetTempPath(), new NoRecordings(), new NoFiles(),
+            sshLinks: store ? new StoreSshLinkHandler() : new SshLinkHandler(), updatedByStore: store);
+        var window = UiHelpers.Show(new SettingsTabView { DataContext = vm }, 1000, 3000);
+        await UiHelpers.SettleAsync();
+
+        Assert.Equal(!store, IsShown(window, "Check for updates"));
+        Assert.True(IsShown(window, "Open ssh:// links"));
+        Assert.Equal(store, window.FindAll<Button>().Any(b => b.IsEffectivelyVisible && b.Content as string == "Default apps…"));
+        Assert.Equal(store, vm.ChoosesSshLinksInWindows);
+        Assert.Equal(!store && OperatingSystem.IsWindows(), vm.CanHandleSshLinks);
+    }
+
+    private static bool IsShown(Window window, string text) =>
+        window.FindAll<TextBlock>().Any(t => t.IsEffectivelyVisible && t.Text == text);
+
     private sealed class FixedTheme : IThemeService
     {
         public AppTheme Current => AppTheme.System;

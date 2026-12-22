@@ -1,6 +1,7 @@
 <#
     Builds the sshelfy app icon from the logo image (tools/sshelfy-logo.webp).
-    Output: src/Sshelfy.App/Assets/sshelfy.ico (16-256 px) and sshelfy.png (256 px).
+    Output: src/Sshelfy.App/Assets/sshelfy.ico (16-256 px) and sshelfy.png (256 px), and the icons of the
+    Microsoft Store package in packaging/msix/Assets.
 
     Any format Windows can decode works as the source (WebP, PNG, JPEG); use a square image of at
     least 256 px with a transparent background around the rounded square.
@@ -9,12 +10,13 @@
 #>
 param(
     [string]$Source = (Join-Path $PSScriptRoot "sshelfy-logo.webp"),
-    [string]$OutDir = (Join-Path $PSScriptRoot "..\src\Sshelfy.App\Assets")
+    [string]$OutDir = (Join-Path $PSScriptRoot "..\src\Sshelfy.App\Assets"),
+    [string]$StoreDir = (Join-Path $PSScriptRoot "..\packaging\msix\Assets")
 )
 
 Add-Type -AssemblyName PresentationCore, WindowsBase
 $ErrorActionPreference = "Stop"
-New-Item -ItemType Directory -Force $OutDir | Out-Null
+New-Item -ItemType Directory -Force $OutDir, $StoreDir | Out-Null
 
 $stream = [System.IO.File]::OpenRead((Resolve-Path $Source))
 try {
@@ -33,12 +35,15 @@ if ($logo.PixelWidth -ne $logo.PixelHeight -or $logo.PixelWidth -lt 256) {
     throw "The logo must be square and at least 256 px (got $($logo.PixelWidth)x$($logo.PixelHeight))."
 }
 
-function Render([int]$size) {
+# $share: how much of the picture the logo fills; the rest is a transparent margin.
+function Render([int]$size, [double]$share = 1) {
     # High-quality (Fant) downscaling keeps small sizes smooth instead of aliased.
     $visual = New-Object System.Windows.Media.DrawingVisual
     [System.Windows.Media.RenderOptions]::SetBitmapScalingMode($visual, [System.Windows.Media.BitmapScalingMode]::HighQuality)
     $dc = $visual.RenderOpen()
-    $dc.DrawImage($logo, (New-Object System.Windows.Rect(0, 0, $size, $size)))
+    $side = [math]::Round($size * $share)
+    $margin = ($size - $side) / 2
+    $dc.DrawImage($logo, (New-Object System.Windows.Rect($margin, $margin, $side, $side)))
     $dc.Close()
     $bitmap = New-Object System.Windows.Media.Imaging.RenderTargetBitmap($size, $size, 96, 96, [System.Windows.Media.PixelFormats]::Pbgra32)
     $bitmap.Render($visual)
@@ -70,4 +75,20 @@ foreach ($img in $images) { $w.Write($img, 0, $img.Length) }
 $w.Flush()
 [System.IO.File]::WriteAllBytes((Join-Path $OutDir "sshelfy.ico"), $ico.ToArray())
 [System.IO.File]::WriteAllBytes((Join-Path $OutDir "sshelfy.png"), $images[$images.Count - 1])
-"icon written to $OutDir"
+
+# Store package: names with scale-* and targetsize-* are how Windows finds the size it needs. The unplated versions
+# are drawn on the taskbar without a coloured square behind them.
+function Save-StoreIcon([string]$name, [int]$size, [double]$share = 1) {
+    [System.IO.File]::WriteAllBytes((Join-Path (Resolve-Path $StoreDir) $name), [byte[]](Render $size $share))
+}
+foreach ($scale in 100, 200, 400) {
+    Save-StoreIcon "StoreLogo.scale-$scale.png" (50 * $scale / 100)
+    Save-StoreIcon "Square44x44Logo.scale-$scale.png" (44 * $scale / 100)
+    Save-StoreIcon "Square150x150Logo.scale-$scale.png" (150 * $scale / 100) 0.66
+}
+foreach ($size in 16, 24, 32, 48, 256) {
+    foreach ($form in '', '_altform-unplated', '_altform-lightunplated') {
+        Save-StoreIcon "Square44x44Logo.targetsize-$size$form.png" $size
+    }
+}
+"icons written to $OutDir and $StoreDir"

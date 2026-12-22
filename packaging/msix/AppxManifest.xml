@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Microsoft Store package of sshelfy, built by tools/build-msix.ps1, which fills in the version. The Store signs the
+  package, so it is uploaded unsigned.
+
+  Identity and PublisherDisplayName must match Partner Center exactly (Product management > Product identity).
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 desktop desktop6 rescap">
+
+  <Identity Name="PARTNER-CENTER-NAME" Publisher="CN=PARTNER-CENTER-PUBLISHER" Version="0.0.0.0" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>sshelfy</DisplayName>
+    <PublisherDisplayName>PARTNER-CENTER-PUBLISHER-NAME</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+    <!--
+      Without these two, Windows redirects what a packaged app writes to AppData and HKEY_CURRENT_USER into a private
+      store and deletes it on uninstall. That would take the vault and the hosts along, and it would also apply to every
+      program started in a local terminal tab. They need the unvirtualizedResources capability below.
+    -->
+    <desktop6:RegistryWriteVirtualization>disabled</desktop6:RegistryWriteVirtualization>
+    <desktop6:FileSystemWriteVirtualization>disabled</desktop6:FileSystemWriteVirtualization>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+    <Resource Language="pl-PL" />
+  </Resources>
+
+  <Applications>
+    <Application Id="sshelfy" Executable="sshelfy.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="sshelfy"
+        Description="SSH and SFTP client with tabs, saved hosts and an encrypted vault"
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png" />
+      <Extensions>
+        <!--
+          ssh:// links: Windows offers sshelfy, and the user picks the default app. Uninstalling the package makes
+          Windows delete HKCU\Software\Classes\ssh, also when another copy of sshelfy registered itself there;
+          that copy then has to be turned on again in its Settings. Never install a test build with this entry.
+        -->
+        <uap3:Extension Category="windows.protocol">
+          <uap3:Protocol Name="ssh" Parameters="&quot;%1&quot;">
+            <uap:DisplayName>SSH link</uap:DisplayName>
+          </uap3:Protocol>
+        </uap3:Extension>
+        <!-- "sshelfy prod-db" in a terminal; the package folder itself is not on PATH. -->
+        <uap3:Extension Category="windows.appExecutionAlias" Executable="sshelfy.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap3:AppExecutionAlias>
+            <desktop:ExecutionAlias Alias="sshelfy.exe" />
+          </uap3:AppExecutionAlias>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="unvirtualizedResources" />
+  </Capabilities>
+</Package>

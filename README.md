@@ -20,8 +20,9 @@ encrypted vault in one app.
   (on Debian and Ubuntu: `libfontconfig1` and `libicu`).
 - **macOS:** a packaged build is coming. Until then, run it from source (see [Building from source](#building-from-source)).
 
-sshelfy collects no telemetry and talks to nothing but your servers, plus GitHub for new releases (the check can
-be turned off in Settings) and the Hetzner Cloud or DigitalOcean API if you import hosts from there.
+sshelfy collects no telemetry ([privacy policy](PRIVACY.md)) and talks to nothing but your servers, plus GitHub for
+new releases (the check can be turned off in Settings) and the Hetzner Cloud or DigitalOcean API if you import hosts
+from there.
 
 ![sshelfy: SSH terminal with the host list](docs/screenshots/terminal-dark.png)
 
