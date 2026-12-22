@@ -5,6 +5,11 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- On a small screen (1366×768, or a laptop at 150% scaling) the window opened larger than the screen, with its title
+  bar out of reach. It now fits the space there is.
+
 ## [1.3.0] - 2026-12-22
 
 ### Added
