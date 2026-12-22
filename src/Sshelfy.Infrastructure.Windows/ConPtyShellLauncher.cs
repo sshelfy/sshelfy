@@ -39,8 +39,9 @@ public sealed class ConPtyShellLauncher : ILocalShellLauncher
         var wsl = Path.Combine(system, "wsl.exe");
         if (File.Exists(wsl) && HasWslDistribution())
         {
+            // No quotes around the name: WSL 3 takes them as a part of it, and a name cannot contain spaces.
             foreach (var distribution in await ListWslDistributionsAsync(wsl, cancellationToken))
-                shells.Add(new LocalShellProfile("wsl:" + distribution, distribution + " (WSL)", wsl, $"-d \"{distribution}\" --cd ~"));
+                shells.Add(new LocalShellProfile("wsl:" + distribution, distribution + " (WSL)", wsl, $"-d {distribution} --cd ~"));
         }
 
         return shells;

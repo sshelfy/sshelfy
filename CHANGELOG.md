@@ -10,6 +10,7 @@ All notable changes to sshelfy are listed here. The format follows
 - On a small screen (1366×768, or a laptop at 150% scaling) the window opened larger than the screen, with its title
   bar out of reach. It now fits the space there is.
 - On Windows without WSL, local terminals appeared about 5 seconds after the start.
+- WSL terminals did not open with WSL 3 ("There is no distribution with the supplied name").
 
 ## [1.3.0] - 2026-12-22
 
