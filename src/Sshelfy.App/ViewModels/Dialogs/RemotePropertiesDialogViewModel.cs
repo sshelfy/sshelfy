@@ -80,9 +80,9 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
         _mode = details.Mode;
         Rows =
         [
-            new PermissionRow("Owner", 0, _mode, OnRowsChanged),
-            new PermissionRow("Group", 1, _mode, OnRowsChanged),
-            new PermissionRow("Others", 2, _mode, OnRowsChanged),
+            new PermissionRow(Loc.T("Owner"), 0, _mode, OnRowsChanged),
+            new PermissionRow(Loc.T("Group"), 1, _mode, OnRowsChanged),
+            new PermissionRow(Loc.T("Others"), 2, _mode, OnRowsChanged),
         ];
         Octal = UnixPermissions.ToOctal(_mode);
         UserId = details.UserId.ToString(CultureInfo.InvariantCulture);
@@ -97,7 +97,7 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
 
     public string Kind => _entry.IsSymlink ? (_entry.IsDirectory ? Loc.T("Link to a folder") : Loc.T("Link")) : _entry.IsDirectory ? Loc.T("Folder") : Loc.T("File");
 
-    public string SizeText => _entry.IsDirectory ? "–" : $"{ByteSize.Format(_entry.Size)} ({_entry.Size.ToString("N0", CultureInfo.CurrentCulture)} bytes)";
+    public string SizeText => _entry.IsDirectory ? "–" : Loc.F("{0} ({1:N0} bytes)", ByteSize.Format(_entry.Size), _entry.Size);
 
     public string ModifiedText => _entry.Modified.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
 
@@ -177,7 +177,7 @@ public sealed partial class RemotePropertiesDialogViewModel : DialogViewModel<bo
             IsBusy = false;
             Error = ex.Message == "Permission denied." && (uid != _details.UserId || gid != _details.GroupId)
                 ? Loc.T("Permission denied. Changing the owner usually needs root on the server.")
-                : ex.Message;
+                : Loc.M(ex.Message);
         }
     }
 }

@@ -54,7 +54,7 @@ public sealed partial class EditorTabViewModel : TabViewModel
     public bool IsDirty => Text != _savedText;
 
     public override string? StatusDetail =>
-        $"{Text.Count(c => c == '\n') + 1} lines  ·  UTF-8{(_usesCrLf ? "  ·  CRLF" : "  ·  LF")}{(IsDirty ? "  ·  modified" : string.Empty)}";
+        Loc.F("{0} lines", Text.Count(c => c == '\n') + 1) + (_usesCrLf ? "  ·  UTF-8  ·  CRLF" : "  ·  UTF-8  ·  LF") + (IsDirty ? "  ·  " + Loc.T("modified") : string.Empty);
 
     partial void OnTextChanged(string value)
     {
@@ -83,12 +83,12 @@ public sealed partial class EditorTabViewModel : TabViewModel
             OnPropertyChanged(nameof(IsDirty));
             OnPropertyChanged(nameof(StatusDetail));
             OnTextChanged(Text);
-            _status.Set($"Saved {RemotePath}", StatusLevel.Ok);
+            _status.Set(Loc.F("Saved {0}", RemotePath), StatusLevel.Ok);
             await _owner.RefreshIfShowingAsync(Sshelfy.Core.Sftp.RemotePath.Parent(RemotePath));
         }
         catch (SftpOperationException ex)
         {
-            _status.Set(Loc.F("Could not save: {0}", ex.Message), StatusLevel.Error);
+            _status.Set(Loc.F("Could not save: {0}", Loc.M(ex.Message)), StatusLevel.Error);
         }
         finally
         {
@@ -97,7 +97,7 @@ public sealed partial class EditorTabViewModel : TabViewModel
     }
 
     public override async Task<bool> ConfirmCloseAsync() =>
-        !IsDirty || await _dialogs.ConfirmAsync(Loc.T("Unsaved changes"), $"Close \"{Sshelfy.Core.Sftp.RemotePath.Name(RemotePath)}\" without saving?", Loc.T("Discard changes"), isDestructive: true);
+        !IsDirty || await _dialogs.ConfirmAsync(Loc.T("Unsaved changes"), Loc.F("Close \"{0}\" without saving?", Sshelfy.Core.Sftp.RemotePath.Name(RemotePath)), Loc.T("Discard changes"), isDestructive: true);
 
     public override ValueTask DisposeAsync()
     {

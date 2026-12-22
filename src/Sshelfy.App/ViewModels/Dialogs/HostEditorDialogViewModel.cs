@@ -10,7 +10,7 @@ namespace Sshelfy.App.ViewModels.Dialogs;
 
 public sealed record PortForwardItem(Sshelfy.Core.Ssh.PortForwardRule Rule)
 {
-    public string Description => Rule.Describe();
+    public string Description => Loc.M(Rule.Describe());
 
     public string Kind => Rule.Kind switch
     {
@@ -189,7 +189,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     public partial int ConnectTimeoutSeconds { get; set; } = 15;
 
     public IReadOnlyList<ProxyOption> ProxyOptions { get; } =
-        [new(ProxyKind.None, "No proxy"), new(ProxyKind.Socks5, "SOCKS5"), new(ProxyKind.Socks4, "SOCKS4"), new(ProxyKind.Http, "HTTP")];
+        [new(ProxyKind.None, Loc.T("No proxy")), new(ProxyKind.Socks5, "SOCKS5"), new(ProxyKind.Socks4, "SOCKS4"), new(ProxyKind.Http, "HTTP")];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(UsesProxy))]
@@ -297,8 +297,8 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         SelectedAgentKey = AgentKeys.FirstOrDefault(k => k.Fingerprint == previous) ?? AgentKeys[0];
 
         AgentStatus = status.IsAvailable
-            ? $"{status.Source} · {(status.Keys.Count == 1 ? "1 key" : $"{status.Keys.Count} keys")} loaded"
-            : status.Error ?? Loc.T("No SSH agent found.");
+            ? status.Keys.Count == 1 ? Loc.F("{0} · 1 key loaded", Loc.M(status.Source)) : Loc.F("{0} · {1} keys loaded", Loc.M(status.Source), status.Keys.Count)
+            : Loc.M(status.Error) ?? Loc.T("No SSH agent found.");
     }
 
     [ObservableProperty]
@@ -322,11 +322,11 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             {
                 try
                 {
-                    parts.Add(SshCertificate.Parse(certificate).Summary(DateTimeOffset.Now));
+                    parts.Add(Loc.M(SshCertificate.Parse(certificate).Summary(DateTimeOffset.Now)));
                 }
                 catch (SshCertificateException ex)
                 {
-                    parts.Add(ex.Message);
+                    parts.Add(Loc.M(ex.Message));
                 }
             }
 
@@ -356,7 +356,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         }
         catch (Exception ex) when (ex is SshCertificateException or IOException or UnauthorizedAccessException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
     }
 
@@ -479,7 +479,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
         if (HostValidation.Problem(Address.Trim(), Username.Trim()) is { } hostProblem)
         {
-            Error = hostProblem;
+            Error = Loc.M(hostProblem);
             return;
         }
 
@@ -491,13 +491,13 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
         if (StartupScript.Parse(EnvironmentText, out var environmentError) is not { } environment)
         {
-            Error = Loc.T("Environment variables: ") + environmentError;
+            Error = Loc.T("Environment variables: ") + Loc.M(environmentError);
             return;
         }
 
         if (PortKnock.ParseSequence(KnockText, out var knockError) is not { } knocks)
         {
-            Error = Loc.T("Port knocking: ") + knockError;
+            Error = Loc.T("Port knocking: ") + Loc.M(knockError);
             return;
         }
 
@@ -564,7 +564,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {

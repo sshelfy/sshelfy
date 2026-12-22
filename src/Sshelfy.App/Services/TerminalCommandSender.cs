@@ -1,3 +1,4 @@
+using Sshelfy.Core.Hosts;
 using Sshelfy.App.Localization;
 using Avalonia.Threading;
 using Sshelfy.App.ViewModels;
@@ -71,13 +72,20 @@ internal static class RelativeTime
         var elapsed = DateTimeOffset.UtcNow - time;
         return elapsed.TotalSeconds switch
         {
-            < 60 => "just now",
-            < 3600 => $"{(int)elapsed.TotalMinutes} min ago",
-            < 86400 => $"{(int)elapsed.TotalHours} h ago",
-            < 172800 => "yesterday",
+            < 60 => Loc.T("just now"),
+            < 3600 => Loc.F("{0} min ago", (int)elapsed.TotalMinutes),
+            < 86400 => Loc.F("{0} h ago", (int)elapsed.TotalHours),
+            < 172800 => Loc.T("yesterday"),
             _ => time.ToLocalTime().ToString("d MMM"),
         };
     }
+}
+
+internal static class RouteText
+{
+    /// <summary>"web via bastion", for messages about a session.</summary>
+    public static string Format(ConnectionTarget target) =>
+        target.Via is { } via ? Loc.F("{0} via {1}", target.DisplayName, Format(via)) : target.DisplayName;
 }
 
 internal static class UiThread

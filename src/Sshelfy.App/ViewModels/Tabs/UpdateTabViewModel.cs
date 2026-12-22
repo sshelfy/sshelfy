@@ -82,7 +82,7 @@ public sealed partial class UpdateTabViewModel : TabViewModel
         }
         catch (UpdateInstallException ex)
         {
-            Problem = ex.Message;
+            Problem = Loc.M(ex.Message);
         }
         finally
         {

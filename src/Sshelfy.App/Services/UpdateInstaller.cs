@@ -51,7 +51,7 @@ public sealed class UpdateInstaller(HttpClient http)
         {
             var checksums = UpdatePackage.ParseChecksums(await http.GetStringAsync(sums.Url, cancellationToken));
             if (!checksums.TryGetValue(asset.Name, out var expected))
-                throw new UpdateInstallException($"{UpdatePackage.ChecksumsName} does not list {asset.Name}.");
+                throw new UpdateInstallException(Loc.F("{0} does not list {1}.", UpdatePackage.ChecksumsName, asset.Name));
 
             using (var response = await http.GetAsync(asset.Url, HttpCompletionOption.ResponseHeadersRead, cancellationToken))
             {
@@ -92,7 +92,7 @@ public sealed class UpdateInstaller(HttpClient http)
         }
         catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException)
         {
-            throw new UpdateInstallException(Loc.F("The update could not be installed: {0}", ex.Message), ex);
+            throw new UpdateInstallException(Loc.F("The update could not be installed: {0}", Loc.M(ex.Message)), ex);
         }
         finally
         {

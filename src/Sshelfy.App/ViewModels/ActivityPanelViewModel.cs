@@ -16,7 +16,7 @@ public sealed class ActivityItemViewModel(ActivityEntry entry) : ViewModelBase
 
     public string Host => Entry.Host;
 
-    public string Message => Entry.Message;
+    public string Message => Loc.M(Entry.Message);
 
     public bool IsProblem => Entry.IsProblem;
 
@@ -34,7 +34,7 @@ public sealed record ActivityFilterOption(string Name, ActivityCategory? Categor
 /// <summary>The activity timeline shown in the bottom panel.</summary>
 public sealed partial class ActivityPanelViewModel : ViewModelBase
 {
-    private const string AllHosts = "All hosts";
+    private readonly string _allHosts = Loc.T("All hosts");
 
     private readonly IActivityLog _log;
     private readonly IDialogService _dialogs;
@@ -47,20 +47,21 @@ public sealed partial class ActivityPanelViewModel : ViewModelBase
         _log.Cleared += (_, _) => UiThread.Run(Rebuild);
         Categories =
         [
-            new("Everything", null),
-            new("Connections", ActivityCategory.Connections),
-            new("Security", ActivityCategory.Security),
-            new("Transfers", ActivityCategory.Transfers),
-            new("Tunnels", ActivityCategory.Tunnels),
+            new(Loc.T("Everything"), null),
+            new(Loc.T("Connections"), ActivityCategory.Connections),
+            new(Loc.T("Security"), ActivityCategory.Security),
+            new(Loc.T("Transfers"), ActivityCategory.Transfers),
+            new(Loc.T("Tunnels"), ActivityCategory.Tunnels),
         ];
         SelectedCategory = Categories[0];
-        SelectedHost = AllHosts;
+        Hosts.Add(_allHosts);
+        SelectedHost = _allHosts;
         Rebuild();
     }
 
     public ObservableCollection<ActivityItemViewModel> Items { get; } = [];
 
-    public ObservableCollection<string> Hosts { get; } = [AllHosts];
+    public ObservableCollection<string> Hosts { get; } = [];
 
     public IReadOnlyList<ActivityFilterOption> Categories { get; }
 
@@ -93,7 +94,7 @@ public sealed partial class ActivityPanelViewModel : ViewModelBase
                 Hosts.Add(name);
         }
 
-        var host = SelectedHost is null or AllHosts ? null : SelectedHost;
+        var host = SelectedHost is null || SelectedHost == _allHosts ? null : SelectedHost;
         Items.Clear();
         foreach (var entry in entries.Take(500))
         {

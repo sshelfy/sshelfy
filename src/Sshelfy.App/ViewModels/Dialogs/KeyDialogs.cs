@@ -77,7 +77,7 @@ public sealed partial class GenerateKeyDialogViewModel : DialogViewModel<SshKeyP
         }
         catch (Exception ex) when (ex is SshKeyImportException or InvalidOperationException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {
@@ -118,8 +118,7 @@ public sealed partial class InstallKeyDialogViewModel : DialogViewModel<SshKeyPr
     public override double Width => 480;
 
     public string Description =>
-        $"sshelfy logs in to {_host.Endpoint} the usual way once and adds the public key to ~/.ssh/authorized_keys. " +
-        Loc.T("After that the key alone is enough.");
+        Loc.F("sshelfy logs in to {0} the usual way once and adds the public key to ~/.ssh/authorized_keys. After that the key alone is enough.", _host.Endpoint);
 
     public ObservableCollection<SshKeyProfile> Keys { get; }
 

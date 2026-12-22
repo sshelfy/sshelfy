@@ -86,7 +86,7 @@ public sealed partial class ExportDataDialogViewModel : DialogViewModel<string>
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or VaultLockedException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {
@@ -128,7 +128,7 @@ public sealed partial class BackupItemViewModel : ViewModelBase
 
     public string Name => Item.Name;
 
-    public string? Detail => Item.Detail;
+    public string? Detail => Item.Risks.Count == 0 ? Item.Detail : $"{Item.Detail}  ·  ⚠ {string.Join(", ", Item.Risks.Select(r => Loc.M(r)))}";
 
     public bool IsNew => Item.State == ImportItemState.New;
 
@@ -248,23 +248,23 @@ public sealed partial class ImportDataDialogViewModel : DialogViewModel<ImportRe
             HasSettings = _plan.HasSettings;
             IncludesSecrets = content.IncludesSecrets;
             var conflicts = Items.Count(i => i.IsConflict);
-            Summary = $"Made {content.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}" +
-                      (content.MachineName is { } machine ? $" on {machine}" : string.Empty) +
-                      $"  ·  {Items.Count(i => i.IsNew)} new, {Items.Count(i => i.IsIdentical)} already here" +
-                      (conflicts > 0 ? $", {conflicts} different" : string.Empty);
+            var made = content.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+            Summary = (content.MachineName is { } machine ? Loc.F("Made {0} on {1}", made, machine) : Loc.F("Made {0}", made)) +
+                      "  ·  " + Loc.F("{0} new, {1} already here", Items.Count(i => i.IsNew), Items.Count(i => i.IsIdentical)) +
+                      (conflicts > 0 ? Loc.F(", {0} different", conflicts) : string.Empty);
             IsPreview = true;
         }
         catch (BackupPasswordException ex)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         catch (BackupFormatException ex)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         catch (IOException ex)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {
@@ -289,7 +289,7 @@ public sealed partial class ImportDataDialogViewModel : DialogViewModel<ImportRe
         }
         catch (Exception ex) when (ex is InvalidOperationException or Sshelfy.Core.Hosts.SshKeyImportException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {

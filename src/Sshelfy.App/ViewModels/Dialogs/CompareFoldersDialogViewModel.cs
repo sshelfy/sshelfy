@@ -57,7 +57,7 @@ public sealed partial class CompareItemViewModel(CompareItem item) : ObservableO
     }
 
     private static string Describe(bool isDirectory, long size, DateTimeOffset modified) =>
-        isDirectory ? "folder" : $"{FormatSize(size)}  ·  {modified.ToLocalTime():yyyy-MM-dd HH:mm}";
+        isDirectory ? Loc.T("folder") : $"{FormatSize(size)}  ·  {modified.ToLocalTime():yyyy-MM-dd HH:mm}";
 
     private static string FormatSize(long bytes) => bytes switch
     {
@@ -133,14 +133,24 @@ public sealed partial class CompareFoldersDialogViewModel : DialogViewModel<int>
         {
             var different = _all.Count(i => i.Item.Status != CompareStatus.Same);
             var same = _all.Count - different;
-            var text = different == 0 ? Loc.F("The folders match ({0} files).", same) : $"{different} difference{(different == 1 ? string.Empty : "s")}, {same} identical.";
-            return _skipped.Count == 0 ? text : $"{text} {_skipped.Count} unreadable folder{(_skipped.Count == 1 ? " was" : "s were")} skipped.";
+            var text = different switch
+            {
+                0 => Loc.F("The folders match ({0} files).", same),
+                1 => Loc.F("1 difference, {0} identical.", same),
+                _ => Loc.F("{0} differences, {1} identical.", different, same),
+            };
+            return _skipped.Count switch
+            {
+                0 => text,
+                1 => text + " " + Loc.T("1 unreadable folder was skipped."),
+                var n => text + " " + Loc.F("{0} unreadable folders were skipped.", n),
+            };
         }
     }
 
     public int SelectedCount => _all.Count(i => i.Direction is not null);
 
-    public string SyncText => SelectedCount == 0 ? Loc.T("Copy") : $"Copy {SelectedCount}";
+    public string SyncText => SelectedCount == 0 ? Loc.T("Copy") : Loc.F("Copy {0}", SelectedCount);
 
     partial void OnShowIdenticalChanged(bool value) => ApplyFilter();
 
@@ -166,7 +176,7 @@ public sealed partial class CompareFoldersDialogViewModel : DialogViewModel<int>
         }
         catch (Exception ex) when (ex is SftpOperationException or LocalFileException or InvalidOperationException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {
@@ -216,7 +226,7 @@ public sealed partial class CompareFoldersDialogViewModel : DialogViewModel<int>
         }
         catch (Exception ex) when (ex is SftpOperationException or IOException or UnauthorizedAccessException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {

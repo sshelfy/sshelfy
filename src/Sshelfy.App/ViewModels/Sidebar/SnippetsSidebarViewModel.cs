@@ -93,7 +93,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
         if (snippet is not null)
         {
             await _library.SaveAsync(snippet);
-            _status.Set($"Saved snippet \"{snippet.Name}\"", StatusLevel.Ok);
+            _status.Set(Loc.F("Saved snippet \"{0}\"", snippet.Name), StatusLevel.Ok);
         }
     }
 
@@ -112,7 +112,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
     private async Task Delete(SnippetItemViewModel? item)
     {
         item ??= SelectedItem;
-        if (item is not null && await _dialogs.ConfirmAsync(Loc.T("Delete snippet"), $"Delete \"{item.Name}\"?", Loc.T("Delete"), isDestructive: true))
+        if (item is not null && await _dialogs.ConfirmAsync(Loc.T("Delete snippet"), Loc.F("Delete \"{0}\"?", item.Name), Loc.T("Delete"), isDestructive: true))
             await _library.DeleteAsync(item.Snippet.Id);
     }
 
@@ -167,7 +167,7 @@ public sealed partial class SnippetsSidebarViewModel : SidebarSectionViewModel
         if (item is null)
             return;
         await _clipboard.SetTextAsync(item.Snippet.Command);
-        _status.Set($"Copied \"{item.Name}\"");
+        _status.Set(Loc.F("Copied \"{0}\"", item.Name));
     }
 
     [RelayCommand]

@@ -61,7 +61,9 @@ The README describes the projects. A few rules keep the code base consistent:
 
 UI text is written in English and doubles as the translation key. In XAML use `Text="{l:Tr 'Save'}"`
 (`xmlns:l="using:Sshelfy.App.Localization"`), in C# `Loc.T("Save")` or `Loc.F("Connected to {0}", host)`.
-Add the Polish text to `src/Sshelfy.App/Assets/i18n/pl.json`; anything missing there stays in English.
+Add the Polish text to `src/Sshelfy.App/Assets/i18n/pl.json`; a test fails when one is missing.
+Core and Infrastructure write their messages in English only. The app shows them through `Loc.M(...)`, which finds the
+Polish text in `pl.messages.json` by the wording of the message.
 `SSHELFY_LANGUAGE=pl` starts the app in Polish regardless of the setting.
 
 ## Pull requests

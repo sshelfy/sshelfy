@@ -33,7 +33,7 @@ public sealed partial class HostKeyDialogViewModel : DialogViewModel<bool>
     public string Message => Challenge.Status switch
     {
         HostKeyStatus.Changed => Loc.F("The key presented by {0} does not match the one saved earlier. This can mean the server was reinstalled, or that someone is intercepting the connection. Only continue if you know why the key changed.", Endpoint),
-        HostKeyStatus.OtherTypeKnown => $"{Endpoint} is known with a {Challenge.PreviousFingerprint?.Split(' ')[0]} key, but now offers only a {Challenge.Algorithm} key. Someone intercepting the connection could do this. Only continue if the server's keys were changed on purpose.",
+        HostKeyStatus.OtherTypeKnown => Loc.F("{0} is known with a {1} key, but now offers only a {2} key. Someone intercepting the connection could do this. Only continue if the server's keys were changed on purpose.", Endpoint, Challenge.PreviousFingerprint?.Split(' ')[0], Challenge.Algorithm),
         _ => Loc.F("This is the first connection to {0}. Verify the fingerprint with the server administrator before trusting it.", Endpoint),
     };
 

@@ -155,11 +155,11 @@ public sealed partial class SyncCoordinator : ObservableObject
         }
         catch (BackupFormatException ex)
         {
-            Problem = ex.Message;
+            Problem = Loc.M(ex.Message);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            Problem = Loc.F("Could not use the sync folder: {0}", ex.Message);
+            Problem = Loc.F("Could not use the sync folder: {0}", Loc.M(ex.Message));
         }
         catch (VaultLockedException)
         {
@@ -168,7 +168,7 @@ public sealed partial class SyncCoordinator : ObservableObject
         catch (Exception ex)
         {
             _logger?.LogError(ex, "Sync failed");
-            Problem = Loc.F("Sync failed: {0}", ex.Message);
+            Problem = Loc.F("Sync failed: {0}", Loc.M(ex.Message));
         }
         finally
         {

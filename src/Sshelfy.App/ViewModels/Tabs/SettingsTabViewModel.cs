@@ -253,7 +253,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is TerminalThemeImportException or IOException or UnauthorizedAccessException)
         {
-            ThemeImportMessage = ex.Message;
+            ThemeImportMessage = Loc.M(ex.Message);
         }
     }
 
@@ -391,8 +391,8 @@ public sealed partial class SettingsTabViewModel : TabViewModel
     public IReadOnlyList<LogLevelOption> LogLevels { get; } =
     [
         new(DiagnosticLevel.Errors, Loc.T("Errors only")),
-        new(DiagnosticLevel.Normal, "Normal"),
-        new(DiagnosticLevel.Verbose, "Verbose"),
+        new(DiagnosticLevel.Normal, Loc.T("Normal")),
+        new(DiagnosticLevel.Verbose, Loc.T("Verbose")),
     ];
 
     [ObservableProperty]
@@ -475,7 +475,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
 
     public IReadOnlyList<AutoLockOption> AutoLockOptions { get; } =
     [
-        new(0, "Never"),
+        new(0, Loc.T("Never")),
         new(5, Loc.T("After 5 minutes")),
         new(15, Loc.T("After 15 minutes")),
         new(30, Loc.T("After 30 minutes")),
@@ -569,7 +569,7 @@ public sealed partial class SettingsTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is UnauthorizedAccessException or IOException or System.Security.SecurityException)
         {
-            SshLinksError = Loc.T("Could not change the link handler: ") + ex.Message;
+            SshLinksError = Loc.T("Could not change the link handler: ") + Loc.M(ex.Message);
         }
 
         _loading = true;

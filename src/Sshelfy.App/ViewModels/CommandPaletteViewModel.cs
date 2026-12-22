@@ -175,7 +175,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
             var score = Best(query, host.DisplayName, host.Endpoint);
             if (score is null)
                 continue;
-            yield return new PaletteItem("Hosts", host.DisplayName, host.Endpoint, AppIcon.Server,
+            yield return new PaletteItem(Loc.T("Hosts"), host.DisplayName, host.Endpoint, AppIcon.Server,
                 () => _launcher.ConnectAsync(host), () => _launcher.OpenSftpAsync(host)) { Score = score.Value + 6 };
         }
     }
@@ -192,7 +192,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
             if (score is null)
                 continue;
             var preview = snippet.Command.Split('\n')[0].TrimEnd('\r');
-            yield return new PaletteItem("Snippets", snippet.Name, preview, AppIcon.CodeXml,
+            yield return new PaletteItem(Loc.T("Snippets"), snippet.Name, preview, AppIcon.CodeXml,
                 () => _snippetRunner.RunSnippetAsync(snippet)) { Score = score.Value + 3 };
         }
     }
@@ -205,7 +205,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
             if (!seen.Add(entry.Command) || FuzzyMatcher.Score(query, entry.Command) is not { } score)
                 continue;
             var command = entry.Command;
-            yield return new PaletteItem(Loc.T("Recent commands"), command, $"{hostName}  ·  inserts without running", AppIcon.History,
+            yield return new PaletteItem(Loc.T("Recent commands"), command, $"{hostName}  ·  {Loc.T("inserts without running")}", AppIcon.History,
                 () => Task.FromResult(_sender.Send(command, run: false))) { Score = score };
         }
     }
@@ -218,7 +218,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
                 continue;
             if (FuzzyMatcher.Score(query, action.Name) is not { } score)
                 continue;
-            yield return new PaletteItem("Actions", action.Name, null, action.Icon, action.Execute, shortcut: action.Shortcut) { Score = score };
+            yield return new PaletteItem(Loc.T("Actions"), action.Name, null, action.Icon, action.Execute, shortcut: action.Shortcut) { Score = score };
         }
     }
 

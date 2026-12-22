@@ -96,6 +96,9 @@ public sealed class ImportItem
 
     public string? Detail { get; init; }
 
+    /// <summary>What a host does on this computer or exposes of it ("forwards your SSH agent"), to show before importing it.</summary>
+    public IReadOnlyList<string> Risks { get; init; } = [];
+
     public required ImportItemState State { get; init; }
 
     /// <summary>What to do; new items default to <see cref="ImportChoice.Import"/>, conflicts to <see cref="ImportChoice.Skip"/>.</summary>

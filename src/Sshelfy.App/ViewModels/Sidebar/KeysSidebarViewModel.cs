@@ -22,7 +22,7 @@ public sealed class KeyItemViewModel(SshKeyProfile key, int hostCount, KeysSideb
         get
         {
             var algorithm = Key.Algorithm.Replace("ssh-", string.Empty, StringComparison.Ordinal);
-            var used = hostCount switch { 0 => "not used", 1 => "1 host", _ => $"{hostCount} hosts" };
+            var used = hostCount switch { 0 => Loc.T("not used"), 1 => Loc.T("1 host"), _ => Loc.F("{0} hosts", hostCount) };
             return $"{algorithm}  ·  {used}";
         }
     }
@@ -140,7 +140,7 @@ public sealed partial class KeysSidebarViewModel : SidebarSectionViewModel
             return;
         if (!await _dialogs.ConfirmAsync(Loc.T("Forget host key"),
                 Loc.F("Forget the {0} key of {1}? The next connection will ask you to check the server's key again.", h.KnownHost.Algorithm, h.Endpoint),
-                "Forget", isDestructive: true))
+                Loc.T("Forget"), isDestructive: true))
             return;
 
         await _knownHosts.RemoveAsync(h.KnownHost);

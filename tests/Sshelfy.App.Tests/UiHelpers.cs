@@ -23,7 +23,7 @@ internal static class UiHelpers
     public static IEnumerable<T> FindAll<T>(this Visual root) where T : Visual => root.GetVisualDescendants().OfType<T>();
 
     /// <summary>A real mouse click in the middle of the control.</summary>
-    public static void Click(this Window window, Control control)
+    public static void Click(this TopLevel window, Control control)
     {
         var center = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)
                      ?? throw new InvalidOperationException("Control is not in the window.");

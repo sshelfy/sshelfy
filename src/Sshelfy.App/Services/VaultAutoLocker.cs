@@ -62,7 +62,9 @@ internal sealed class VaultAutoLocker
 
         _vault.Lock();
         _logger.LogInformation("Vault locked after {Minutes} minutes without activity", minutes);
-        _status.Set($"Vault locked after {(minutes == 1 ? "1 minute" : $"{minutes} minutes")} without activity");
+        _status.Set(minutes == 1
+            ? Loc.T("Vault locked after 1 minute without activity")
+            : Loc.F("Vault locked after {0} minutes without activity", minutes));
     }
 
     private void WatchSessionLock(Window window)

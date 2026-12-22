@@ -67,10 +67,11 @@ public sealed partial class OtherConnectionDialogViewModel : DialogViewModel<Loc
     [ObservableProperty]
     public partial int DataBits { get; set; } = 8;
 
-    public static IReadOnlyList<Parity> Parities { get; } = [Parity.None, Parity.Even, Parity.Odd, Parity.Mark, Parity.Space];
+    public static IReadOnlyList<Choice<Parity>> Parities { get; } =
+        [new(Parity.None, Loc.T("None")), new(Parity.Even, Loc.T("Even")), new(Parity.Odd, Loc.T("Odd")), new(Parity.Mark, "Mark"), new(Parity.Space, "Space")];
 
     [ObservableProperty]
-    public partial Parity Parity { get; set; } = Parity.None;
+    public partial Choice<Parity> ParityChoice { get; set; } = Parities[0];
 
     public static IReadOnlyList<Choice<StopBits>> StopBitOptions { get; } =
         [new(StopBits.One, "1"), new(StopBits.OnePointFive, "1.5"), new(StopBits.Two, "2")];
@@ -79,7 +80,7 @@ public sealed partial class OtherConnectionDialogViewModel : DialogViewModel<Loc
     public partial Choice<StopBits> StopBitChoice { get; set; } = StopBitOptions[0];
 
     public static IReadOnlyList<Choice<SerialFlowControl>> FlowControls { get; } =
-        [new(SerialFlowControl.None, "None"), new(SerialFlowControl.RtsCts, "Hardware (RTS/CTS)"), new(SerialFlowControl.XonXoff, "Software (XON/XOFF)")];
+        [new(SerialFlowControl.None, Loc.T("None")), new(SerialFlowControl.RtsCts, Loc.T("Hardware (RTS/CTS)")), new(SerialFlowControl.XonXoff, Loc.T("Software (XON/XOFF)"))];
 
     [ObservableProperty]
     public partial Choice<SerialFlowControl> FlowControl { get; set; } = FlowControls[0];
@@ -104,7 +105,7 @@ public sealed partial class OtherConnectionDialogViewModel : DialogViewModel<Loc
     {
         if (IsSerial)
         {
-            var settings = new SerialSettings(SerialPortName!, BaudRate, DataBits, Parity, StopBitChoice.Value, FlowControl.Value);
+            var settings = new SerialSettings(SerialPortName!, BaudRate, DataBits, ParityChoice.Value, StopBitChoice.Value, FlowControl.Value);
             Close(new LocalShellProfile("serial:" + settings.Port, settings.Summary, settings.Port,
                 Open: (_, _, _) => Task.FromResult(SerialChannel.Open(settings))));
         }

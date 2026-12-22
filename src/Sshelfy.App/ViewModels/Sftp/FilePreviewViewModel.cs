@@ -105,7 +105,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
         }
         catch (SftpOperationException ex)
         {
-            Message = ex.Message;
+            Message = Loc.M(ex.Message);
         }
         finally
         {
@@ -117,7 +117,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
     private void Apply(RemoteFileEntry entry, PreviewContent content, ISftpSession session)
     {
         Kind = content.Kind;
-        Message = content.Message;
+        Message = Loc.M(content.Message);
         switch (content.Kind)
         {
             case PreviewKind.Text:
@@ -171,7 +171,7 @@ public sealed partial class FilePreviewViewModel : ObservableObject, IDisposable
             if (tail == _tail)
             {
                 IsFollowing = false;
-                Note = Loc.F("Stopped following: {0}", ex.Message); // the text stays, so the note is what explains it
+                Note = Loc.F("Stopped following: {0}", Loc.M(ex.Message)); // the text stays, so the note is what explains it
             }
         }
         finally

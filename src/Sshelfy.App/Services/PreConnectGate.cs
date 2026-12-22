@@ -31,7 +31,7 @@ public sealed class PreConnectGate(IPreConnectRunner runner, ISettingsService se
         {
             var allowed = await dialogs.ConfirmAsync(
                 Loc.T("Run a command before connecting?"),
-                $"{host.DisplayName} runs this on your computer before each connection:\n\n{host.PreConnectCommand.Trim()}\n\nOnly allow it if you know where this host's settings came from.",
+                Loc.F("{0} runs this on your computer before each connection:\n\n{1}\n\nOnly allow it if you know where this host's settings came from.", host.DisplayName, host.PreConnectCommand.Trim()),
                 Loc.T("Run it"));
             if (!allowed)
                 return false;

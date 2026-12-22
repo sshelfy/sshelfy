@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using CommunityToolkit.Mvvm.ComponentModel;
 using Sshelfy.Core.Services;
 
@@ -27,7 +28,7 @@ public sealed partial class UpdateService(IUpdateChecker checker, ISettingsServi
     /// <summary>The Microsoft Store installs the updates; sshelfy neither looks for them nor offers them.</summary>
     public bool ManagedByStore => managedByStore;
 
-    public string? UpdateText => Available is { } release ? $"sshelfy {release.Version} is available" : null;
+    public string? UpdateText => Available is { } release ? Loc.F("sshelfy {0} is available", release.Version) : null;
 
     /// <summary>Background check shortly after start-up, at most once a day.</summary>
     public async Task CheckInBackgroundAsync()

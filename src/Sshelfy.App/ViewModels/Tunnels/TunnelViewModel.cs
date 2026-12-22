@@ -27,7 +27,7 @@ public sealed partial class TunnelViewModel : ViewModelBase
 
     public string HostName => _session.Host.DisplayName;
 
-    public string Description => Rule.Describe();
+    public string Description => Loc.M(Rule.Describe());
 
     public string KindLabel => Rule.Kind switch
     {
@@ -90,15 +90,15 @@ public sealed partial class TunnelViewModel : ViewModelBase
         {
             var forward = await connection.StartForwardAsync(Rule);
             forward.ConnectionOpened += (_, _) => Dispatcher.UIThread.Post(() => ConnectionCount = forward.ConnectionCount);
-            forward.Failed += (_, message) => Dispatcher.UIThread.Post(() => Error = message);
+            forward.Failed += (_, message) => Dispatcher.UIThread.Post(() => Error = Loc.M(message));
             _forward = forward;
             ConnectionCount = 0;
             State = TunnelState.Active;
-            _session.LogActivity(Sshelfy.Core.Activity.ActivityKind.TunnelStarted, $"Tunnel {Description}");
+            _session.LogActivity(Sshelfy.Core.Activity.ActivityKind.TunnelStarted, Loc.F("Tunnel {0}", Description));
         }
         catch (PortForwardException ex)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
             State = TunnelState.Failed;
             _session.LogActivity(Sshelfy.Core.Activity.ActivityKind.TunnelFailed, Loc.F("Tunnel {0}: {1}", Description, ex.Message));
         }

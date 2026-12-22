@@ -73,7 +73,7 @@ public sealed partial class KeyImportDialogViewModel : DialogViewModel<SshKeyPro
         }
         catch (SshKeyImportException ex)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
             NeedsPassphrase |= ex.Problem is SshKeyProblem.PassphraseRequired or SshKeyProblem.WrongPassphrase;
         }
         catch (VaultLockedException)

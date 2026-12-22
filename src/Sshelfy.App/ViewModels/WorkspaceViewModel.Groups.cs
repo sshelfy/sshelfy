@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.ViewModels.Tabs;
@@ -177,7 +178,7 @@ public sealed partial class WorkspaceViewModel
     {
         for (var n = 1; ; n++)
         {
-            var name = $"Group {n}";
+            var name = Loc.F("Group {0}", n);
             if (Groups.All(g => g.Name != name))
                 return name;
         }

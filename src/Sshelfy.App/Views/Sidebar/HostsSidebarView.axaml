@@ -87,7 +87,7 @@
                     IsVisible="{Binding CanQuickConnectFromSearch}" Command="{Binding SubmitSearchCommand}">
                 <StackPanel Orientation="Horizontal" Spacing="8">
                     <c:Icon Classes="accent" Size="14" Data="{StaticResource Icon.Zap}" />
-                    <TextBlock Classes="small" Text="{Binding SearchText, StringFormat='Connect to {0}'}" TextTrimming="CharacterEllipsis" />
+                    <TextBlock Classes="small" Text="{Binding SearchText, StringFormat={l:Tr 'Connect to {0}'}}" TextTrimming="CharacterEllipsis" />
                 </StackPanel>
             </Button>
         </StackPanel>
