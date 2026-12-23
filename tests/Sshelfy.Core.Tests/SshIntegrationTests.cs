@@ -40,6 +40,51 @@ public sealed class SshIntegrationTests
         new(new KnownHostsVerifier(new MemoryKnownHosts(), new FixedPrompt(trust)));
 
     [SshFact]
+    public async Task A_command_can_read_standard_input()
+    {
+        await using var connection = await Factory().ConnectAsync(Target(useKey: false));
+
+        var result = await connection.RunCommandAsync("read -r secret; echo \"got $secret\"; cat; echo oops >&2; exit 3", "zażółć\n", onLine: null);
+
+        Assert.Equal(new SshCommandResult(3, "got zażółć\n", "oops\n"), result);
+    }
+
+    [SshFact]
+    public async Task Output_arrives_while_the_command_runs_and_stops_when_cancelled()
+    {
+        await using var connection = await Factory().ConnectAsync(Target(useKey: false));
+        using var stop = new CancellationTokenSource();
+        var lines = new System.Collections.Concurrent.ConcurrentQueue<string>();
+        var second = new TaskCompletionSource();
+
+        var running = connection.RunCommandAsync("echo first; echo second; sleep 60; echo late", null, line =>
+        {
+            lines.Enqueue(line);
+            if (line == "second")
+                second.TrySetResult();
+        }, stop.Token);
+        await second.Task.WaitAsync(TimeSpan.FromSeconds(10));
+        Assert.False(running.IsCompleted);
+        await stop.CancelAsync();
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => running.WaitAsync(TimeSpan.FromSeconds(10)));
+        Assert.Equal(["first", "second"], lines);
+        Assert.Equal("still here\n", (await connection.RunCommandAsync("echo still here")).Output);
+    }
+
+    [SshFact]
+    public async Task A_streamed_command_ends_with_its_exit_code_after_the_last_line()
+    {
+        await using var connection = await Factory().ConnectAsync(Target(useKey: false));
+        var lines = new List<string>();
+
+        var result = await connection.RunCommandAsync("seq 1 5000; exit 4", null, lines.Add);
+
+        Assert.Equal(4, result.ExitCode);
+        Assert.Equal(Enumerable.Range(1, 5000).Select(n => n.ToString()), lines);
+    }
+
+    [SshFact]
     public async Task Password_login_opens_shell_and_echoes_command()
     {
         await using var connection = await Factory().ConnectAsync(Target(useKey: false));
