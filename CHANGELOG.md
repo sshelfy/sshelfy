@@ -5,6 +5,8 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-23
+
 ### Fixed
 
 - Saving in the built-in editor replaced the file even when somebody else had changed it on the server meanwhile. It now
@@ -212,7 +214,8 @@ First public release.
 - About dialog, daily check for new releases on GitHub (can be turned off), "Report a problem" with the version
   filled in.
 
-[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/sshelfy/sshelfy/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/sshelfy/sshelfy/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/sshelfy/sshelfy/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/sshelfy/sshelfy/compare/v1.1.0...v1.2.0
