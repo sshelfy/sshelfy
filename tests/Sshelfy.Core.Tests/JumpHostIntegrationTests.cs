@@ -97,15 +97,31 @@ public sealed class JumpHostIntegrationTests
         Assert.Contains("bastion", ex.Message);
     }
 
+    [JumpFact]
+    public async Task Late_answers_about_the_host_keys_of_both_hops_still_connect()
+    {
+        var target = InnerViaBastion() with { ConnectTimeoutSeconds = 2 };
+        target = target with { Via = target.Via! with { ConnectTimeoutSeconds = 2 } };
+        var verifier = new RecordingVerifier { Delay = TimeSpan.FromSeconds(4) };
+
+        await using var connection = await new SshNetConnectionFactory(verifier).ConnectAsync(target);
+
+        Assert.Equal("inner", (await connection.RunCommandAsync("whoami")).Output.Trim());
+        Assert.Equal([(target.Via.Address, target.Via.Port), (target.Address, target.Port)], verifier.Checked);
+    }
+
     private sealed class RecordingVerifier : IHostKeyVerifier
     {
+        public TimeSpan Delay { get; init; }
+
         public List<(string Host, int Port)> Checked { get; } = [];
 
-        public Task<bool> VerifyAsync(string host, int port, string algorithm, string fingerprint)
+        public async Task<bool> VerifyAsync(string host, int port, string algorithm, string fingerprint)
         {
             lock (Checked)
                 Checked.Add((host, port));
-            return Task.FromResult(true);
+            await Task.Delay(Delay);
+            return true;
         }
     }
 }

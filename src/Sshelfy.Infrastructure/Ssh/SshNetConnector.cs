@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using Renci.SshNet;
@@ -42,42 +43,74 @@ internal static class SshNetConnector
             Methods(target));
 
         JumpChain? chain = null;
+        string? trustedFingerprint = null;
+        try
+        {
+            while (true)
+            {
+                // On the first round, or again when the jump host went away while the user was deciding.
+                if (target.Via is { } via && chain is not { IsConnected: true })
+                {
+                    chain?.Dispose();
+                    chain = await JumpChain.OpenAsync(via, target, hostKeys, cancellationToken, logger).ConfigureAwait(false);
+                }
+
+                var hostKey = new HostKeyCheck(target, hostKeys, trustedFingerprint, cancellationToken);
+                if (await ConnectOnceAsync(target, chain, hostKey, createClient, cancellationToken, logger).ConfigureAwait(false) is { } client)
+                    return (client, chain);
+
+                logger?.LogInformation("Closed the connection to {Host}:{Port} while the host key question is open", target.Address, target.Port);
+                if (!await hostKey.WaitForAnswerAsync().ConfigureAwait(false))
+                    throw new HostKeyRejectedException();
+                trustedFingerprint = hostKey.Fingerprint;
+            }
+        }
+        catch
+        {
+            chain?.Dispose();
+            throw;
+        }
+    }
+
+    /// <returns>Null when the connection was given up because the user has not answered the host key question yet.</returns>
+    private static async Task<TClient?> ConnectOnceAsync<TClient>(
+        ConnectionTarget target,
+        JumpChain? chain,
+        HostKeyCheck hostKey,
+        Func<ConnectionInfo, TClient> createClient,
+        CancellationToken cancellationToken,
+        ILogger? logger)
+        where TClient : BaseClient
+    {
         var host = target.Address;
         var port = target.Port;
-        if (target.Via is { } via)
+        if (chain is not null)
         {
-            chain = await JumpChain.OpenAsync(via, target, hostKeys, cancellationToken, logger).ConfigureAwait(false);
             host = IPAddress.Loopback.ToString();
             port = chain.LocalPort;
+            chain.LastError = null; // closing an earlier attempt may have left one behind
         }
 
         var connectionInfo = SshNetConnectionFactory.CreateConnectionInfo(target, host, port, direct: chain is null);
         var client = createClient(connectionInfo);
-        var hostKeyRejected = false;
-
-        // Raised on SSH.NET's handshake thread, which may block while the user decides.
-        client.HostKeyReceived += (_, e) =>
-        {
-            var trusted = hostKeys
-                .VerifyAsync(target.Address, target.Port, e.HostKeyName, "SHA256:" + e.FingerPrintSHA256)
-                .GetAwaiter()
-                .GetResult();
-            e.CanTrust = trusted;
-            hostKeyRejected = !trusted;
-        };
+        hostKey.Attach(client);
 
         try
         {
             await client.ConnectAsync(cancellationToken).ConfigureAwait(false);
+            hostKey.HandshakeCompleted();
             logger?.LogInformation("Connected to {Host}:{Port} ({Server}, {Cipher})",
                 target.Address, target.Port, client.ConnectionInfo.ServerVersion, client.ConnectionInfo.CurrentServerEncryption);
-            return (client, chain);
+            return client;
         }
         catch (Exception ex)
         {
-            logger?.LogWarning("Connection to {Host}:{Port} failed: {Error} ({Type})", target.Address, target.Port, ex.Message, ex.GetType().Name);
             client.Dispose();
-            var translated = SshNetConnectionFactory.Translate(ex, target, hostKeyRejected);
+            if (hostKey.IsUndecided)
+                return null;
+
+            logger?.LogWarning("Connection to {Host}:{Port} failed: {Error} ({Type})", target.Address, target.Port, ex.Message, ex.GetType().Name);
+            var translated = SshNetConnectionFactory.Translate(ex, target, hostKey.IsRejected);
             if (chain is null)
                 throw translated;
 
@@ -90,7 +123,6 @@ internal static class SshNetConnector
                 tunnelError = chain.LastError;
             }
 
-            chain.Dispose();
             if (translated is SshAuthenticationFailedException or HostKeyRejectedException or OperationCanceledException)
                 throw translated;
 
@@ -100,6 +132,92 @@ internal static class SshNetConnector
         finally
         {
             SshNetConnectionFactory.DisposeAuthMethods(connectionInfo);
+        }
+    }
+}
+
+/// <summary>
+/// Answers SSH.NET's host key event for one connection attempt. SSH.NET gives the whole key exchange the
+/// connect timeout, the time this event blocks included, and the server closes connections that do not log
+/// in soon enough (LoginGraceTime). So the connection is held for a quick answer only; a slower one is
+/// awaited with the connection closed, and the next attempt starts with the full timeout.
+/// </summary>
+internal sealed class HostKeyCheck(ConnectionTarget target, IHostKeyVerifier hostKeys, string? trustedFingerprint, CancellationToken cancellationToken)
+{
+    private static readonly TimeSpan LongestHold = TimeSpan.FromSeconds(10);
+
+    /// <summary>Enough to look up a known key, however late the server sent it.</summary>
+    private static readonly TimeSpan ShortestHold = TimeSpan.FromMilliseconds(500);
+
+    private readonly Stopwatch _keyExchange = new();
+    private Task<bool>? _answer;
+    private bool _handshakeCompleted;
+
+    public string? Fingerprint { get; private set; }
+
+    /// <summary>The attempt was given up before the user answered.</summary>
+    public bool IsUndecided { get; private set; }
+
+    public bool IsRejected { get; private set; }
+
+    public void Attach(BaseClient client)
+    {
+        // Raised right before SSH.NET starts to wait for the key exchange.
+        client.ServerIdentificationReceived += (_, _) => _keyExchange.Restart();
+
+        // Raised on SSH.NET's handshake thread, which may block for a while.
+        client.HostKeyReceived += (_, e) => e.CanTrust = IsTrusted(e.HostKeyName, "SHA256:" + e.FingerPrintSHA256);
+    }
+
+    /// <summary>From here on the event comes from a key re-exchange, which has no connect timeout to respect.</summary>
+    public void HandshakeCompleted() => _handshakeCompleted = true;
+
+    /// <summary>Waits for the answer to the question the attempt was given up for.</summary>
+    public async Task<bool> WaitForAnswerAsync()
+    {
+        try
+        {
+            return await _answer!.WaitAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            throw SshNetConnectionFactory.Translate(ex, target, hostKeyRejected: false);
+        }
+    }
+
+    private bool IsTrusted(string algorithm, string fingerprint)
+    {
+        // The user has just answered for this very key; a different one is asked about again.
+        if (fingerprint == trustedFingerprint)
+            return true;
+
+        Fingerprint = fingerprint;
+        _answer = hostKeys.VerifyAsync(target.Address, target.Port, algorithm, fingerprint);
+        if (!_handshakeCompleted && !IsAnsweredInTime(_answer))
+        {
+            IsUndecided = true;
+            return false;
+        }
+
+        var trusted = _answer.GetAwaiter().GetResult();
+        IsRejected = !trusted;
+        return trusted;
+    }
+
+    private bool IsAnsweredInTime(Task answer)
+    {
+        // Half of the timeout stays for the rest of the key exchange.
+        var hold = TimeSpan.FromTicks(Math.Min(target.ConnectTimeout.Ticks / 2, LongestHold.Ticks)) - _keyExchange.Elapsed;
+        if (hold < ShortestHold)
+            hold = ShortestHold;
+
+        try
+        {
+            return Task.WaitAny([answer], (int)hold.TotalMilliseconds, cancellationToken) == 0;
+        }
+        catch (OperationCanceledException)
+        {
+            return false;
         }
     }
 }
@@ -127,8 +245,10 @@ internal sealed class JumpChain : IDisposable
 
     public int LocalPort { get; }
 
+    public bool IsConnected => _jump.IsConnected && _forward.IsStarted;
+
     /// <summary>Last error reported by the hop tunnel (e.g. destination unreachable, forwarding disabled).</summary>
-    public string? LastError { get; private set; }
+    public string? LastError { get; set; }
 
     public static async Task<JumpChain> OpenAsync(ConnectionTarget via, ConnectionTarget destination, IHostKeyVerifier hostKeys, CancellationToken cancellationToken, ILogger? logger = null)
     {

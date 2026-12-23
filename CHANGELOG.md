@@ -5,6 +5,11 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- Leaving the "Unknown host" or changed key question open for longer than the connect timeout ended in "Timed out
+  connecting", even after the key was trusted. The time spent on the question no longer counts.
+
 ## [1.3.2] - 2026-12-23
 
 ### Fixed
