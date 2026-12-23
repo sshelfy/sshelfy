@@ -1,7 +1,7 @@
 # yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 
 PackageIdentifier: sshelfy.sshelfy
-PackageVersion: 1.3.1
+PackageVersion: 1.3.2
 PackageLocale: en-US
 Publisher: The sshelfy contributors
 PublisherUrl: https://github.com/sshelfy
@@ -25,6 +25,6 @@ Tags:
 - ssh
 - ssh-client
 - terminal
-ReleaseNotesUrl: https://github.com/sshelfy/sshelfy/releases/tag/v1.3.1
+ReleaseNotesUrl: https://github.com/sshelfy/sshelfy/releases/tag/v1.3.2
 ManifestType: defaultLocale
 ManifestVersion: 1.28.0
