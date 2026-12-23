@@ -1,13 +1,13 @@
 {
-    "version": "1.3.1",
+    "version": "1.3.2",
     "description": "SSH and SFTP client with a terminal, file transfers and an encrypted vault in one app",
     "homepage": "https://sshelfy.com",
     "license": "MIT",
     "notes": "Hosts, keys and settings are kept in %APPDATA%\\sshelfy, so updating or uninstalling sshelfy does not remove them.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/sshelfy/sshelfy/releases/download/v1.3.1/sshelfy-1.3.1-win-x64.zip",
-            "hash": "18e04ff1245a820aaeb618a5eaeb9a487c4fdad582b2c34376636d46f1033342"
+            "url": "https://github.com/sshelfy/sshelfy/releases/download/v1.3.2/sshelfy-1.3.2-win-x64.zip",
+            "hash": "34bc67236f55fe158bf9b3568eb12c1b4472d71c6a201a7abb2b134f265fba94"
         }
     },
     "bin": "sshelfy.exe",
