@@ -58,7 +58,7 @@ public sealed partial class GroupNodeViewModel : HostTreeNodeViewModel
     }
 }
 
-public sealed class HostNodeViewModel : HostTreeNodeViewModel
+public sealed class HostNodeViewModel : HostTreeNodeViewModel, IHostRow
 {
     public HostNodeViewModel(HostsSidebarViewModel owner, HostProfile host, string? keyName, string? jumpHostName = null) : base(owner)
     {

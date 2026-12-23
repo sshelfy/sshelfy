@@ -40,6 +40,7 @@
     <x:Double x:Key="Size.IconButton">28</x:Double>
     <x:Double x:Key="Size.Icon">16</x:Double>
     <x:Double x:Key="Size.IconSmall">14</x:Double>
+    <x:Double x:Key="Size.HostTile">26</x:Double>
 
     <!-- Typography: system UI font, monospace only for terminal/code -->
     <FontFamily x:Key="Font.Mono">Cascadia Mono, Consolas, SF Mono, Menlo, DejaVu Sans Mono, monospace</FontFamily>

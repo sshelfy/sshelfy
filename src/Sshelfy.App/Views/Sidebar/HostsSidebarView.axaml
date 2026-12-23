@@ -4,43 +4,11 @@
              xmlns:sidebar="using:Sshelfy.App.ViewModels.Sidebar"
              xmlns:c="using:Sshelfy.App.Controls"
              xmlns:b="using:Sshelfy.App.Behaviors"
-             xmlns:conv="using:Sshelfy.App.Converters"
              x:Class="Sshelfy.App.Views.Sidebar.HostsSidebarView"
              x:DataType="sidebar:HostsSidebarViewModel">
     <UserControl.Styles>
         <Style Selector="TreeViewItem" x:DataType="sidebar:HostTreeNodeViewModel">
             <Setter Property="IsExpanded" Value="{Binding IsExpanded, Mode=TwoWay}" />
-        </Style>
-
-        <!-- Host tile -->
-        <Style Selector="Border.hostTile">
-            <Setter Property="Width" Value="26" />
-            <Setter Property="Height" Value="26" />
-            <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
-            <Setter Property="Background" Value="{DynamicResource Brush.Fill.Selected}" />
-        </Style>
-        <Style Selector="TreeViewItem:selected Border.hostTile">
-            <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
-        </Style>
-        <Style Selector="Border.hostTile > c|Icon">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
-        </Style>
-        <Style Selector="TreeViewItem:selected Border.hostTile > c|Icon">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
-        </Style>
-        <!-- A host with a color keeps it in the tile, selected or not. -->
-        <Style Selector="Border.hostTile.colored" x:DataType="sidebar:HostNodeViewModel">
-            <Setter Property="Background" Value="{Binding Host.Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
-        </Style>
-        <Style Selector="Border.hostTile.colored > c|Icon">
-            <Setter Property="Foreground" Value="White" />
-        </Style>
-        <!-- A production host: a red tile instead of a badge. It wins over the host's own color, which still shows on its tabs. -->
-        <Style Selector="Border.hostTile.production">
-            <Setter Property="Background" Value="{DynamicResource Brush.Danger.Tile}" />
-        </Style>
-        <Style Selector="Border.hostTile.production > c|Icon">
-            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
         </Style>
     </UserControl.Styles>
 
