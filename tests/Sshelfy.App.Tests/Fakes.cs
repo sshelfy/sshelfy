@@ -1,3 +1,4 @@
+using System.Text;
 using Sshelfy.App.Services;
 using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Abstractions;
@@ -130,6 +131,9 @@ internal sealed class ScriptedDialogs : IDialogService
 
     public bool ConfirmResult { get; set; } = true;
 
+    /// <summary>The titles of the questions asked.</summary>
+    public List<string> Asked { get; } = [];
+
     public string? PromptResult { get; set; }
 
     public Task<TResult?> ShowAsync<TResult>(DialogViewModel<TResult> dialog)
@@ -138,7 +142,11 @@ internal sealed class ScriptedDialogs : IDialogService
         return Task.FromResult<TResult?>(default);
     }
 
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool isDestructive = false) => Task.FromResult(ConfirmResult);
+    public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool isDestructive = false)
+    {
+        Asked.Add(title);
+        return Task.FromResult(ConfirmResult);
+    }
 
     public Task<string?> PromptAsync(string title, string label, string? initialValue = null, string confirmText = "Save") => Task.FromResult(PromptResult);
 }
@@ -309,12 +317,39 @@ internal sealed class MemorySftp : ISftpSessionFactory, ISftpSession
         return Task.CompletedTask;
     }
 
-    public Task DownloadAsync(string remotePath, Stream destination, IProgress<long>? progress, CancellationToken cancellationToken = default) => Task.CompletedTask;
+    private readonly Dictionary<string, byte[]> _contents = new(StringComparer.Ordinal);
 
-    public Task UploadAsync(Stream source, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken = default)
+    /// <summary>While set, uploads wait for it.</summary>
+    public Task? UploadGate { get; set; }
+
+    public string? Read(string path) => _contents.TryGetValue(path, out var content) ? Encoding.UTF8.GetString(content) : null;
+
+    /// <summary>Puts content in a file the way another client would, one second after its last change.</summary>
+    public void Write(string path, string text) => Write(path, Encoding.UTF8.GetBytes(text));
+
+    private void Write(string path, byte[] content)
     {
+        Add(path);
+        _contents[path] = content;
+        var siblings = _tree[RemotePath.Parent(path)];
+        var index = siblings.FindIndex(e => e.FullPath == path);
+        siblings[index] = siblings[index] with { Size = content.Length, Modified = siblings[index].Modified.AddSeconds(1) };
+    }
+
+    public async Task DownloadAsync(string remotePath, Stream destination, IProgress<long>? progress, CancellationToken cancellationToken = default)
+    {
+        if (_contents.TryGetValue(remotePath, out var content))
+            await destination.WriteAsync(content, cancellationToken);
+    }
+
+    public async Task UploadAsync(Stream source, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken = default)
+    {
+        if (UploadGate is { } gate)
+            await gate;
+        using var buffer = new MemoryStream();
+        await source.CopyToAsync(buffer, cancellationToken);
+        Write(remotePath, buffer.ToArray());
         Uploaded.Add(remotePath);
-        return Task.CompletedTask;
     }
 
     public Task AppendAsync(Stream source, string remotePath, IProgress<long>? progress, CancellationToken cancellationToken = default) => Task.CompletedTask;

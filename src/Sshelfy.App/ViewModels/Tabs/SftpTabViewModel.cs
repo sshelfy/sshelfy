@@ -826,6 +826,8 @@ public sealed partial class SftpTabViewModel : TabViewModel
 
         try
         {
+            // Asked before the download: a change in between is then noticed at the first save. The list may be old.
+            var file = await _session.StatAsync(entry.Entry.FullPath) ?? entry.Entry;
             using var buffer = new MemoryStream();
             await _session.DownloadAsync(entry.Entry.FullPath, buffer, null);
             var bytes = buffer.ToArray();
@@ -836,7 +838,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
                 return;
             }
 
-            var editor = new EditorTabViewModel(this, _session, entry.Entry.FullPath, bytes, _dialogs, _status);
+            var editor = new EditorTabViewModel(this, _session, file, bytes, _dialogs, _status);
             _workspace.Open(editor);
         }
         catch (SftpOperationException ex)
@@ -924,13 +926,16 @@ public sealed partial class SftpTabViewModel : TabViewModel
         _externalEdits.Clear();
     }
 
+    /// <summary>Asks before a save replaces a version of the file somebody else put on the server meanwhile.</summary>
+    internal Task<bool> ConfirmOverwriteAsync(string remotePath) =>
+        _dialogs.ConfirmAsync(Loc.T("File changed on the server"),
+            Loc.F("{0} changed on {1} since you opened it. Upload your version over it?", RemotePath.Name(remotePath), _host.DisplayName),
+            Loc.T("Overwrite"), isDestructive: true);
+
     /// <summary>Reports uploads on the UI thread and asks before overwriting a file someone else changed.</summary>
     private sealed class ExternalEditCallbacks(SftpTabViewModel tab) : IExternalEditCallbacks
     {
-        public Task<bool> ConfirmOverwriteAsync(string remotePath) => Dispatcher.UIThread.InvokeAsync(() =>
-            tab._dialogs.ConfirmAsync(Loc.T("File changed on the server"),
-                Loc.F("{0} changed on {1} since you opened it. Upload your version over it?", RemotePath.Name(remotePath), tab._host.DisplayName),
-                Loc.T("Overwrite"), isDestructive: true));
+        public Task<bool> ConfirmOverwriteAsync(string remotePath) => Dispatcher.UIThread.InvokeAsync(() => tab.ConfirmOverwriteAsync(remotePath));
 
         public void Uploaded(string remotePath) => Dispatcher.UIThread.Post(() =>
         {

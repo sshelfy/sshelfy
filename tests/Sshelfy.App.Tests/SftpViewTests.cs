@@ -82,7 +82,8 @@ public sealed class SftpViewTests
     public async Task The_save_shortcut_uploads_the_edited_file()
     {
         var (_, tab, server) = await OpenWithServerAsync();
-        var editor = new EditorTabViewModel(tab, server, "/home/me/notes.txt", "hello"u8.ToArray(), new ScriptedDialogs(), new StatusBarViewModel());
+        var file = (await server.StatAsync("/home/me/notes.txt", TestContext.Current.CancellationToken))!;
+        var editor = new EditorTabViewModel(tab, server, file, "hello"u8.ToArray(), new ScriptedDialogs(), new StatusBarViewModel());
         var window = UiHelpers.Show(new EditorTabView { DataContext = editor });
         await UiHelpers.SettleAsync();
         var codeEditor = window.Find<CodeEditor>();
