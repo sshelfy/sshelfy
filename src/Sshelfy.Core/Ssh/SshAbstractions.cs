@@ -21,6 +21,15 @@ public interface ISshConnection : IAsyncDisposable
 
     /// <summary>Runs a command in its own exec channel (not in the interactive shell) and waits for it to finish.</summary>
     Task<SshCommandResult> RunCommandAsync(string command, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Like <see cref="RunCommandAsync(string, CancellationToken)"/>, with something for the command to read, such as a
+    /// password for sudo, or output that is wanted before the command ends.
+    /// </summary>
+    /// <param name="input">Given to the command on standard input, which is closed after it.</param>
+    /// <param name="onLine">Called for each line of output as it arrives, on a background thread; the result's output is then empty.</param>
+    Task<SshCommandResult> RunCommandAsync(string command, string? input, Action<string>? onLine, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
 }
 
 /// <summary>An interactive shell (PTY) channel.</summary>

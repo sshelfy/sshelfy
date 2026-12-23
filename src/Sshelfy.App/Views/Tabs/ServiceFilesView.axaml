@@ -1,0 +1,96 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
+             xmlns:c="using:Sshelfy.App.Controls"
+             x:Class="Sshelfy.App.Views.Tabs.ServiceFilesView"
+             x:DataType="tabs:ServiceFilesViewModel">
+    <UserControl.KeyBindings>
+        <KeyBinding Gesture="{c:Shortcut Save}" Command="{Binding SaveCommand}" />
+    </UserControl.KeyBindings>
+    <UserControl.Styles>
+        <Style Selector="Border.message">
+            <Setter Property="Background" Value="{DynamicResource Brush.Accent.Subtle}" />
+        </Style>
+        <Style Selector="Border.message.warning">
+            <Setter Property="Background" Value="{DynamicResource Brush.Warning.Subtle}" />
+        </Style>
+    </UserControl.Styles>
+
+    <DockPanel>
+        <!-- Which file, and what can be done with it -->
+        <Border DockPanel.Dock="Top" Padding="16,6,12,6" MinHeight="42" BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}"
+                IsVisible="{Binding Selected, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center" IsVisible="{Binding Selected.CanEdit, FallbackValue=False}">
+                    <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Discard changes'}" Command="{Binding DiscardCommand}" IsVisible="{Binding Selected.IsDirty, FallbackValue=False}" />
+                    <Button Theme="{StaticResource PrimaryButton}" Command="{Binding SaveCommand}" ToolTip.Tip="{c:Shortcut Save, Label='Save to server'}">
+                        <StackPanel Orientation="Horizontal" Spacing="6">
+                            <c:Icon Size="13" Data="{StaticResource Icon.Upload}" />
+                            <TextBlock Text="{l:Tr 'Save'}" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <Panel VerticalAlignment="Center">
+                    <ComboBox HorizontalAlignment="Left" MinHeight="28" Height="28" ItemsSource="{Binding Files}" SelectedItem="{Binding Selected}" IsVisible="{Binding HasSeveral}"
+                              AutomationProperties.Name="{l:Tr 'Service file'}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate DataType="tabs:UnitFileViewModel">
+                                <DockPanel>
+                                    <Ellipse DockPanel.Dock="Right" Width="6" Height="6" Margin="8,0,0,0" VerticalAlignment="Center" Fill="{DynamicResource Brush.Accent}" IsVisible="{Binding IsDirty}" />
+                                    <TextBlock DockPanel.Dock="Right" Classes="caption" Margin="8,0,0,0" VerticalAlignment="Center" Text="{Binding Kind}" IsVisible="{Binding Kind, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                                    <TextBlock Classes="mono small" VerticalAlignment="Center" Text="{Binding Path}" TextTrimming="PrefixCharacterEllipsis" />
+                                </DockPanel>
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <SelectableTextBlock Classes="secondary mono small" VerticalAlignment="Center" Text="{Binding Selected.Path}" TextTrimming="PrefixCharacterEllipsis" IsVisible="{Binding !HasSeveral}" />
+                </Panel>
+            </DockPanel>
+        </Border>
+
+        <!-- What became of the last save -->
+        <Border DockPanel.Dock="Top" Classes="message" Classes.warning="{Binding IsWarning}" Padding="16,6,8,6"
+                IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Margin="6,0,0,0" VerticalAlignment="Top" Command="{Binding DismissMessageCommand}" ToolTip.Tip="{l:Tr 'Close'}">
+                    <c:Icon Size="14" Data="{StaticResource Icon.X}" />
+                </Button>
+                <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="12,0,0,0" VerticalAlignment="Top" Content="{l:Tr 'Restart'}"
+                        Command="{Binding Owner.RestartCommand}" IsVisible="{Binding OffersRestart}" />
+                <SelectableTextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Message}" />
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Top" Background="{DynamicResource Brush.SurfaceSunken}" Padding="16,8,12,8"
+                IsVisible="{Binding Selected.ReadOnlyReason, Converter={x:Static ObjectConverters.IsNotNull}, FallbackValue=False}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="12,0,0,0" VerticalAlignment="Center" Content="{l:Tr 'Own settings'}"
+                        Command="{Binding OpenOwnSettingsCommand}" IsVisible="{Binding Selected.OffersOwnSettings, FallbackValue=False}" />
+                <TextBlock Classes="secondary small" VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Selected.ReadOnlyReason}" />
+            </DockPanel>
+        </Border>
+
+        <Panel>
+            <c:CodeEditor Code="{Binding Selected.Text}"
+                          FileName="{Binding Selected.Path}"
+                          IsReadOnly="{Binding !Selected.CanEdit, FallbackValue=True}"
+                          IsVisible="{Binding HasFile}"
+                          FontFamily="{StaticResource Font.Mono}"
+                          FontSize="13"
+                          Padding="4,12,16,12"
+                          Background="{DynamicResource Brush.Window}"
+                          Foreground="{DynamicResource Brush.Text.Primary}"
+                          LineNumbersForeground="{DynamicResource Brush.Text.Tertiary}"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto" />
+            <TextBlock Classes="secondary" Margin="24" MaxWidth="420" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                       Text="{Binding Problem}" IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}" />
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="24" MaxWidth="420" IsVisible="{Binding Selected.IsDenied, FallbackValue=False}">
+                <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Your account may not read this file.'}" />
+                <Button Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Content="{l:Tr 'Read with sudo'}" Command="{Binding ReadWithSudoCommand}" />
+            </StackPanel>
+            <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+        </Panel>
+    </DockPanel>
+</UserControl>

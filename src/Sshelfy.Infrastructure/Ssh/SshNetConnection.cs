@@ -1,3 +1,4 @@
+using System.Text;
 using System.Threading.Channels;
 using Microsoft.Extensions.Logging;
 using Renci.SshNet;
@@ -71,19 +72,56 @@ internal sealed class SshNetConnection : ISshConnection
             }
         }, cancellationToken);
 
-    public async Task<SshCommandResult> RunCommandAsync(string command, CancellationToken cancellationToken = default)
+    public Task<SshCommandResult> RunCommandAsync(string command, CancellationToken cancellationToken = default) =>
+        RunCommandAsync(command, null, null, cancellationToken);
+
+    public async Task<SshCommandResult> RunCommandAsync(string command, string? input, Action<string>? onLine,
+        CancellationToken cancellationToken = default)
     {
         using var ssh = _client.CreateCommand(command);
         try
         {
-            await ssh.ExecuteAsync(cancellationToken).ConfigureAwait(false);
+            var running = ssh.ExecuteAsync(cancellationToken);
+            var reading = onLine is null ? Task.CompletedTask : Task.Run(() => ReadLines(ssh.OutputStream, onLine), CancellationToken.None);
+            if (input is not null)
+                await SendInputAsync(ssh, input).ConfigureAwait(false);
+            await running.ConfigureAwait(false);
+            await reading.ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is SshException or ObjectDisposedException or InvalidOperationException)
         {
             throw new SshConnectionFailedException($"The command could not run: {ex.Message}", ex);
         }
 
-        return new SshCommandResult(ssh.ExitStatus ?? -1, ssh.Result, ssh.Error);
+        return new SshCommandResult(ssh.ExitStatus ?? -1, onLine is null ? ssh.Result : string.Empty, ssh.Error);
+    }
+
+    private static async Task SendInputAsync(SshCommand ssh, string input)
+    {
+        try
+        {
+            var stream = ssh.CreateInputStream();
+            await using (stream.ConfigureAwait(false))
+                await stream.WriteAsync(Encoding.UTF8.GetBytes(input)).ConfigureAwait(false);
+        }
+        catch (Exception ex) when (ex is SshException or ObjectDisposedException or InvalidOperationException or IOException)
+        {
+            // The command ended without reading it; its exit code and error say why.
+        }
+    }
+
+    private static void ReadLines(Stream output, Action<string> onLine)
+    {
+        try
+        {
+            using var reader = new StreamReader(output, Encoding.UTF8);
+            while (reader.ReadLine() is { } line)
+                onLine(line);
+        }
+        catch (Exception ex) when (ex is ObjectDisposedException or IOException)
+        {
+            // Cancelled or disconnected; the command itself reports it.
+        }
     }
 
     public async ValueTask DisposeAsync()

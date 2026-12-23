@@ -34,6 +34,12 @@ public sealed class CodeEditor : TextEditor
         [".env"] = ".ini",
     };
 
+    // systemd's files are written like .ini files.
+    private static readonly HashSet<string> UnitExtensions = new(StringComparer.OrdinalIgnoreCase)
+    {
+        ".service", ".socket", ".timer", ".mount", ".automount", ".path", ".target", ".slice", ".swap", ".network", ".netdev", ".link",
+    };
+
     private RegistryOptions? _registry;
     private TextMate.Installation? _textMate;
     private bool _syncing;
@@ -121,6 +127,8 @@ public sealed class CodeEditor : TextEditor
             return null;
         var name = Path.GetFileName(fileName.Replace('\\', '/').Split('/')[^1]);
         var extension = KnownNames.TryGetValue(name, out var mapped) ? mapped : Path.GetExtension(name);
+        if (UnitExtensions.Contains(extension))
+            extension = ".ini";
         return string.IsNullOrEmpty(extension) ? null : _registry.GetLanguageByExtension(extension);
     }
 

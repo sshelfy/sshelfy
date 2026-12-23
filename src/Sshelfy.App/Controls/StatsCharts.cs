@@ -169,3 +169,74 @@ public sealed class BarStrip : Control
         }
     }
 }
+
+/// <summary>One bar of a <see cref="StackedBars"/> chart, with the text shown while the pointer is on it.</summary>
+public sealed record StackedBar(int Errors, int Warnings, int Other, string Tip)
+{
+    public int Total => Errors + Warnings + Other;
+}
+
+/// <summary>Bars of log entries over time: other entries at the bottom, warnings and errors on top of them.</summary>
+public sealed class StackedBars : Control
+{
+    private const double Gap = 2;
+
+    public static readonly StyledProperty<IReadOnlyList<StackedBar>?> BarsProperty = AvaloniaProperty.Register<StackedBars, IReadOnlyList<StackedBar>?>(nameof(Bars));
+    public static readonly StyledProperty<IBrush?> ErrorProperty = AvaloniaProperty.Register<StackedBars, IBrush?>(nameof(Error));
+    public static readonly StyledProperty<IBrush?> WarningProperty = AvaloniaProperty.Register<StackedBars, IBrush?>(nameof(Warning));
+    public static readonly StyledProperty<IBrush?> OtherProperty = AvaloniaProperty.Register<StackedBars, IBrush?>(nameof(Other));
+    public static readonly StyledProperty<IBrush?> TrackProperty = AvaloniaProperty.Register<StackedBars, IBrush?>(nameof(Track));
+
+    static StackedBars() => AffectsRender<StackedBars>(BarsProperty, ErrorProperty, WarningProperty, OtherProperty, TrackProperty);
+
+    public IReadOnlyList<StackedBar>? Bars { get => GetValue(BarsProperty); set => SetValue(BarsProperty, value); }
+    public IBrush? Error { get => GetValue(ErrorProperty); set => SetValue(ErrorProperty, value); }
+    public IBrush? Warning { get => GetValue(WarningProperty); set => SetValue(WarningProperty, value); }
+    public IBrush? Other { get => GetValue(OtherProperty); set => SetValue(OtherProperty, value); }
+
+    /// <summary>A line under every bar, so quiet times are visible as such.</summary>
+    public IBrush? Track { get => GetValue(TrackProperty); set => SetValue(TrackProperty, value); }
+
+    public override void Render(DrawingContext context)
+    {
+        // Nothing drawn means no pointer events either; the tips need them over the whole area.
+        context.FillRectangle(Brushes.Transparent, new Rect(Bounds.Size));
+        if (Bars is not { Count: > 0 } bars || Bounds.Width <= 0 || Bounds.Height <= 2)
+            return;
+
+        var top = Math.Max(1, bars.Max(b => b.Total));
+        var step = Bounds.Width / bars.Count;
+        var width = Math.Max(1, step - Gap);
+        for (var i = 0; i < bars.Count; i++)
+        {
+            var x = i * step;
+            if (Track is { } track)
+                context.FillRectangle(track, new Rect(x, Bounds.Height - 1, width, 1));
+
+            var y = Bounds.Height;
+            Draw(bars[i].Other, Other);
+            Draw(bars[i].Warnings, Warning);
+            Draw(bars[i].Errors, Error);
+
+            void Draw(int count, IBrush? brush)
+            {
+                if (count == 0 || brush is null)
+                    return;
+                // A single error among thousands of entries must still be seen.
+                var height = Math.Min(y, Math.Max(2, Bounds.Height * count / top));
+                y -= height;
+                context.FillRectangle(brush, new Rect(x, y, width, height), 1);
+            }
+        }
+    }
+
+    protected override void OnPointerMoved(Avalonia.Input.PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (Bars is not { Count: > 0 } bars || Bounds.Width <= 0)
+            return;
+        var index = Math.Clamp((int)(e.GetPosition(this).X / Bounds.Width * bars.Count), 0, bars.Count - 1);
+        if (!Equals(ToolTip.GetTip(this), bars[index].Tip))
+            ToolTip.SetTip(this, bars[index].Tip);
+    }
+}
