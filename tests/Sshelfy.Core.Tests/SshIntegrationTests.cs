@@ -1,3 +1,6 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using Sshelfy.Core.Abstractions;
 using Sshelfy.Core.Hosts;
@@ -13,6 +16,15 @@ public sealed class SshFactAttribute : FactAttribute
     {
         if (string.IsNullOrEmpty(Environment.GetEnvironmentVariable("SSHELFY_TEST_SSH")))
             Skip = "Set SSHELFY_TEST_SSH=user:password@host:port to run SSH integration tests.";
+    }
+}
+
+/// <summary>A theory that runs only when SSHELFY_TEST_SSH is set.</summary>
+public sealed class SshTheoryAttribute : TheoryAttribute
+{
+    public SshTheoryAttribute()
+    {
+        Skip = new SshFactAttribute().Skip;
     }
 }
 
@@ -37,7 +49,10 @@ public sealed class SshIntegrationTests
     }
 
     private static SshNetConnectionFactory Factory(bool trust = true) =>
-        new(new KnownHostsVerifier(new MemoryKnownHosts(), new FixedPrompt(trust)));
+        Factory(new FixedPrompt(trust));
+
+    private static SshNetConnectionFactory Factory(IHostKeyPrompt prompt, IKnownHostsStore? knownHosts = null) =>
+        new(new KnownHostsVerifier(knownHosts ?? new MemoryKnownHosts(), prompt));
 
     [SshFact]
     public async Task Password_login_opens_shell_and_echoes_command()
@@ -79,6 +94,106 @@ public sealed class SshIntegrationTests
     public async Task Rejected_host_key_aborts_connection()
     {
         await Assert.ThrowsAsync<HostKeyRejectedException>(() => Factory(trust: false).ConnectAsync(Target(useKey: false)));
+    }
+
+    [SshTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Trusting_a_host_key_after_the_connect_timeout_still_connects(bool changedKey)
+    {
+        var target = Target(useKey: false) with { ConnectTimeoutSeconds = 2 };
+        var knownHosts = new MemoryKnownHosts();
+        if (changedKey)
+        {
+            // The type the server presents, so that its key counts as changed.
+            var presented = new SlowPrompt(TimeSpan.Zero, answer: false);
+            await Assert.ThrowsAsync<HostKeyRejectedException>(() => Factory(presented, knownHosts).ConnectAsync(target));
+            await knownHosts.AddAsync(new KnownHost(target.Address, target.Port, presented.Asked[0].Algorithm, "SHA256:old", DateTimeOffset.UtcNow));
+        }
+
+        var prompt = new SlowPrompt(TimeSpan.FromSeconds(4), answer: true);
+        await using var connection = await Factory(prompt, knownHosts).ConnectAsync(target);
+
+        Assert.True(connection.IsConnected);
+        Assert.Equal("ok", (await connection.RunCommandAsync("echo ok")).Output.Trim());
+        Assert.Equal(changedKey ? HostKeyStatus.Changed : HostKeyStatus.Unknown, Assert.Single(prompt.Asked).Status);
+    }
+
+    [SshFact]
+    public async Task Sftp_connects_after_a_late_answer_about_the_host_key()
+    {
+        var verifier = new KnownHostsVerifier(new MemoryKnownHosts(), new SlowPrompt(TimeSpan.FromSeconds(4), answer: true));
+        await using var session = await new SshNetSftpSessionFactory(verifier).ConnectAsync(Target(useKey: false) with { ConnectTimeoutSeconds = 2 });
+        Assert.NotNull(await session.ListAsync(session.HomeDirectory));
+    }
+
+    [SshFact]
+    public async Task Rejecting_a_host_key_after_the_connect_timeout_is_reported_as_a_rejection()
+    {
+        var prompt = new SlowPrompt(TimeSpan.FromSeconds(4), answer: false);
+        await Assert.ThrowsAsync<HostKeyRejectedException>(() =>
+            Factory(prompt).ConnectAsync(Target(useKey: false) with { ConnectTimeoutSeconds = 2 }));
+        Assert.Single(prompt.Asked);
+    }
+
+    [SshTheory]
+    [InlineData(0.3)] // the connection is still held
+    [InlineData(3)] // it is closed by then
+    public async Task Cancelling_does_not_wait_for_the_answer_about_the_host_key(double cancelAfterSeconds)
+    {
+        var prompt = new SlowPrompt(Timeout.InfiniteTimeSpan, answer: true);
+        using var cancel = new CancellationTokenSource();
+        var connecting = Factory(prompt).ConnectAsync(Target(useKey: false) with { ConnectTimeoutSeconds = 2 }, cancel.Token);
+        await prompt.Shown.WaitAsync(TimeSpan.FromSeconds(10));
+        cancel.CancelAfter(TimeSpan.FromSeconds(cancelAfterSeconds));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting.WaitAsync(TimeSpan.FromSeconds(cancelAfterSeconds + 3)));
+    }
+
+    /// <summary>Needs no server: it introduces itself as SSH and then goes silent, so only the timeout can end the attempt.</summary>
+    [Fact]
+    public async Task Server_that_stops_answering_times_out_after_the_configured_time()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var accepted = Task.Run(async () =>
+        {
+            var client = await listener.AcceptTcpClientAsync();
+            await client.GetStream().WriteAsync("SSH-2.0-Silent\r\n"u8.ToArray());
+            return client;
+        });
+
+        var target = new ConnectionTarget
+        {
+            Address = "127.0.0.1",
+            Port = ((IPEndPoint)listener.LocalEndpoint).Port,
+            Username = "nobody",
+            Password = "none",
+            ConnectTimeoutSeconds = 2,
+        };
+        var clock = Stopwatch.StartNew();
+        var ex = await Assert.ThrowsAsync<SshConnectionFailedException>(() => Factory().ConnectAsync(target));
+        Assert.StartsWith("Timed out connecting", ex.Message);
+        Assert.InRange(clock.Elapsed.TotalSeconds, 1.5, 6);
+        (await accepted).Dispose();
+    }
+
+    /// <summary>A user who takes a while to read the fingerprint.</summary>
+    private sealed class SlowPrompt(TimeSpan delay, bool answer) : IHostKeyPrompt
+    {
+        private readonly TaskCompletionSource _shown = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public List<HostKeyChallenge> Asked { get; } = [];
+
+        public Task Shown => _shown.Task;
+
+        public async Task<bool> ConfirmAsync(HostKeyChallenge challenge)
+        {
+            Asked.Add(challenge);
+            _shown.TrySetResult();
+            await Task.Delay(delay);
+            return answer;
+        }
     }
 
     private sealed class FixedPrompt(bool answer) : IHostKeyPrompt
