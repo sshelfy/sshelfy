@@ -794,6 +794,24 @@
                         <ListBox Theme="{StaticResource PlainListBox}" MaxHeight="420" Padding="6"
                                  ItemsSource="{Binding CommandPalette.Items}"
                                  SelectedItem="{Binding CommandPalette.SelectedItem}">
+                            <ListBox.Styles>
+                                <!--
+                                    The selected row has a strong accent fill, unlike the faint one in the sidebar. Gray and red text
+                                    disappear on it, so they take the title's color there, and the production tile turns solid.
+                                -->
+                                <Style Selector="ListBoxItem:selected TextBlock.caption">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected Border.hostTile:not(.colored) > c|Icon">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected Border.hostTile.production">
+                                    <Setter Property="Background" Value="{DynamicResource Brush.Danger}" />
+                                </Style>
+                                <Style Selector="ListBoxItem:selected Border.hostTile.production > c|Icon">
+                                    <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+                                </Style>
+                            </ListBox.Styles>
                             <ListBox.ItemTemplate>
                                 <DataTemplate DataType="vm:PaletteItem">
                                     <DockPanel Background="Transparent" Margin="4,3"
@@ -805,10 +823,23 @@
                                         <TextBlock DockPanel.Dock="Right" Classes="caption" VerticalAlignment="Center" Margin="12,0,4,0"
                                                    Text="{Binding Category}"
                                                    IsVisible="{Binding Shortcut, Converter={x:Static ObjectConverters.IsNull}}" />
-                                        <c:Icon Size="15" Margin="0,0,12,0" Classes="secondary" VerticalAlignment="Center"
-                                                Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
+                                        <!-- As wide as a host tile in every row, so the titles line up. -->
+                                        <Panel Width="{StaticResource Size.HostTile}" Margin="0,0,10,0" VerticalAlignment="Center">
+                                            <Border Classes="hostTile" Classes.colored="{Binding HasColor}" Classes.production="{Binding IsProduction}"
+                                                    IsVisible="{Binding IsHost}">
+                                                <c:Icon Size="{StaticResource Size.IconSmall}" Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
+                                            </Border>
+                                            <c:Icon Size="15" Classes="secondary" IsVisible="{Binding !IsHost}"
+                                                    HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                    Data="{Binding Icon, Converter={x:Static conv:IconConverter.Instance}}" />
+                                        </Panel>
                                         <StackPanel VerticalAlignment="Center">
-                                            <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            <!-- Left-aligned, so the marker follows the name and a long name is cut before it. -->
+                                            <DockPanel HorizontalAlignment="Left">
+                                                <TextBlock DockPanel.Dock="Right" Classes="caption danger" Margin="8,0,0,0" VerticalAlignment="Center"
+                                                           Text="{l:Tr 'Production server'}" IsVisible="{Binding IsProduction}" />
+                                                <TextBlock Text="{Binding Title}" TextTrimming="CharacterEllipsis" />
+                                            </DockPanel>
                                             <TextBlock Classes="caption" Text="{Binding Detail}" TextTrimming="CharacterEllipsis"
                                                        IsVisible="{Binding Detail, Converter={x:Static ObjectConverters.IsNotNull}}" />
                                         </StackPanel>
