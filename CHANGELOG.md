@@ -7,6 +7,9 @@ All notable changes to sshelfy are listed here. The format follows
 
 ### Fixed
 
+- Saving in the built-in editor replaced the file even when somebody else had changed it on the server meanwhile. It now
+  asks first, as edits in an external editor already did.
+- Text typed in the built-in editor while a save was still uploading counted as saved.
 - The menu of the local terminal button, and the Layouts menu, stayed open after a choice and covered the terminal.
 - With the Polish interface, many messages were still in English: status and activity messages, confirmations, and the
   errors sshelfy itself reports. What a server, Windows or .NET reports is shown as it comes.

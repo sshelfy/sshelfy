@@ -1,4 +1,5 @@
 using Sshelfy.App.Localization;
+using System.Security.Cryptography;
 using System.Text;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
@@ -17,11 +18,20 @@ public sealed partial class EditorTabViewModel : TabViewModel
     private readonly bool _hasBom;
     private string _savedText;
 
-    public EditorTabViewModel(SftpTabViewModel owner, ISftpSession session, string remotePath, byte[] content, IDialogService dialogs, StatusBarViewModel status)
+    // The server's copy as this tab last read or wrote it: a different one means somebody else changed the file.
+    private RemoteFileEntry _serverFile;
+    private long _serverLength;
+    private byte[] _serverHash;
+
+    /// <param name="file">The file as the server described it just before <paramref name="content"/> was downloaded.</param>
+    public EditorTabViewModel(SftpTabViewModel owner, ISftpSession session, RemoteFileEntry file, byte[] content, IDialogService dialogs, StatusBarViewModel status)
     {
         _owner = owner;
         Session = session;
-        RemotePath = remotePath;
+        RemotePath = file.FullPath;
+        _serverFile = file;
+        _serverLength = content.Length;
+        _serverHash = SHA256.HashData(content);
         _dialogs = dialogs;
         _status = status;
         owner.AcquireSession();
@@ -32,8 +42,8 @@ public sealed partial class EditorTabViewModel : TabViewModel
         _savedText = text.Replace("\r\n", "\n");
         Text = _savedText;
 
-        Title = Sshelfy.Core.Sftp.RemotePath.Name(remotePath);
-        Subtitle = $"{owner.Host.DisplayName}:{remotePath}";
+        Title = Sshelfy.Core.Sftp.RemotePath.Name(RemotePath);
+        Subtitle = $"{owner.Host.DisplayName}:{RemotePath}";
     }
 
     public ISftpSession Session { get; }
@@ -70,20 +80,24 @@ public sealed partial class EditorTabViewModel : TabViewModel
         IsSaving = true;
         try
         {
-            var text = _usesCrLf ? Text.Replace("\n", "\r\n") : Text;
-            var bytes = Encoding.UTF8.GetBytes(text);
-            using var stream = new MemoryStream();
-            if (_hasBom)
-                stream.Write([0xEF, 0xBB, 0xBF]);
-            stream.Write(bytes);
-            stream.Position = 0;
+            // Typing can go on during the upload; what is typed then stays unsaved.
+            var text = Text;
+            var content = Encode(text);
 
+            // Declining keeps the conflict: the next save asks again rather than overwriting silently.
+            if (await ChangedOnServerAsync() && !await _owner.ConfirmOverwriteAsync(RemotePath))
+                return;
+
+            using var stream = new MemoryStream(content);
             await Session.UploadAsync(stream, RemotePath, null);
-            _savedText = Text;
+            _savedText = text;
+            _serverLength = content.Length;
+            _serverHash = SHA256.HashData(content);
             OnPropertyChanged(nameof(IsDirty));
             OnPropertyChanged(nameof(StatusDetail));
             OnTextChanged(Text);
             _status.Set(Loc.F("Saved {0}", RemotePath), StatusLevel.Ok);
+            await RememberServerFileAsync();
             await _owner.RefreshIfShowingAsync(Sshelfy.Core.Sftp.RemotePath.Parent(RemotePath));
         }
         catch (SftpOperationException ex)
@@ -93,6 +107,44 @@ public sealed partial class EditorTabViewModel : TabViewModel
         finally
         {
             IsSaving = false;
+        }
+    }
+
+    private byte[] Encode(string text)
+    {
+        var bytes = Encoding.UTF8.GetBytes(_usesCrLf ? text.Replace("\n", "\r\n") : text);
+        return _hasBom ? [0xEF, 0xBB, 0xBF, .. bytes] : bytes;
+    }
+
+    /// <summary>Whether the server's copy has other content than this tab last read or wrote. A deleted file is no conflict: saving brings it back.</summary>
+    private async Task<bool> ChangedOnServerAsync()
+    {
+        var now = await Session.StatAsync(RemotePath);
+        if (now is null || (now.Modified == _serverFile.Modified && now.Size == _serverFile.Size))
+            return false;
+        // Checked before downloading, because the file may have grown to any size meanwhile.
+        if (now.Size != _serverFile.Size && now.Size != _serverLength)
+            return true;
+
+        // The time alone also changes when somebody saves the same content again.
+        using var buffer = new MemoryStream();
+        await Session.DownloadAsync(RemotePath, buffer, null);
+        if (!SHA256.HashData(buffer.ToArray()).AsSpan().SequenceEqual(_serverHash))
+            return true;
+
+        _serverFile = now;
+        return false;
+    }
+
+    private async Task RememberServerFileAsync()
+    {
+        try
+        {
+            _serverFile = await Session.StatAsync(RemotePath) ?? _serverFile;
+        }
+        catch (SftpOperationException)
+        {
+            // The file is saved; the next save finds an unknown time and compares the content instead.
         }
     }
 
