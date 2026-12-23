@@ -18,6 +18,15 @@ All notable changes to sshelfy are listed here. The format follows
     settings go to an override file next to them. Saving asks before it replaces a version somebody else changed, has
     systemd read the file, and shows what systemd finds wrong with it.
 
+### Changed
+
+- The command palette marks production hosts: the red tile known from the host list and the words "Production server" next
+  to the name. Other hosts show their own color there too.
+
+### Fixed
+
+- In the command palette, the address and the category were hard to read on the selected row.
+
 ## [1.3.2] - 2026-12-23
 
 ### Fixed

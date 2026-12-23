@@ -1,6 +1,8 @@
 <Styles xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:c="using:Sshelfy.App.Controls">
+        xmlns:c="using:Sshelfy.App.Controls"
+        xmlns:conv="using:Sshelfy.App.Converters"
+        xmlns:vm="using:Sshelfy.App.ViewModels">
     <!--
         Global styles layered on top of FluentTheme. They only map Fluent controls onto
         our tokens; component-specific looks live in ControlThemes/*.axaml.
@@ -96,6 +98,37 @@
         <Setter Property="Padding" Value="6,0" />
         <Setter Property="MinWidth" Value="18" />
         <Setter Property="Height" Value="16" />
+    </Style>
+
+    <!-- Host tile: the server icon of a saved host, the same in every list that offers hosts to connect to. -->
+    <Style Selector="Border.hostTile">
+        <Setter Property="Width" Value="{StaticResource Size.HostTile}" />
+        <Setter Property="Height" Value="{StaticResource Size.HostTile}" />
+        <Setter Property="CornerRadius" Value="{StaticResource Radius.Md}" />
+        <Setter Property="Background" Value="{DynamicResource Brush.Fill.Selected}" />
+    </Style>
+    <Style Selector="TreeViewItem:selected Border.hostTile">
+        <Setter Property="Background" Value="{DynamicResource Brush.Accent}" />
+    </Style>
+    <Style Selector="Border.hostTile > c|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+    </Style>
+    <Style Selector="TreeViewItem:selected Border.hostTile > c|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+    </Style>
+    <!-- A host with a color keeps it in the tile, selected or not. -->
+    <Style Selector="Border.hostTile.colored" x:DataType="vm:IHostRow">
+        <Setter Property="Background" Value="{Binding Host.Color, Converter={x:Static conv:LabelColorConverter.Instance}}" />
+    </Style>
+    <Style Selector="Border.hostTile.colored > c|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Text.OnAccent}" />
+    </Style>
+    <!-- A production host: a red tile instead of a badge. It wins over the host's own color, which still shows on its tabs. -->
+    <Style Selector="Border.hostTile.production">
+        <Setter Property="Background" Value="{DynamicResource Brush.Danger.Tile}" />
+    </Style>
+    <Style Selector="Border.hostTile.production > c|Icon">
+        <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
     </Style>
 
     <!-- Settings and editors: a section title, then a card of rows separated by lines. -->
