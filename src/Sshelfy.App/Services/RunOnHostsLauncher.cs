@@ -52,6 +52,33 @@ internal sealed class ProxmoxInventoryService(IConnectionResolver resolver, ISsh
 }
 
 /// <summary>Opens the containers tab of a host (one per host; an open one is brought to the front).</summary>
+public interface IServicesLauncher
+{
+    Task OpenAsync(HostProfile host);
+}
+
+internal sealed class ServicesLauncher(
+    WorkspaceViewModel workspace,
+    IConnectionResolver resolver,
+    ISshConnectionFactory connections,
+    ISessionLauncher launcher,
+    IDialogService dialogs,
+    IClipboardService clipboard) : IServicesLauncher
+{
+    public async Task OpenAsync(HostProfile host)
+    {
+        if (workspace.Tabs.OfType<ServicesTabViewModel>().FirstOrDefault(t => t.Host.Id == host.Id) is { } open)
+        {
+            workspace.Activate(open);
+            return;
+        }
+
+        var tab = new ServicesTabViewModel(host, resolver, connections, launcher, dialogs, clipboard);
+        workspace.Open(tab);
+        await tab.Refresh();
+    }
+}
+
 public interface IContainersLauncher
 {
     Task OpenAsync(HostProfile host);

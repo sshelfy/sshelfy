@@ -31,6 +31,9 @@
         <DataTemplate DataType="tabs:ContainersTabViewModel">
             <tviews:ContainersTabView />
         </DataTemplate>
+        <DataTemplate DataType="tabs:ServicesTabViewModel">
+            <tviews:ServicesTabView />
+        </DataTemplate>
         <DataTemplate DataType="tabs:SettingsTabViewModel">
             <tviews:SettingsTabView />
         </DataTemplate>
@@ -55,6 +58,9 @@
 
         <DataTemplate DataType="dialogs:ConfirmDialogViewModel">
             <dviews:ConfirmDialogView />
+        </DataTemplate>
+        <DataTemplate DataType="dialogs:SudoDialogViewModel">
+            <dviews:SudoDialogView />
         </DataTemplate>
         <DataTemplate DataType="dialogs:TextPromptDialogViewModel">
             <dviews:TextPromptDialogView />

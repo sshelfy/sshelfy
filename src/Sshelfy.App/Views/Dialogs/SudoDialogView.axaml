@@ -1,0 +1,32 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
+             xmlns:b="using:Sshelfy.App.Behaviors"
+             x:Class="Sshelfy.App.Views.Dialogs.SudoDialogView"
+             x:DataType="dialogs:SudoDialogViewModel">
+    <StackPanel Margin="24,4,24,20" Spacing="14">
+        <TextBlock Classes="secondary" TextWrapping="Wrap" Text="{Binding Text}" />
+        <TextBlock Classes="error" Text="{Binding Message}" IsVisible="{Binding Message, Converter={x:Static ObjectConverters.IsNotNull}}" />
+        <StackPanel IsVisible="{Binding AsksPassword}">
+            <TextBlock Classes="label" Text="{Binding PasswordLabel}" />
+            <TextBox PasswordChar="•" Text="{Binding Password}" b:InputBehaviors.FocusOnAttach="{Binding AsksPassword}">
+                <TextBox.KeyBindings>
+                    <KeyBinding Gesture="Enter" Command="{Binding ConfirmCommand}" />
+                </TextBox.KeyBindings>
+            </TextBox>
+        </StackPanel>
+        <CheckBox IsVisible="{Binding CanRemember}" IsChecked="{Binding Remember}">
+            <TextBlock Text="{l:Tr 'Remember until this tab is closed'}" />
+        </CheckBox>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+            <Panel>
+                <Button Theme="{StaticResource DangerButton}" IsVisible="{Binding IsDestructive}" IsDefault="{Binding IsDestructive}"
+                        Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+                <Button Theme="{StaticResource PrimaryButton}" IsVisible="{Binding !IsDestructive}" IsDefault="{Binding !IsDestructive}"
+                        Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" />
+            </Panel>
+        </StackPanel>
+    </StackPanel>
+</UserControl>

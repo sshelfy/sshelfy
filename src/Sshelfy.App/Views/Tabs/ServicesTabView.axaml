@@ -1,0 +1,390 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
+             xmlns:c="using:Sshelfy.App.Controls"
+             xmlns:b="using:Sshelfy.App.Behaviors"
+             x:Class="Sshelfy.App.Views.Tabs.ServicesTabView"
+             x:DataType="tabs:ServicesTabViewModel">
+    <UserControl.Resources>
+        <!-- A log line: full width, no gaps between rows. -->
+        <ControlTheme x:Key="LogLine" TargetType="ListBoxItem" BasedOn="{StaticResource SidebarListItem}">
+            <Setter Property="Margin" Value="0" />
+            <Setter Property="Padding" Value="0" />
+            <Setter Property="CornerRadius" Value="0" />
+            <Setter Property="MinHeight" Value="24" />
+        </ControlTheme>
+    </UserControl.Resources>
+    <UserControl.Styles>
+        <Style Selector="Border.segmented.wide">
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+        </Style>
+        <Style Selector="Border.segmented.wide RadioButton">
+            <Setter Property="Padding" Value="4,3" />
+        </Style>
+        <Style Selector="Ellipse.idle">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Text.Tertiary}" />
+        </Style>
+        <Style Selector="Ellipse.working">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Success}" />
+        </Style>
+        <Style Selector="Ellipse.failed">
+            <Setter Property="Fill" Value="{DynamicResource Brush.Danger}" />
+        </Style>
+        <Style Selector="TextBlock.caption.failed">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+        </Style>
+        <!-- Which entries are shown: the switched off ones fade, the colors stay the legend of the chart. -->
+        <Style Selector="ToggleButton.level">
+            <Setter Property="Height" Value="24" />
+            <Setter Property="Padding" Value="6,0" />
+            <Setter Property="Opacity" Value="0.45" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="ToggleButton.level:checked">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="ToggleButton.level:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.level:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource Brush.Fill.Hover}" />
+        </Style>
+        <Style Selector="TextBlock.log">
+            <Setter Property="FontFamily" Value="{StaticResource Font.Mono}" />
+            <Setter Property="FontSize" Value="{StaticResource FontSize.Small}" />
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Secondary}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+        </Style>
+        <Style Selector="TextBlock.log.message.raised">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Text.Primary}" />
+        </Style>
+        <Style Selector="TextBlock.log.level.warning">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Warning}" />
+        </Style>
+        <Style Selector="TextBlock.log.level.error">
+            <Setter Property="Foreground" Value="{DynamicResource Brush.Danger}" />
+        </Style>
+        <!-- In a narrow window the name of the service needs the room more than the words on the buttons. -->
+        <ContainerQuery Name="service" Query="max-width:560">
+            <Style Selector="Button.action TextBlock">
+                <Setter Property="IsVisible" Value="False" />
+            </Style>
+        </ContainerQuery>
+    </UserControl.Styles>
+
+    <Panel>
+        <Grid IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNull}}">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="304" MinWidth="220" MaxWidth="520" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" MinWidth="320" />
+            </Grid.ColumnDefinitions>
+            <Grid.KeyBindings>
+                <KeyBinding Gesture="F5" Command="{Binding RefreshCommand}" />
+            </Grid.KeyBindings>
+
+            <!-- Services -->
+            <DockPanel>
+                <Border DockPanel.Dock="Top" Padding="12,6,8,8" BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
+                    <StackPanel Spacing="6">
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Margin="4,0,0,0" Command="{Binding RefreshCommand}" ToolTip.Tip="{l:Tr 'Refresh (F5)'}">
+                                <c:Icon Data="{StaticResource Icon.RefreshCw}" />
+                            </Button>
+                            <TextBox Classes="search" Text="{Binding SearchText}" PlaceholderText="{l:Tr 'Search services'}">
+                                <TextBox.InnerLeftContent>
+                                    <c:Icon Classes="tertiary" Size="14" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
+                                </TextBox.InnerLeftContent>
+                                <TextBox.KeyBindings>
+                                    <KeyBinding Gesture="Escape" Command="{Binding ClearSearchCommand}" />
+                                </TextBox.KeyBindings>
+                            </TextBox>
+                        </DockPanel>
+                        <Border Classes="segmented wide" Margin="0,0,4,0">
+                            <Grid ColumnDefinitions="*,*,*">
+                                <RadioButton Theme="{StaticResource SegmentItem}" GroupName="services" IsChecked="{Binding ShowsNotWorking}" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock Text="{l:Tr 'Down'}" />
+                                        <TextBlock Classes="secondary" Text="{Binding NotWorkingCount}" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Grid.Column="1" Theme="{StaticResource SegmentItem}" GroupName="services" IsChecked="{Binding ShowsWorking}" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock Text="{l:Tr 'Up'}" />
+                                        <TextBlock Classes="secondary" Text="{Binding WorkingCount}" />
+                                    </StackPanel>
+                                </RadioButton>
+                                <RadioButton Grid.Column="2" Theme="{StaticResource SegmentItem}" GroupName="services" IsChecked="{Binding ShowsAll}" HorizontalAlignment="Stretch">
+                                    <StackPanel Orientation="Horizontal" Spacing="5">
+                                        <TextBlock Text="{l:Tr 'All'}" />
+                                        <TextBlock Classes="secondary" Text="{Binding AllCount}" />
+                                    </StackPanel>
+                                </RadioButton>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </Border>
+                <Panel>
+                    <ListBox Theme="{StaticResource PlainListBox}" ItemsSource="{Binding Visible}" SelectedItem="{Binding Selected}"
+                             ItemContainerTheme="{StaticResource SidebarListItem}" Padding="0,4">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate DataType="tabs:ServiceItemViewModel">
+                                <DockPanel Height="42" Background="Transparent" ToolTip.Tip="{Binding Description}">
+                                    <DockPanel.ContextMenu>
+                                        <ContextMenu>
+                                            <MenuItem Header="{l:Tr 'Start service'}" Command="{Binding Owner.StartCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanStart}" />
+                                            <MenuItem Header="{l:Tr 'Restart'}" Command="{Binding Owner.RestartCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanStop}" />
+                                            <MenuItem Header="{l:Tr 'Stop'}" Command="{Binding Owner.StopCommand}" CommandParameter="{Binding}" IsVisible="{Binding CanStop}" />
+                                            <Separator />
+                                            <MenuItem Header="{l:Tr 'Follow the log in a terminal'}" Command="{Binding Owner.FollowInTerminalCommand}" CommandParameter="{Binding}" />
+                                            <MenuItem Header="{l:Tr 'Copy name'}" Command="{Binding Owner.CopyNameCommand}" CommandParameter="{Binding}" />
+                                        </ContextMenu>
+                                    </DockPanel.ContextMenu>
+                                    <Ellipse DockPanel.Dock="Left" Width="8" Height="8" Margin="4,0,12,0" VerticalAlignment="Center"
+                                             Classes.idle="{Binding IsIdle}" Classes.working="{Binding IsWorking}" Classes.failed="{Binding IsFailed}" />
+                                    <StackPanel VerticalAlignment="Center" Spacing="1">
+                                        <TextBlock FontWeight="Medium" Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="caption" Classes.failed="{Binding IsFailed}" Text="{Binding Summary}" TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </DockPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                    <TextBlock Classes="secondary" Margin="24" HorizontalAlignment="Center" VerticalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap"
+                               Text="{Binding EmptyListText}" IsVisible="{Binding EmptyListText, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0" VerticalAlignment="Top" IsVisible="{Binding IsBusy}" />
+                </Panel>
+            </DockPanel>
+
+            <GridSplitter Grid.Column="1" Theme="{StaticResource VerticalSplitter}" />
+
+            <!-- The chosen service and its log -->
+            <Panel Grid.Column="2" Container.Name="service" Container.Sizing="Width">
+                <StackPanel IsVisible="{Binding ShowsHint}" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="420" Margin="24">
+                    <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.ScrollText}" />
+                    <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{l:Tr 'Choose a service to see what it writes to the journal.'}" />
+                </StackPanel>
+
+                <DockPanel IsVisible="{Binding HasCurrent}">
+                    <Border DockPanel.Dock="Top" Padding="16,10,12,10" BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
+                        <StackPanel Spacing="10">
+                            <StackPanel Spacing="2">
+                                <DockPanel>
+                                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="6" Margin="12,0,0,0" VerticalAlignment="Center">
+                                        <Button Classes="action" Theme="{StaticResource PrimaryButton}" ToolTip.Tip="{l:Tr 'Start service'}" Command="{Binding StartCommand}" IsVisible="{Binding Current.CanStart, FallbackValue=False}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <c:Icon Size="14" Data="{StaticResource Icon.Play}" />
+                                                <TextBlock Text="{l:Tr 'Start service'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="action" Theme="{StaticResource SecondaryButton}" ToolTip.Tip="{l:Tr 'Restart'}" Command="{Binding RestartCommand}" IsVisible="{Binding Current.CanStop, FallbackValue=False}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <c:Icon Size="14" Data="{StaticResource Icon.RotateCcw}" />
+                                                <TextBlock Text="{l:Tr 'Restart'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Classes="action" Theme="{StaticResource SecondaryButton}" ToolTip.Tip="{l:Tr 'Stop'}" Command="{Binding StopCommand}" IsVisible="{Binding Current.CanStop, FallbackValue=False}">
+                                            <StackPanel Orientation="Horizontal" Spacing="7">
+                                                <c:Icon Size="14" Data="{StaticResource Icon.CircleStop}" />
+                                                <TextBlock Text="{l:Tr 'Stop'}" />
+                                            </StackPanel>
+                                        </Button>
+                                        <Button Theme="{StaticResource IconButton}" ToolTip.Tip="{l:Tr 'More'}">
+                                            <c:Icon Data="{StaticResource Icon.Ellipsis}" />
+                                            <Button.Flyout>
+                                                <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                    <MenuItem Header="{l:Tr 'Follow the log in a terminal'}" Command="{Binding FollowInTerminalCommand}" />
+                                                    <MenuItem Header="{l:Tr 'Copy name'}" Command="{Binding CopyNameCommand}" />
+                                                </MenuFlyout>
+                                            </Button.Flyout>
+                                        </Button>
+                                    </StackPanel>
+                                    <DockPanel>
+                                        <Ellipse DockPanel.Dock="Left" Width="9" Height="9" Margin="0,1,9,0" VerticalAlignment="Center"
+                                                 Classes.idle="{Binding Current.IsIdle, FallbackValue=False}" Classes.working="{Binding Current.IsWorking, FallbackValue=False}"
+                                                 Classes.failed="{Binding Current.IsFailed, FallbackValue=False}" />
+                                        <TextBlock DockPanel.Dock="Left" Classes="title" VerticalAlignment="Center" Text="{Binding Current.Name}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Classes="secondary" Margin="9,2,0,0" VerticalAlignment="Center" Text="{Binding Current.Description}" TextTrimming="CharacterEllipsis" />
+                                    </DockPanel>
+                                </DockPanel>
+                                <TextBlock Classes="secondary small" Margin="18,0,0,0" TextWrapping="Wrap">
+                                    <Run Text="{Binding Current.StateText, Mode=OneWay}" FontWeight="SemiBold" />
+                                    <Run Text="·" />
+                                    <Run Text="{Binding Current.FactsText, Mode=OneWay}" />
+                                </TextBlock>
+                            </StackPanel>
+
+                            <Border Background="{DynamicResource Brush.Danger.Subtle}" CornerRadius="{StaticResource Radius.Md}" Padding="12,6,6,6"
+                                    IsVisible="{Binding Notice, Converter={x:Static ObjectConverters.IsNotNull}}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" VerticalAlignment="Top" Command="{Binding DismissNoticeCommand}" ToolTip.Tip="{l:Tr 'Close'}">
+                                        <c:Icon Size="14" Data="{StaticResource Icon.X}" />
+                                    </Button>
+                                    <SelectableTextBlock VerticalAlignment="Center" TextWrapping="Wrap" Text="{Binding Notice}" />
+                                </DockPanel>
+                            </Border>
+
+                            <Border Background="{DynamicResource Brush.Warning.Subtle}" CornerRadius="{StaticResource Radius.Md}" Padding="12,8" IsVisible="{Binding SeesOwnEntriesOnly}">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="12,0,0,0" VerticalAlignment="Center"
+                                            Content="{l:Tr 'Read with sudo'}" Command="{Binding ReadWithSudoCommand}" />
+                                    <StackPanel Spacing="2" VerticalAlignment="Center">
+                                        <TextBlock TextWrapping="Wrap" Text="{Binding LimitedText}" />
+                                        <DockPanel>
+                                            <TextBlock DockPanel.Dock="Left" Classes="secondary small" VerticalAlignment="Center" Margin="0,0,6,0" Text="{l:Tr 'For good:'}" />
+                                            <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Width="22" Height="22" Command="{Binding CopyGroupCommandCommand}" ToolTip.Tip="{l:Tr 'Copy the command'}">
+                                                <c:Icon Size="12" Data="{StaticResource Icon.Copy}" />
+                                            </Button>
+                                            <TextBlock Classes="secondary mono small" HorizontalAlignment="Left" VerticalAlignment="Center" Text="{Binding JournalGroupCommand}" TextTrimming="CharacterEllipsis" />
+                                        </DockPanel>
+                                    </StackPanel>
+                                </DockPanel>
+                            </Border>
+
+                            <DockPanel DataContext="{Binding Journal}">
+                                <ToggleButton DockPanel.Dock="Right" Theme="{StaticResource TextToggleButton}" Margin="8,0,0,0" IsChecked="{Binding IsLive}"
+                                              ToolTip.Tip="{l:Tr 'Show new entries as they are written'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="7">
+                                        <Ellipse Width="7" Height="7" VerticalAlignment="Center" Classes="idle" Classes.working="{Binding IsLive}" />
+                                        <TextBlock Text="{l:Tr 'Live'}" />
+                                    </StackPanel>
+                                </ToggleButton>
+                                <ComboBox DockPanel.Dock="Right" Margin="8,0,0,0" MinHeight="28" Height="28" ItemsSource="{Binding Ranges}" SelectedItem="{Binding SelectedRange}">
+                                    <ComboBox.ItemTemplate>
+                                        <DataTemplate DataType="tabs:JournalRange">
+                                            <TextBlock Text="{Binding Name}" />
+                                        </DataTemplate>
+                                    </ComboBox.ItemTemplate>
+                                </ComboBox>
+                                <TextBox Classes="search" Text="{Binding FilterText}" PlaceholderText="{l:Tr 'Filter entries'}">
+                                    <TextBox.InnerLeftContent>
+                                        <c:Icon Classes="tertiary" Size="14" Margin="8,0,2,0" Data="{StaticResource Icon.Search}" />
+                                    </TextBox.InnerLeftContent>
+                                    <TextBox.KeyBindings>
+                                        <KeyBinding Gesture="Escape" Command="{Binding ClearFilterCommand}" />
+                                    </TextBox.KeyBindings>
+                                </TextBox>
+                            </DockPanel>
+                        </StackPanel>
+                    </Border>
+
+                    <!-- How much was written when -->
+                    <Border DockPanel.Dock="Top" DataContext="{Binding Journal}" Padding="10,8,16,8"
+                            BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Bottom}">
+                        <StackPanel Spacing="4">
+                            <DockPanel>
+                                <TextBlock DockPanel.Dock="Right" Classes="caption" VerticalAlignment="Center" Text="{Binding ChartNote}" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <ToggleButton Classes="level" Theme="{StaticResource TextToggleButton}" IsChecked="{Binding ShowErrors}" ToolTip.Tip="{l:Tr 'Show errors'}">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource Brush.Danger}" />
+                                            <TextBlock Text="{l:Tr 'Errors'}" />
+                                            <TextBlock Classes="secondary" Text="{Binding Errors}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="level" Theme="{StaticResource TextToggleButton}" IsChecked="{Binding ShowWarnings}" ToolTip.Tip="{l:Tr 'Show warnings'}">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource Brush.Warning}" />
+                                            <TextBlock Text="{l:Tr 'Warnings'}" />
+                                            <TextBlock Classes="secondary" Text="{Binding Warnings}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                    <ToggleButton Classes="level" Theme="{StaticResource TextToggleButton}" IsChecked="{Binding ShowOther}" ToolTip.Tip="{l:Tr 'Show the other entries'}">
+                                        <StackPanel Orientation="Horizontal" Spacing="7">
+                                            <Border Width="9" Height="9" CornerRadius="2" VerticalAlignment="Center" Background="{DynamicResource Brush.Text.Tertiary}" />
+                                            <TextBlock Text="{l:Tr 'Other entries'}" />
+                                            <TextBlock Classes="secondary" Text="{Binding Other}" />
+                                        </StackPanel>
+                                    </ToggleButton>
+                                </StackPanel>
+                            </DockPanel>
+                            <c:StackedBars Height="42" Margin="6,2,0,0" Bars="{Binding Bars}" ToolTip.ShowDelay="100" ToolTip.Placement="Top"
+                                           Error="{DynamicResource Brush.Danger}" Warning="{DynamicResource Brush.Warning}"
+                                           Other="{DynamicResource Brush.Text.Tertiary}" Track="{DynamicResource Brush.Separator}" />
+                            <Grid ColumnDefinitions="*,*,*,*" Margin="6,0,0,0">
+                                <TextBlock Classes="caption" Text="{Binding AxisLabels[0]}" />
+                                <TextBlock Grid.Column="1" Classes="caption" Text="{Binding AxisLabels[1]}" />
+                                <TextBlock Grid.Column="2" Classes="caption" Text="{Binding AxisLabels[2]}" />
+                                <TextBlock Grid.Column="3" Classes="caption" Text="{Binding AxisLabels[3]}" />
+                                <TextBlock Grid.Column="3" Classes="caption" HorizontalAlignment="Right" Text="{Binding AxisLabels[4]}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+
+                    <Border DockPanel.Dock="Bottom" DataContext="{Binding Journal}" Background="{DynamicResource Brush.Warning.Subtle}" Padding="16,6"
+                            IsVisible="{Binding Interruption, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <TextBlock Classes="small" TextWrapping="Wrap" Text="{Binding Interruption}" />
+                    </Border>
+
+                    <!-- The chosen entry in full. Not inside its row: rows of different heights make a long virtualized list jump. -->
+                    <Border DockPanel.Dock="Bottom" DataContext="{Binding Journal}" Padding="16,6,8,10" BorderBrush="{DynamicResource Brush.Separator}" BorderThickness="{StaticResource Line.Top}"
+                            IsVisible="{Binding SelectedRow, Converter={x:Static ObjectConverters.IsNotNull}}">
+                        <DockPanel>
+                            <DockPanel DockPanel.Dock="Top" Margin="0,0,0,6">
+                                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" Spacing="2">
+                                    <Button Theme="{StaticResource GhostButton}" Padding="8,3" Content="{l:Tr 'Show only these'}" Command="{Binding ShowOnlyLikeCommand}" />
+                                    <Button Theme="{StaticResource IconButton}" Command="{Binding CopyRowCommand}" ToolTip.Tip="{l:Tr 'Copy'}">
+                                        <c:Icon Size="14" Data="{StaticResource Icon.Copy}" />
+                                    </Button>
+                                    <Button Theme="{StaticResource IconButton}" Command="{Binding CloseDetailsCommand}" ToolTip.Tip="{l:Tr 'Close (Esc)'}">
+                                        <c:Icon Size="14" Data="{StaticResource Icon.X}" />
+                                    </Button>
+                                </StackPanel>
+                                <TextBlock Classes="secondary small" VerticalAlignment="Center" Text="{Binding SelectedRow.DetailsText}" TextTrimming="CharacterEllipsis" />
+                            </DockPanel>
+                            <Border Margin="0,0,8,0" Background="{DynamicResource Brush.SurfaceSunken}" CornerRadius="{StaticResource Radius.Md}">
+                                <ScrollViewer MaxHeight="180">
+                                    <SelectableTextBlock Margin="12,8" FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}" TextWrapping="Wrap" Text="{Binding SelectedRow.Message}" />
+                                </ScrollViewer>
+                            </Border>
+                        </DockPanel>
+                    </Border>
+
+                    <Panel DataContext="{Binding Journal}">
+                        <ListBox Theme="{StaticResource PlainListBox}" ItemContainerTheme="{StaticResource LogLine}" Padding="0,6"
+                                 ItemsSource="{Binding Rows}" SelectedItem="{Binding SelectedRow}" b:StickToEnd.IsActive="{Binding KeepsToEnd}">
+                            <ListBox.KeyBindings>
+                                <KeyBinding Gesture="Escape" Command="{Binding CloseDetailsCommand}" />
+                                <KeyBinding Gesture="Ctrl+C" Command="{Binding CopyRowCommand}" />
+                            </ListBox.KeyBindings>
+                            <ListBox.ItemTemplate>
+                                <DataTemplate DataType="tabs:JournalRowViewModel">
+                                    <Grid Height="24" Margin="16,0" ColumnDefinitions="Auto,Auto,*,Auto">
+                                        <TextBlock Classes="log" MinWidth="68" Margin="0,0,10,0" Text="{Binding TimeText}" />
+                                        <TextBlock Grid.Column="1" Classes="log level" Classes.error="{Binding IsError}" Classes.warning="{Binding IsWarning}" Width="52" Text="{Binding LevelText}" />
+                                        <TextBlock Grid.Column="2" Classes="log message" Classes.raised="{Binding HasLevel}" Text="{Binding Text}" TextTrimming="CharacterEllipsis" />
+                                        <Border Grid.Column="3" Classes="badge" Margin="10,0,0,0" VerticalAlignment="Center" IsVisible="{Binding HasRepeats}">
+                                            <TextBlock Classes="caption" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource Brush.Text.Primary}" Text="{Binding RepeatsText}" />
+                                        </Border>
+                                    </Grid>
+                                </DataTemplate>
+                            </ListBox.ItemTemplate>
+                        </ListBox>
+                        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12" Margin="24" MaxWidth="460"
+                                    IsVisible="{Binding EmptyText, Converter={x:Static ObjectConverters.IsNotNull}}">
+                            <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" Text="{Binding EmptyText}" />
+                            <Button Theme="{StaticResource SecondaryButton}" HorizontalAlignment="Center" Content="{l:Tr 'Show the newest entries'}"
+                                    Command="{Binding LookFurtherCommand}" IsVisible="{Binding CanLookFurther}" />
+                        </StackPanel>
+                        <ProgressBar IsIndeterminate="True" Height="2" MinHeight="2" CornerRadius="0" VerticalAlignment="Top" IsVisible="{Binding IsLoading}" />
+                    </Panel>
+                </DockPanel>
+            </Panel>
+        </Grid>
+
+        <!-- Nothing to show at all -->
+        <StackPanel IsVisible="{Binding Problem, Converter={x:Static ObjectConverters.IsNotNull}}"
+                    HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="10" MaxWidth="420" Margin="24">
+            <c:Icon Classes="tertiary" Size="28" StrokeThickness="1.4" HorizontalAlignment="Center" Data="{StaticResource Icon.ScrollText}" />
+            <TextBlock TextAlignment="Center" TextWrapping="Wrap" FontWeight="Medium" Text="{Binding Problem}" />
+            <TextBlock Classes="secondary" TextAlignment="Center" TextWrapping="Wrap" IsVisible="{Binding HasNoSystemd}"
+                       Text="{l:Tr 'It runs another init system, so there is no list of services here. Its logs are files, usually in /var/log.'}" />
+            <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Center" Margin="0,6,0,0">
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Try again'}" Command="{Binding RefreshCommand}" IsVisible="{Binding !HasNoSystemd}" />
+                <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Open /var/log in SFTP'}" Command="{Binding OpenLogFolderCommand}" IsVisible="{Binding HasNoSystemd}" />
+            </StackPanel>
+        </StackPanel>
+    </Panel>
+</UserControl>

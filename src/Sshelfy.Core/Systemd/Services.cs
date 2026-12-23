@@ -112,23 +112,30 @@ public static partial class ServiceCommands
     /// <summary>Lists every service with its state, plus what the user may read. Runs under sh, whatever the login shell is.</summary>
     public static string Overview { get; } = "sh -c " + StartupScript.Quote(OverviewScript.ReplaceLineEndings("\n"));
 
+    /// <summary>One service in the format of <see cref="Overview"/>; much cheaper for the server than all of them.</summary>
+    public static string Details(string service) =>
+        "sh -c " + StartupScript.Quote(
+            "LC_ALL=C; TZ=UTC; export LC_ALL TZ; echo \"time=$(date +%s)\"; echo " + Separator
+            + "; systemctl show --no-pager --all --property=" + Properties + " \"$1\"") + " sh " + StartupScript.Quote(service);
+
     public static string Run(ServiceAction action, string service) =>
         $"systemctl {action.ToString().ToLowerInvariant()} {StartupScript.Quote(service)}";
 
-    public static ServicesOverview ParseOverview(string output)
+    /// <summary>Null when the output is something else, as on a server without a POSIX shell.</summary>
+    public static ServicesOverview? ParseOverview(string output)
     {
         var text = output.ReplaceLineEndings("\n");
         var split = text.IndexOf(Separator + "\n", StringComparison.Ordinal);
-        var head = Fields(split < 0 ? text : text[..split]);
+        if (split < 0)
+            return null;
+
+        var head = Fields(text[..split]);
         var services = new Dictionary<string, ServiceInfo>(StringComparer.Ordinal);
-        if (split >= 0)
+        foreach (var block in text[(split + Separator.Length + 1)..].Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
         {
-            foreach (var block in text[(split + Separator.Length + 1)..].Split("\n\n", StringSplitOptions.RemoveEmptyEntries))
-            {
-                // A service listed twice (loaded and by file, or under an alias) has the same Id.
-                if (ParseService(Fields(block)) is { } service)
-                    services.TryAdd(service.Name, service);
-            }
+            // A service listed twice (loaded and by file, or under an alias) has the same Id.
+            if (ParseService(Fields(block)) is { } service)
+                services.TryAdd(service.Name, service);
         }
 
         var version = Digits().Match(head.GetValueOrDefault("systemd", string.Empty));

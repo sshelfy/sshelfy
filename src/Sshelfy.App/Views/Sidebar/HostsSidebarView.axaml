@@ -149,6 +149,11 @@
                                             <c:Icon Size="14" Data="{StaticResource Icon.FolderTree}" />
                                         </MenuItem.Icon>
                                     </MenuItem>
+                                    <MenuItem Header="{l:Tr 'Services and logs'}" Command="{Binding Owner.OpenServicesCommand}" CommandParameter="{Binding}">
+                                        <MenuItem.Icon>
+                                            <c:Icon Size="14" Data="{StaticResource Icon.ScrollText}" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
                                     <MenuItem Header="{l:Tr 'Containers'}" Command="{Binding Owner.OpenContainersCommand}" CommandParameter="{Binding}">
                                         <MenuItem.Icon>
                                             <c:Icon Size="14" Data="{StaticResource Icon.Archive}" />

@@ -37,8 +37,10 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         Sshelfy.Core.Import.IForeignSessionStore? foreignSessions = null,
         IRunOnHostsLauncher? runOnHosts = null,
         IContainersLauncher? containers = null,
-        IProxmoxInventoryService? proxmox = null)
+        IProxmoxInventoryService? proxmox = null,
+        IServicesLauncher? services = null)
     {
+        _services = services;
         _proxmox = proxmox;
         _containers = containers;
         _runOnHosts = runOnHosts;
@@ -216,6 +218,11 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
     private readonly IRunOnHostsLauncher? _runOnHosts;
     private readonly IContainersLauncher? _containers;
     private readonly IProxmoxInventoryService? _proxmox;
+    private readonly IServicesLauncher? _services;
+
+    [RelayCommand]
+    private Task OpenServices(HostTreeNodeViewModel? node) =>
+        _services is not null && (node ?? SelectedNode) is HostNodeViewModel h ? _services.OpenAsync(h.Host) : Task.CompletedTask;
 
     [RelayCommand]
     private Task OpenContainers(HostTreeNodeViewModel? node) =>

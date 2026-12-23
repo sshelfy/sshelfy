@@ -31,6 +31,9 @@ public static partial class JournalCommands
         Base(service, systemdVersion) + " -f --no-tail"
         + (cursor is null ? Since(since) : " --after-cursor=" + StartupScript.Quote(cursor));
 
+    /// <summary>Reads one entry, to find out whether sudo lets the user read the journal.</summary>
+    public const string AccessCheck = "journalctl --no-pager -q -n 1 -o cat";
+
     /// <summary>Typed into a terminal: the same log for reading there.</summary>
     public static string FollowInTerminal(string service, bool withSudo) =>
         (withSudo ? "sudo " : string.Empty) + "journalctl -f -n 100 -u " + StartupScript.Quote(service);

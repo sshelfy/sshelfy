@@ -84,7 +84,7 @@ public sealed class SystemdTests
         ActiveState=active
         """;
 
-    private static ServicesOverview Parsed { get; } = ServiceCommands.ParseOverview(Overview);
+    private static ServicesOverview Parsed { get; } = ServiceCommands.ParseOverview(Overview)!;
 
     private static ServiceInfo Service(string name) => Parsed.Services.Single(s => s.Name == name);
 
@@ -131,10 +131,17 @@ public sealed class SystemdTests
     }
 
     [Fact]
-    public void Survives_output_that_is_no_overview()
+    public void Output_of_a_server_without_a_shell_is_no_overview()
     {
-        Assert.Empty(ServiceCommands.ParseOverview(string.Empty).Services);
-        Assert.Empty(ServiceCommands.ParseOverview("Welcome!\n").Services);
+        Assert.Null(ServiceCommands.ParseOverview(string.Empty));
+        Assert.Null(ServiceCommands.ParseOverview("'sh' is not recognized as an internal or external command\r\n"));
+    }
+
+    [Fact]
+    public void One_service_is_read_in_the_same_format()
+    {
+        Assert.EndsWith(" sh 'api.service'", ServiceCommands.Details("api.service"));
+        Assert.Equal("api.service", Assert.Single(ServiceCommands.ParseOverview("time=1798052163\n--sshelfy--\nId=api.service\nActiveState=active\nSubState=running\n")!.Services).Name);
     }
 
     [Fact]
