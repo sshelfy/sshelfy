@@ -240,7 +240,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             return;
         }
 
-        var name = await Dialogs.PromptAsync(Loc.T("Save layout"), "Name", $"Layout {Layouts.Count + 1}");
+        var name = await Dialogs.PromptAsync(Loc.T("Save layout"), Loc.T("Name"), Loc.F("Layout {0}", Layouts.Count + 1));
         if (string.IsNullOrWhiteSpace(name))
             return;
 
@@ -248,7 +248,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         var layout = new SavedLayout(name, tabs);
         _settings.Update(s => s with { Layouts = [.. s.Layouts.Where(l => l.Name != name), layout] });
         ReloadLayouts();
-        StatusBar.Set($"Saved layout {name} ({tabs.Count} {(tabs.Count == 1 ? "tab" : "tabs")})", StatusLevel.Ok);
+        StatusBar.Set(tabs.Count == 1 ? Loc.F("Saved layout {0} (1 tab)", name) : Loc.F("Saved layout {0} ({1} tabs)", name, tabs.Count), StatusLevel.Ok);
     }
 
     [RelayCommand]
@@ -320,7 +320,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
         if (result is not null)
         {
             StatusBar.Set(Loc.F("Imported {0}, replaced {1}, skipped {2}", result.Imported, result.Replaced, result.Skipped) +
-                          (result.SecretsSkipped ? ". Passwords and keys were not imported (vault locked)" : string.Empty), StatusLevel.Ok);
+                          (result.SecretsSkipped ? Loc.T(". Passwords and keys were not imported (vault locked)") : string.Empty), StatusLevel.Ok);
         }
     }
 
@@ -519,7 +519,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
             _ => AppTheme.System,
         };
         _theme.Apply(next);
-        StatusBar.Set($"Theme: {ThemeLabel}");
+        StatusBar.Set(Loc.F("Theme: {0}", ThemeLabel));
     }
 
     [RelayCommand]
@@ -548,15 +548,15 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
 
         var parts = new List<string>();
         if (sessions > 0)
-            parts.Add(sessions == 1 ? "1 session is connected" : $"{sessions} sessions are connected");
+            parts.Add(sessions == 1 ? Loc.T("1 session is connected") : Loc.F("{0} sessions are connected", sessions));
         if (transfers > 0)
-            parts.Add(transfers == 1 ? "1 transfer is running" : $"{transfers} transfers are running");
+            parts.Add(transfers == 1 ? Loc.T("1 transfer is running") : Loc.F("{0} transfers are running", transfers));
         if (unsaved > 0)
-            parts.Add(unsaved == 1 ? "1 file has unsaved changes" : $"{unsaved} files have unsaved changes");
+            parts.Add(unsaved == 1 ? Loc.T("1 file has unsaved changes") : Loc.F("{0} files have unsaved changes", unsaved));
 
         if (parts.Count > 0)
         {
-            var message = string.Join(", ", parts) + ". Quit sshelfy anyway?";
+            var message = string.Join(", ", parts) + ". " + Loc.T("Quit sshelfy anyway?");
             message = char.ToUpperInvariant(message[0]) + message[1..];
             if (!await Dialogs.ConfirmAsync(Loc.T("Quit sshelfy"), message, Loc.T("Quit"), isDestructive: true))
                 return false;
@@ -632,7 +632,7 @@ public sealed partial class ShellViewModel : ViewModelBase, ICloseGuard
     {
         if (group is null)
             return;
-        var name = await Dialogs.PromptAsync(Loc.T("Name the group"), "Name", group.Name);
+        var name = await Dialogs.PromptAsync(Loc.T("Name the group"), Loc.T("Name"), group.Name);
         if (!string.IsNullOrWhiteSpace(name))
             group.Name = name.Trim();
     }

@@ -100,7 +100,7 @@ public sealed partial class PortForwardEditorDialogViewModel : DialogViewModel<P
 
         if (rule.Validate() is { } problem)
         {
-            Error = problem;
+            Error = Loc.M(problem);
             return;
         }
 

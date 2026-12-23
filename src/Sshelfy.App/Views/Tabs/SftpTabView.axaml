@@ -206,7 +206,7 @@
                             Background="{DynamicResource Brush.Accent.Subtle}">
                         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
                             <c:Icon Classes="accent" Size="24" HorizontalAlignment="Center" Data="{StaticResource Icon.Download}" />
-                            <TextBlock HorizontalAlignment="Center" FontWeight="Medium" Text="{Binding DisplayPath, StringFormat='Download to {0}'}" />
+                            <TextBlock HorizontalAlignment="Center" FontWeight="Medium" Text="{Binding DisplayPath, StringFormat={l:Tr 'Download to {0}'}}" />
                         </StackPanel>
                     </Border>
                 </Panel>
@@ -507,7 +507,7 @@
                                 Background="{DynamicResource Brush.Accent.Subtle}">
                             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
                                 <c:Icon Classes="accent" Size="24" HorizontalAlignment="Center" Data="{StaticResource Icon.Upload}" />
-                                <TextBlock HorizontalAlignment="Center" FontWeight="Medium" Text="{Binding CurrentPath, StringFormat='Upload to {0}'}" />
+                                <TextBlock HorizontalAlignment="Center" FontWeight="Medium" Text="{Binding CurrentPath, StringFormat={l:Tr 'Upload to {0}'}}" />
                             </StackPanel>
                         </Border>
                     </Panel>
@@ -526,7 +526,7 @@
                                     <c:Icon Size="14" Data="{StaticResource Icon.ArrowDownToLine}" />
                                 </ToggleButton>
                                 <TextBlock Classes="caption" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"
-                                           Text="{Binding Name, FallbackValue='', TargetNullValue='Select a file to preview it'}" />
+                                           Text="{Binding Name, FallbackValue='', TargetNullValue={l:Tr 'Select a file to preview it'}}" />
                             </DockPanel>
                         </Border>
                         <TextBlock DockPanel.Dock="Top" Classes="hint" Margin="12,6,12,0" Text="{Binding Note}"

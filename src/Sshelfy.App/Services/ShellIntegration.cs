@@ -1,3 +1,4 @@
+using Sshelfy.App.Localization;
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -93,7 +94,7 @@ internal sealed class ShellIntegration : IShellIntegration
         }
         catch (Win32Exception ex)
         {
-            return $"Could not start {program}: {ex.Message}";
+            return Loc.F("Could not start {0}: {1}", program, Loc.M(ex.Message));
         }
     }
 

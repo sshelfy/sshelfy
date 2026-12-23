@@ -88,7 +88,7 @@ public sealed partial class LogViewerTabViewModel : TabViewModel
     public string PositionText => $"{Format(Position)} / {Format(Duration)}";
 
     public override string? StatusDetail =>
-        $"{(Info.Format == SessionLogFormat.Asciicast ? "Replay" : "Text")}{(Info.IsEncrypted ? "  ·  encrypted" : string.Empty)}  ·  {ByteSize.Format(Info.SizeBytes)}";
+        $"{(Info.Format == SessionLogFormat.Asciicast ? Loc.T("Replay") : Loc.T("Text"))}{(Info.IsEncrypted ? "  ·  " + Loc.T("encrypted") : string.Empty)}  ·  {ByteSize.Format(Info.SizeBytes)}";
 
     [RelayCommand]
     private async Task PlayPause()

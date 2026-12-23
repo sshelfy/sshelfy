@@ -96,7 +96,7 @@ public sealed partial class SplitTabViewModel : TabViewModel
     public override string? ServerStats => ActivePane.ServerStats;
 
     public override string? StatusDetail => ActivePane.StatusDetail is { } detail
-        ? $"{(IsBroadcast ? "BROADCAST  ·  " : string.Empty)}Pane {Panes.IndexOf(ActivePane) + 1} of {Panes.Count}  ·  {detail}"
+        ? (IsBroadcast ? Loc.T("BROADCAST") + "  ·  " : string.Empty) + Loc.F("Pane {0} of {1}", Panes.IndexOf(ActivePane) + 1, Panes.Count) + "  ·  " + detail
         : null;
 
     /// <summary>Raised when the active pane changed, so the workspace can follow it.</summary>

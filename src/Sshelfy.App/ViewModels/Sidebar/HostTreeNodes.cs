@@ -75,7 +75,7 @@ public sealed class HostNodeViewModel : HostTreeNodeViewModel
 
     public override string Name => Host.DisplayName;
 
-    public string Endpoint => JumpHostName is null ? Host.Endpoint : $"{Host.Endpoint} via {JumpHostName}";
+    public string Endpoint => JumpHostName is null ? Host.Endpoint : Loc.F("{0} via {1}", Host.Endpoint, JumpHostName);
 
     /// <summary>The second line: address, then tags.</summary>
     public string Caption => Host.Tags.Count == 0 ? Endpoint : $"{Endpoint}  ·  {string.Join(", ", Host.Tags)}";

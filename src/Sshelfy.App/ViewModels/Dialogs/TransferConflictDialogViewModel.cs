@@ -14,8 +14,8 @@ public sealed partial class TransferConflictDialogViewModel(TransferConflict con
     public override double Width => 480;
 
     public string Message => conflict.Direction == TransferDirection.Upload
-        ? $"\"{conflict.Name}\" already exists on the server in {RemotePath.Parent(conflict.TargetPath)}."
-        : $"\"{conflict.Name}\" already exists in {Path.GetDirectoryName(conflict.TargetPath)}.";
+        ? Loc.F("\"{0}\" already exists on the server in {1}.", conflict.Name, RemotePath.Parent(conflict.TargetPath))
+        : Loc.F("\"{0}\" already exists in {1}.", conflict.Name, Path.GetDirectoryName(conflict.TargetPath));
 
     public string ExistingText => Describe(conflict.ExistingSize, conflict.ExistingModified);
 
@@ -38,5 +38,5 @@ public sealed partial class TransferConflictDialogViewModel(TransferConflict con
     private void CancelTransfer() => Close(new ConflictDecision(ConflictChoice.Cancel));
 
     private static string Describe(long size, DateTimeOffset modified) =>
-        $"{ByteSize.Format(size)}  ·  {(modified == default ? "unknown date" : modified.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))}";
+        $"{ByteSize.Format(size)}  ·  {(modified == default ? Loc.T("unknown date") : modified.ToLocalTime().ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))}";
 }

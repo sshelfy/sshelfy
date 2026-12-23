@@ -326,7 +326,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
     public string ConnectingText => Loc.F("Opening SFTP session to {0}…", _host.Endpoint);
 
     public override string? StatusDetail => IsReady
-        ? $"{Entries.Count} items{(SelectedEntries.Count > 0 ? $"  ·  {SelectedEntries.Count} selected" : string.Empty)}"
+        ? Loc.F("{0} items", Entries.Count) + (SelectedEntries.Count > 0 ? "  ·  " + Loc.F("{0} selected", SelectedEntries.Count) : string.Empty)
         : null;
 
     /// <summary>Cancelled when the tab closes (stops a pre-connect command that is still running).</summary>
@@ -357,7 +357,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             });
 
             State = SessionState.Connected;
-            _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName, Loc.F("SFTP session to {0} ({1})", target.Route, target.Endpoint));
+            _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName, Loc.F("SFTP session to {0} ({1})", RouteText.Format(target), target.Endpoint));
             var root = new RemoteFolderNodeViewModel(this, "/", "/");
             Folders.Add(root);
             await NavigateToAsync(_startPath ?? _session.HomeDirectory, addToHistory: false);
@@ -377,7 +377,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         {
             _activity.Add(ex is SshAuthenticationFailedException ? Sshelfy.Core.Activity.ActivityKind.LoginFailed : Sshelfy.Core.Activity.ActivityKind.ConnectionFailed,
                 _host.DisplayName, ex.Message);
-            Fail(ex.Message);
+            Fail(Loc.M(ex.Message));
         }
     }
 
@@ -490,7 +490,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         }
         catch (SftpOperationException ex)
         {
-            _status.Set($"{path}: {ex.Message}", StatusLevel.Error);
+            _status.Set($"{path}: {Loc.M(ex.Message)}", StatusLevel.Error);
             PathInput = CurrentPath;
         }
         finally
@@ -599,7 +599,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             return;
         }
 
-        await RunAsync(() => _session.CreateDirectoryAsync(RemotePath.Combine(CurrentPath, name)), $"Created {name}");
+        await RunAsync(() => _session.CreateDirectoryAsync(RemotePath.Combine(CurrentPath, name)), Loc.F("Created {0}", name));
         InvalidateTree(CurrentPath);
     }
 
@@ -610,7 +610,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         if (_session is null || entry is null)
             return;
 
-        var name = await _dialogs.PromptAsync("Rename", Loc.T("New name"), entry.Name, "Rename");
+        var name = await _dialogs.PromptAsync(Loc.T("Rename"), Loc.T("New name"), entry.Name, Loc.T("Rename"));
         if (name is null || name == entry.Name)
             return;
         if (!RemotePath.IsValidName(name))
@@ -619,7 +619,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             return;
         }
 
-        await RunAsync(() => _session.RenameAsync(entry.Entry.FullPath, RemotePath.Combine(CurrentPath, name)), $"Renamed to {name}");
+        await RunAsync(() => _session.RenameAsync(entry.Entry.FullPath, RemotePath.Combine(CurrentPath, name)), Loc.F("Renamed to {0}", name));
         if (entry.IsDirectory)
             InvalidateTree(CurrentPath);
     }
@@ -631,9 +631,11 @@ public sealed partial class SftpTabViewModel : TabViewModel
         if (_session is null || targets.Count == 0)
             return;
 
-        var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : $"{targets.Count} items";
+        var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : Loc.F("{0} selected items", targets.Count);
         var includesFolder = targets.Any(t => t.IsDirectory);
-        var message = $"Delete {what} on {_host.DisplayName}?{(includesFolder ? " Folders are deleted with all of their contents." : string.Empty)} This cannot be undone.";
+        var message = includesFolder
+            ? Loc.F("Delete {0} on {1}? Folders are deleted with all of their contents. This cannot be undone.", what, _host.DisplayName)
+            : Loc.F("Delete {0} on {1}? This cannot be undone.", what, _host.DisplayName);
         if (!await _dialogs.ConfirmAsync(Loc.T("Delete"), message, Loc.T("Delete"), isDestructive: true))
             return;
 
@@ -641,7 +643,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         {
             foreach (var target in targets)
                 await _session.DeleteAsync(target.Entry);
-        }, $"Deleted {what}");
+        }, Loc.F("Deleted {0}", what));
 
         if (includesFolder)
             InvalidateTree(CurrentPath);
@@ -762,13 +764,13 @@ public sealed partial class SftpTabViewModel : TabViewModel
             var details = await _session.GetDetailsAsync(entry.Entry.FullPath);
             if (await _dialogs.ShowAsync(new Dialogs.RemotePropertiesDialogViewModel(_session, entry.Entry, details)))
             {
-                _status.Set($"Updated {entry.Name}", StatusLevel.Ok);
+                _status.Set(Loc.F("Updated {0}", entry.Name), StatusLevel.Ok);
                 await NavigateToAsync(CurrentPath, addToHistory: false);
             }
         }
         catch (SftpOperationException ex)
         {
-            _status.Set($"{entry.Name}: {ex.Message}", StatusLevel.Error);
+            _status.Set($"{entry.Name}: {Loc.M(ex.Message)}", StatusLevel.Error);
         }
     }
 
@@ -777,14 +779,14 @@ public sealed partial class SftpTabViewModel : TabViewModel
     {
         var path = (entry ?? SelectedEntries.FirstOrDefault())?.Entry.FullPath ?? CurrentPath;
         await _clipboard.SetTextAsync(path);
-        _status.Set($"Copied {path}");
+        _status.Set(Loc.F("Copied {0}", path));
     }
 
     [RelayCommand]
     private async Task CopyCurrentPath()
     {
         await _clipboard.SetTextAsync(CurrentPath);
-        _status.Set($"Copied {CurrentPath}");
+        _status.Set(Loc.F("Copied {0}", CurrentPath));
     }
 
     [RelayCommand]
@@ -829,7 +831,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             var bytes = buffer.ToArray();
             if (EditorTabViewModel.LooksBinary(bytes))
             {
-                if (await _dialogs.ConfirmAsync(Loc.T("Binary file"), $"\"{entry.Name}\" does not look like text. Download it instead?", Loc.T("Download")))
+                if (await _dialogs.ConfirmAsync(Loc.T("Binary file"), Loc.F("\"{0}\" does not look like text. Download it instead?", entry.Name), Loc.T("Download")))
                     await Download();
                 return;
             }
@@ -839,7 +841,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         }
         catch (SftpOperationException ex)
         {
-            _status.Set($"{entry.Name}: {ex.Message}", StatusLevel.Error);
+            _status.Set($"{entry.Name}: {Loc.M(ex.Message)}", StatusLevel.Error);
         }
     }
 
@@ -859,7 +861,12 @@ public sealed partial class SftpTabViewModel : TabViewModel
         _ = dialog.LoadAsync();
         var queued = await _dialogs.ShowAsync(dialog);
         if (queued > 0)
-            _status.Set($"Copying {queued} item{(queued == 1 ? string.Empty : "s")} between {Path.GetFileName(localRoot.TrimEnd(Path.DirectorySeparatorChar))} and {CurrentPath}", StatusLevel.Ok);
+        {
+            var local = Path.GetFileName(localRoot.TrimEnd(Path.DirectorySeparatorChar));
+            _status.Set(queued == 1
+                ? Loc.F("Copying 1 item between {0} and {1}", local, CurrentPath)
+                : Loc.F("Copying {0} items between {1} and {2}", queued, local, CurrentPath), StatusLevel.Ok);
+        }
     }
 
     // ---------------------------------------------------------------- external editor
@@ -895,7 +902,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is SftpOperationException or IOException or UnauthorizedAccessException)
         {
-            _status.Set($"{entry.Name}: {ex.Message}", StatusLevel.Error);
+            _status.Set($"{entry.Name}: {Loc.M(ex.Message)}", StatusLevel.Error);
         }
     }
 
@@ -910,7 +917,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or SftpOperationException or ObjectDisposedException)
             {
-                _status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(edit.RemotePath), ex.Message), StatusLevel.Error);
+                _status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(edit.RemotePath), Loc.M(ex.Message)), StatusLevel.Error);
             }
         }
 
@@ -922,8 +929,8 @@ public sealed partial class SftpTabViewModel : TabViewModel
     {
         public Task<bool> ConfirmOverwriteAsync(string remotePath) => Dispatcher.UIThread.InvokeAsync(() =>
             tab._dialogs.ConfirmAsync(Loc.T("File changed on the server"),
-                $"{RemotePath.Name(remotePath)} changed on {tab._host.DisplayName} since you opened it. Upload your version over it?",
-                "Overwrite", isDestructive: true));
+                Loc.F("{0} changed on {1} since you opened it. Upload your version over it?", RemotePath.Name(remotePath), tab._host.DisplayName),
+                Loc.T("Overwrite"), isDestructive: true));
 
         public void Uploaded(string remotePath) => Dispatcher.UIThread.Post(() =>
         {
@@ -932,7 +939,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         });
 
         public void Failed(string remotePath, string message) =>
-            Dispatcher.UIThread.Post(() => tab._status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(remotePath), message), StatusLevel.Error));
+            Dispatcher.UIThread.Post(() => tab._status.Set(Loc.F("Could not upload {0}: {1}", RemotePath.Name(remotePath), Loc.M(message)), StatusLevel.Error));
     }
 
     /// <summary>Keeps the session alive while an editor tab still uses it.</summary>
@@ -979,7 +986,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         }
         catch (SftpOperationException ex)
         {
-            _status.Set(ex.Message, StatusLevel.Error);
+            _status.Set(Loc.M(ex.Message), StatusLevel.Error);
         }
         finally
         {

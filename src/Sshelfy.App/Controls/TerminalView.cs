@@ -763,7 +763,7 @@ public sealed class TerminalView : Control
         if (link != _hoverLink)
         {
             _hoverLink = link;
-            ToolTip.SetTip(this, link is null ? null : $"{link.Uri}\n{(OperatingSystem.IsMacOS() ? Loc.T("Cmd") : Loc.T("Ctrl"))}+click to open");
+            ToolTip.SetTip(this, link is null ? null : $"{link.Uri}\n{Loc.F("{0}+click to open", OperatingSystem.IsMacOS() ? "Cmd" : "Ctrl")}");
             InvalidateVisual();
         }
 

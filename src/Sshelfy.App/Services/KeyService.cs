@@ -107,7 +107,7 @@ internal sealed class KeyService : IKeyService
             return null;
         var key = await _dialogs.ShowAsync(new KeyImportDialogViewModel(_catalog, _files));
         if (key is not null)
-            _status.Set($"Imported {key.Name}", ViewModels.StatusLevel.Ok);
+            _status.Set(Loc.F("Imported {0}", key.Name), ViewModels.StatusLevel.Ok);
         return key;
     }
 
@@ -224,24 +224,24 @@ internal sealed class KeyService : IKeyService
         }
         catch (InvalidOperationException ex)
         {
-            return ex.Message;
+            return Loc.M(ex.Message);
         }
 
         try
         {
             var target = await _resolver.ResolveAsync(host);
             if (target is null)
-                return "Cancelled.";
+                return Loc.T("Cancelled.");
 
             await using var connection = await _connections.ConnectAsync(target);
             var result = await connection.RunCommandAsync(AuthorizedKeys.InstallCommand(line));
             return result.ExitCode == 0
                 ? null
-                : $"The server refused: {(result.Error.Trim() is { Length: > 0 } error ? error : "exit code " + result.ExitCode)}";
+                : Loc.F("The server refused: {0}", result.Error.Trim() is { Length: > 0 } error ? error : Loc.F("exit code {0}", result.ExitCode));
         }
         catch (SshConnectionFailedException ex)
         {
-            return ex.Message;
+            return Loc.M(ex.Message);
         }
     }
 }

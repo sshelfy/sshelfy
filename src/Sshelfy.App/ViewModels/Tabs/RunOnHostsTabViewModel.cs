@@ -62,7 +62,7 @@ public sealed partial class RunTargetViewModel(HostProfile host) : ViewModelBase
         RunState.Waiting => Loc.T("Waiting"),
         RunState.Running => Loc.T("Running"),
         RunState.Succeeded => "OK",
-        RunState.Failed => ExitCode is { } code ? $"Exit {code}" : Loc.T("Failed"),
+        RunState.Failed => ExitCode is { } code ? Loc.F("Exit {0}", code) : Loc.T("Failed"),
         RunState.Skipped => Loc.T("Skipped"),
         _ => string.Empty,
     };
@@ -169,13 +169,13 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         {
             var ran = Results.Where(t => t.IsDone).ToList();
             if (ran.Count == 0)
-                return CheckedCount switch { 0 => Loc.T("Choose hosts"), 1 => "1 host selected", var n => $"{n} hosts selected" };
+                return CheckedCount switch { 0 => Loc.T("Choose hosts"), 1 => Loc.T("1 host selected"), var n => Loc.F("{0} hosts selected", n) };
 
             var ok = ran.Count(t => t.State == RunState.Succeeded);
             var failed = ran.Count(t => t.State == RunState.Failed);
             var running = Results.Count(t => t.IsBusy);
-            var text = $"{ok} succeeded, {failed} failed";
-            return running > 0 ? $"{text}, {running} running" : text;
+            var text = Loc.F("{0} succeeded, {1} failed", ok, failed);
+            return running > 0 ? text + Loc.F(", {0} running", running) : text;
         }
     }
 
@@ -235,8 +235,10 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         var targets = All.Where(t => t.IsChecked).ToList();
         var production = targets.Where(t => t.IsProduction).Select(t => t.Name).ToList();
         if (production.Count > 0 && !await _dialogs.ConfirmAsync(Loc.T("Run on production"),
-                $"{string.Join(", ", production)} {(production.Count == 1 ? "is a production host" : "are production hosts")}. Run the command there?",
-                "Run", isDestructive: true))
+                production.Count == 1
+                    ? Loc.F("{0} is a production host. Run the command there?", production[0])
+                    : Loc.F("{0} are production hosts. Run the command there?", string.Join(", ", production)),
+                Loc.T("Run"), isDestructive: true))
             return;
 
         _run = new CancellationTokenSource();
@@ -270,7 +272,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
-                    Finish(target, RunState.Failed, null, ex.Message, TimeSpan.Zero);
+                    Finish(target, RunState.Failed, null, Loc.M(ex.Message), TimeSpan.Zero);
                     continue;
                 }
 
@@ -297,7 +299,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         finally
         {
             foreach (var t in targets.Where(t => t.IsBusy))
-                Finish(t, RunState.Skipped, null, "Stopped.", TimeSpan.Zero);
+                Finish(t, RunState.Skipped, null, Loc.T("Stopped."), TimeSpan.Zero);
             _run.Dispose();
             _run = null;
             IsRunning = false;
@@ -322,11 +324,11 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         }
         catch (OperationCanceledException)
         {
-            Finish(target, RunState.Skipped, null, "Stopped.", clock.Elapsed);
+            Finish(target, RunState.Skipped, null, Loc.T("Stopped."), clock.Elapsed);
         }
         catch (Exception ex)
         {
-            Finish(target, RunState.Failed, null, ex.Message, clock.Elapsed);
+            Finish(target, RunState.Failed, null, Loc.M(ex.Message), clock.Elapsed);
         }
         finally
         {

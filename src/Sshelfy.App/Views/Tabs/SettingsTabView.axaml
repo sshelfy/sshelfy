@@ -5,6 +5,7 @@
              xmlns:tabs="using:Sshelfy.App.ViewModels.Tabs"
              xmlns:vm="using:Sshelfy.App.ViewModels"
              xmlns:c="using:Sshelfy.App.Controls"
+             xmlns:conv="using:Sshelfy.App.Converters"
              x:Class="Sshelfy.App.Views.Tabs.SettingsTabView"
              x:DataType="tabs:SettingsTabViewModel">
     <UserControl.Styles>
@@ -246,7 +247,7 @@
                                     <StackPanel Spacing="8">
                                         <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="8">
                                             <CheckBox IsChecked="{Binding IsEnabled}" ToolTip.Tip="{l:Tr 'Enabled'}" VerticalAlignment="Center" />
-                                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding Pattern}" PlaceholderText="Regular expression, e.g. \bERROR\b" />
+                                            <TextBox Grid.Column="1" Classes="mono" Text="{Binding Pattern}" PlaceholderText="{l:Tr 'Regular expression, e.g. \\bERROR\\b'}" />
                                             <Button Grid.Column="2" Theme="{StaticResource IconButton}" ToolTip.Tip="{l:Tr 'Remove rule'}"
                                                     Command="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).RemoveHighlightRuleCommand}"
                                                     CommandParameter="{Binding}">
@@ -255,7 +256,8 @@
                                         </Grid>
                                         <StackPanel Orientation="Horizontal" Spacing="16" Margin="28,0,0,0">
                                             <ComboBox Width="120" SelectedItem="{Binding Color}"
-                                                      ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}" />
+                                                      ItemsSource="{Binding $parent[UserControl].((tabs:SettingsTabViewModel)DataContext).HighlightColors}"
+                                                      DisplayMemberBinding="{Binding ., Converter={x:Static conv:AppConverters.Translate}}" />
                                             <CheckBox Content="{l:Tr 'Background'}" IsChecked="{Binding Background}" VerticalAlignment="Center" />
                                             <CheckBox Content="{l:Tr 'Match case'}" IsChecked="{Binding !IgnoreCase}" VerticalAlignment="Center" />
                                             <CheckBox Content="{l:Tr 'Notify'}" IsChecked="{Binding Notify}" VerticalAlignment="Center" />

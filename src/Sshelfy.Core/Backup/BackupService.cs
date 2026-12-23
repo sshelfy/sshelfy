@@ -84,9 +84,7 @@ public sealed class BackupService
             var state = existing is null ? ImportItemState.New
                 : SameHost(existing, host) ? ImportItemState.Identical
                 : ImportItemState.Conflict;
-            var risks = Risks(host);
-            var detail = risks.Count == 0 ? host.Endpoint : $"{host.Endpoint}  ·  ⚠ {string.Join(", ", risks)}";
-            items.Add(Item(ImportItemKind.Host, host.DisplayName, detail, state, existing?.Id, entry));
+            items.Add(Item(ImportItemKind.Host, host.DisplayName, host.Endpoint, state, existing?.Id, entry, Risks(host)));
         }
 
         foreach (var snippet in content.Snippets)
@@ -268,11 +266,12 @@ public sealed class BackupService
         return risks;
     }
 
-    private static ImportItem Item(ImportItemKind kind, string name, string? detail, ImportItemState state, Guid? existing, object source) => new()
+    private static ImportItem Item(ImportItemKind kind, string name, string? detail, ImportItemState state, Guid? existing, object source, IReadOnlyList<string>? risks = null) => new()
     {
         Kind = kind,
         Name = name,
         Detail = detail,
+        Risks = risks ?? [],
         State = state,
         ExistingId = existing,
         Source = source,

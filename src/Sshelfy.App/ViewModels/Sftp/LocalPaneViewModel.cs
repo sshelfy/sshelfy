@@ -103,7 +103,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         }
         catch (LocalFileException ex)
         {
-            _status.Set($"{path}: {ex.Message}", StatusLevel.Error);
+            _status.Set($"{path}: {Loc.M(ex.Message)}", StatusLevel.Error);
             PathInput = CurrentPath;
         }
     }
@@ -157,7 +157,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         var name = await _dialogs.PromptAsync(Loc.T("New folder"), Loc.T("Name"), confirmText: Loc.T("Create"));
         if (name is null)
             return;
-        await RunAsync(() => _files.CreateDirectoryAsync(_files.Combine(CurrentPath, name)), $"Created {name}");
+        await RunAsync(() => _files.CreateDirectoryAsync(_files.Combine(CurrentPath, name)), Loc.F("Created {0}", name));
     }
 
     [RelayCommand]
@@ -166,7 +166,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         entry ??= SelectedEntries.FirstOrDefault();
         if (entry is null || IsDriveList)
             return;
-        var name = await _dialogs.PromptAsync("Rename", Loc.T("New name"), entry.Name, "Rename");
+        var name = await _dialogs.PromptAsync(Loc.T("Rename"), Loc.T("New name"), entry.Name, Loc.T("Rename"));
         if (name is null || name == entry.Name)
             return;
         await RunAsync(() => _files.RenameAsync(entry.Entry.FullPath, _files.Combine(CurrentPath, name)), Loc.F("Renamed to {0}", name));
@@ -178,14 +178,14 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         var targets = SelectedEntries.ToList();
         if (targets.Count == 0 || IsDriveList)
             return;
-        var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : $"{targets.Count} items";
+        var what = targets.Count == 1 ? $"\"{targets[0].Name}\"" : Loc.F("{0} selected items", targets.Count);
         if (!await _dialogs.ConfirmAsync(Loc.T("Delete"), Loc.F("Delete {0} from this computer? This cannot be undone.", what), Loc.T("Delete"), isDestructive: true))
             return;
         await RunAsync(async () =>
         {
             foreach (var target in targets)
                 await _files.DeleteAsync(target.Entry);
-        }, $"Deleted {what}");
+        }, Loc.F("Deleted {0}", what));
     }
 
     partial void OnShowHiddenChanged(bool value) => ApplyFilter();
@@ -211,7 +211,7 @@ public sealed partial class LocalPaneViewModel : ViewModelBase
         }
         catch (LocalFileException ex)
         {
-            _status.Set(ex.Message, StatusLevel.Error);
+            _status.Set(Loc.M(ex.Message), StatusLevel.Error);
         }
 
         await NavigateToAsync(CurrentPath);

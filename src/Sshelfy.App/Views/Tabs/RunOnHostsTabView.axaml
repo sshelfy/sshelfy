@@ -126,7 +126,7 @@
                     <Button DockPanel.Dock="Right" Theme="{StaticResource IconButton}" Command="{Binding CopyOutputCommand}" CommandParameter="{x:Null}" ToolTip.Tip="{l:Tr 'Copy output'}">
                         <c:Icon Data="{StaticResource Icon.Copy}" />
                     </Button>
-                    <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding SelectedTarget.Name, StringFormat='Output: {0}', FallbackValue='Output'}" />
+                    <TextBlock Classes="caption" VerticalAlignment="Center" Text="{Binding SelectedTarget.Name, StringFormat={l:Tr 'Output: {0}'}, FallbackValue={l:Tr 'Output'}}" />
                 </DockPanel>
                 <TextBox IsReadOnly="True" FontFamily="{StaticResource Font.Mono}" TextWrapping="NoWrap" AcceptsReturn="True"
                          BorderThickness="0" CornerRadius="0" Background="{DynamicResource Brush.Window}" Padding="16,6"

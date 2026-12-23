@@ -16,7 +16,7 @@
                      FontFamily="{StaticResource Font.Mono}" FontSize="{StaticResource FontSize.Small}"
                      Height="120" VerticalContentAlignment="Top"
                      PlaceholderText="sudo tail -f /var/log/nginx/error.log" />
-            <TextBlock Classes="hint" Margin="0,6,0,0" Text="Multi-line snippets are pasted as a block. Use {{name}} or {{name:default}} for values to fill in when it runs." />
+            <TextBlock Classes="hint" Margin="0,6,0,0" Text="{l:Tr 'Multi-line snippets are pasted as a block. Use {{name}} or {{name:default}} for values to fill in when it runs.'}" />
         </StackPanel>
         <CheckBox IsChecked="{Binding RunImmediately}">
             <TextBlock Text="{l:Tr 'Press Enter after inserting (run immediately)'}" />

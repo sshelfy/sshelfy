@@ -14,7 +14,7 @@
                 <DockPanel>
                     <Button DockPanel.Dock="Right" Theme="{StaticResource SecondaryButton}" Margin="8,0,0,0" Content="{l:Tr 'Choose…'}" Command="{Binding BrowseCommand}" />
                     <Border Background="{DynamicResource Brush.Fill.Selected}" CornerRadius="{StaticResource Radius.Md}" Padding="10,6">
-                        <TextBlock Classes="small" TextTrimming="CharacterEllipsis" Text="{Binding FilePath, TargetNullValue='No file chosen'}" />
+                        <TextBlock Classes="small" TextTrimming="CharacterEllipsis" Text="{Binding FilePath, TargetNullValue={l:Tr 'No file chosen'}}" />
                     </Border>
                 </DockPanel>
             </StackPanel>

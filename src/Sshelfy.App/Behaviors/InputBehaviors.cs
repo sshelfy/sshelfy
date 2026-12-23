@@ -1,8 +1,10 @@
 using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.LogicalTree;
 using Avalonia.Threading;
 
 namespace Sshelfy.App.Behaviors;
@@ -37,8 +39,19 @@ public static class InputBehaviors
     public static readonly AttachedProperty<int> FocusTriggerProperty =
         AvaloniaProperty.RegisterAttached<Control, int>("FocusTrigger", typeof(InputBehaviors));
 
+    /// <summary>For a button inside a flyout: a click also closes the flyout, like choosing a menu item does.</summary>
+    public static readonly AttachedProperty<bool> ClosesFlyoutProperty =
+        AvaloniaProperty.RegisterAttached<Button, bool>("ClosesFlyout", typeof(InputBehaviors));
+
     static InputBehaviors()
     {
+        ClosesFlyoutProperty.Changed.AddClassHandler<Button>((button, e) =>
+        {
+            button.Click -= OnClickInFlyout;
+            if (e.NewValue is true)
+                button.Click += OnClickInFlyout;
+        });
+
         DoubleTapCommandProperty.Changed.AddClassHandler<InputElement>((element, e) =>
         {
             element.DoubleTapped -= OnDoubleTapped;
@@ -100,6 +113,10 @@ public static class InputBehaviors
 
     public static void SetTapCommand(InputElement element, ICommand? value) => element.SetValue(TapCommandProperty, value);
 
+    public static bool GetClosesFlyout(Button element) => element.GetValue(ClosesFlyoutProperty);
+
+    public static void SetClosesFlyout(Button element, bool value) => element.SetValue(ClosesFlyoutProperty, value);
+
     public static bool GetFocusOnAttach(Control control) => control.GetValue(FocusOnAttachProperty);
 
     public static void SetFocusOnAttach(Control control, bool value) => control.SetValue(FocusOnAttachProperty, value);
@@ -128,6 +145,13 @@ public static class InputBehaviors
             command.Execute(parameter);
             e.Handled = true;
         }
+    }
+
+    // Posted: the button runs its command after this event, and a closed flyout would take the bindings away first.
+    private static void OnClickInFlyout(object? sender, RoutedEventArgs e)
+    {
+        if (sender is Button button && button.FindLogicalAncestorOfType<Popup>() is { } popup)
+            Dispatcher.UIThread.Post(popup.Close);
     }
 
     private static void OnTapped(object? sender, TappedEventArgs e)

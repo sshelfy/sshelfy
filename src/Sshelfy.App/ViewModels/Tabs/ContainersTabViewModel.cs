@@ -55,7 +55,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
         _dialogs = dialogs;
         _clipboard = clipboard;
         Title = host.DisplayName;
-        Subtitle = "Containers";
+        Subtitle = Loc.T("Containers");
     }
 
     public override AppIcon Icon => AppIcon.Archive;
@@ -90,7 +90,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     public string EngineName => _engine;
 
     public override string? StatusDetail => Containers.Count == 0 ? null
-        : $"{Containers.Count(c => c.IsRunning)} running, {Containers.Count(c => !c.IsRunning)} stopped  ·  {_engine}";
+        : Loc.F("{0} running, {1} stopped", Containers.Count(c => c.IsRunning), Containers.Count(c => !c.IsRunning)) + "  ·  " + _engine;
 
     partial void OnSelectedChanged(ContainerItemViewModel? value)
     {
@@ -145,7 +145,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             {
                 Problem = ContainerCommands.IsPermissionProblem(list.Error)
                     ? Loc.F("Your user may not use {0} on this server. Add it to the docker group (sudo usermod -aG docker $USER) and log in again.", _engine)
-                    : FirstLine(list.Error) ?? $"{_engine} ps failed with exit code {list.ExitCode}.";
+                    : FirstLine(list.Error) ?? Loc.F("{0} ps failed with exit code {1}.", _engine, list.ExitCode);
                 return;
             }
 
@@ -164,7 +164,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is SshConnectionFailedException or ObjectDisposedException)
         {
-            Problem = ex.Message;
+            Problem = Loc.M(ex.Message);
         }
         finally
         {
@@ -201,7 +201,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is SshConnectionFailedException or ObjectDisposedException or OperationCanceledException)
         {
-            return (null, ex.Message);
+            return (null, Loc.M(ex.Message));
         }
     }
 
@@ -230,9 +230,14 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             return;
 
         var verb = action.ToString().ToLowerInvariant();
-        if (action != ContainerAction.Start && _host.IsProduction
-            && !await _dialogs.ConfirmAsync($"{action} container", $"{_host.DisplayName} is a production host. {action} {c.Name}?", action.ToString(), isDestructive: true))
-            return;
+        if (action != ContainerAction.Start && _host.IsProduction)
+        {
+            var confirmed = action == ContainerAction.Stop
+                ? await _dialogs.ConfirmAsync(Loc.T("Stop container"), Loc.F("{0} is a production host. Stop {1}?", _host.DisplayName, c.Name), Loc.T("Stop"), isDestructive: true)
+                : await _dialogs.ConfirmAsync(Loc.T("Restart container"), Loc.F("{0} is a production host. Restart {1}?", _host.DisplayName, c.Name), Loc.T("Restart"), isDestructive: true);
+            if (!confirmed)
+                return;
+        }
 
         IsBusy = true;
         var failed = true;
@@ -244,7 +249,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
             OutputTitle = $"{_engine} {verb} {c.Name}";
             Output = result is null ? error ?? string.Empty
                 : failed ? FirstLine(result.Error) ?? Loc.F("Exit code {0}", result.ExitCode)
-                : $"{c.Name}: {verb} done.";
+                : Loc.F("{0}: {1} done.", c.Name, verb);
         }
         finally
         {

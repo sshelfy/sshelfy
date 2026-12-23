@@ -111,7 +111,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         {
             _preConnect?.Approve(saved);
             Select(saved.Id);
-            _status.Set($"Saved {saved.DisplayName}");
+            _status.Set(Loc.F("Saved {0}", saved.DisplayName));
         }
     }
 
@@ -147,7 +147,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
                 break;
 
             case GroupNodeViewModel g:
-                var name = await _dialogs.PromptAsync(Loc.T("Rename group"), "Name", g.Name, "Rename");
+                var name = await _dialogs.PromptAsync(Loc.T("Rename group"), Loc.T("Name"), g.Name, Loc.T("Rename"));
                 if (name is not null && name != g.Name)
                     await _catalog.SaveGroupAsync(g.Group with { Name = name });
                 break;
@@ -164,7 +164,7 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         var copy = h.Host with
         {
             Id = Guid.NewGuid(),
-            Name = $"{h.Host.DisplayName} copy",
+            Name = Loc.F("{0} copy", h.Host.DisplayName),
             CreatedAt = DateTimeOffset.UtcNow,
             LastConnectedAt = null,
         };
@@ -178,18 +178,18 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         switch (node ?? SelectedNode)
         {
             case HostNodeViewModel h:
-                if (await _dialogs.ConfirmAsync(Loc.T("Delete host"), $"Delete \"{h.Name}\" and its saved password? This cannot be undone.", Loc.T("Delete"), true))
+                if (await _dialogs.ConfirmAsync(Loc.T("Delete host"), Loc.F("Delete \"{0}\" and its saved password? This cannot be undone.", h.Name), Loc.T("Delete"), true))
                 {
                     await _catalog.DeleteHostAsync(h.Id);
-                    _status.Set($"Deleted {h.Name}");
+                    _status.Set(Loc.F("Deleted {0}", h.Name));
                 }
 
                 break;
 
             case GroupNodeViewModel g:
                 var message = g.HostCount == 0
-                    ? $"Delete the group \"{g.Name}\"?"
-                    : $"Delete the group \"{g.Name}\"? Its {g.HostCount} host(s) will move to the parent group.";
+                    ? Loc.F("Delete the group \"{0}\"?", g.Name)
+                    : Loc.F("Delete the group \"{0}\"? Its {1} host(s) will move to the parent group.", g.Name, g.HostCount);
                 if (await _dialogs.ConfirmAsync(Loc.T("Delete group"), message, Loc.T("Delete"), true))
                     await _catalog.DeleteGroupAsync(g.Id);
                 break;
@@ -271,15 +271,15 @@ public sealed partial class HostsSidebarViewModel : SidebarSectionViewModel
         if (result is null)
             return;
 
-        var parts = new List<string> { result.HostsImported == 1 ? "1 host" : $"{result.HostsImported} hosts" };
+        var parts = new List<string> { result.HostsImported == 1 ? Loc.T("1 host") : Loc.F("{0} hosts", result.HostsImported) };
         if (result.KeysImported > 0)
-            parts.Add(result.KeysImported == 1 ? "1 key" : $"{result.KeysImported} keys");
+            parts.Add(result.KeysImported == 1 ? Loc.T("1 key") : Loc.F("{0} keys", result.KeysImported));
         if (result.KnownHostsAdded > 0)
-            parts.Add($"{result.KnownHostsAdded} host keys");
-        _status.Set($"Imported {string.Join(", ", parts)}", StatusLevel.Ok);
+            parts.Add(Loc.F("{0} host keys", result.KnownHostsAdded));
+        _status.Set(Loc.F("Imported {0}", string.Join(", ", parts)), StatusLevel.Ok);
 
         if (result.Warnings.Count > 0)
-            await _dialogs.ConfirmAsync(Loc.T("Imported with notes"), string.Join("\n\n", result.Warnings), "OK");
+            await _dialogs.ConfirmAsync(Loc.T("Imported with notes"), string.Join("\n\n", result.Warnings.Select(w => Loc.M(w))), "OK");
     }
 
     private void Select(Guid id)

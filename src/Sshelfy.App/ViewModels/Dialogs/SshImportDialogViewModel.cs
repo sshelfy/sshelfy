@@ -28,8 +28,8 @@ public sealed partial class ImportItemViewModel : ViewModelBase
             var s = Candidate.Source;
             var user = s.User is null ? string.Empty : s.User + "@";
             var port = s.Port == 22 ? string.Empty : ":" + s.Port;
-            var via = s.ProxyJump is null ? string.Empty : $" via {s.ProxyJump}";
-            return $"{user}{s.HostName}{port}{via}";
+            var endpoint = $"{user}{s.HostName}{port}";
+            return s.ProxyJump is null ? endpoint : Loc.F("{0} via {1}", endpoint, s.ProxyJump);
         }
     }
 
@@ -133,7 +133,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
 
     private CloudProvider Provider => SelectedSource.Source == ImportSource.Hetzner ? CloudProvider.Hetzner : CloudProvider.DigitalOcean;
 
-    public string CloudHelp => IsCloud ? CloudInventory.TokenHelp(Provider) + " The token is used once and not saved." : string.Empty;
+    public string CloudHelp => IsCloud ? Loc.M(CloudInventory.TokenHelp(Provider)) + " " + Loc.T("The token is used once and not saved.") : string.Empty;
 
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(LoadCloudCommand))]
@@ -262,7 +262,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         {
             var loaded = _cloud.GetValueOrDefault(source);
             scan = _importer.ScanForeign(loaded ?? new SshConfigParseResult([], []), sourceFound: loaded is not null);
-            SourcePath = loaded is null ? string.Empty : $"{loaded.Hosts.Count} servers in the account";
+            SourcePath = loaded is null ? string.Empty : Loc.F("{0} servers in the account", loaded.Hosts.Count);
         }
         else if (IsProxmox)
         {
@@ -291,7 +291,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         }
 
         ConfigFound = scan.ConfigFound;
-        Warnings = scan.Warnings;
+        Warnings = [.. scan.Warnings.Select(w => Loc.M(w))];
         KnownHostsEntries = scan.KnownHostsEntries;
         ImportKnownHosts = scan.KnownHostsEntries > 0;
 
@@ -361,7 +361,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         catch (CloudInventoryException ex)
         {
             _cloud.Remove(source);
-            CloudError = ex.Message;
+            CloudError = Loc.M(ex.Message);
         }
         catch (TaskCanceledException)
         {
@@ -415,7 +415,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         catch (CloudInventoryException ex)
         {
             _cloud.Remove(ImportSource.Proxmox);
-            CloudError = ex.Message;
+            CloudError = Loc.M(ex.Message);
         }
         finally
         {
@@ -460,7 +460,7 @@ public sealed partial class SshImportDialogViewModel : DialogViewModel<SshImport
         }
         catch (Exception ex) when (ex is IOException or InvalidOperationException or VaultLockedException)
         {
-            Error = ex.Message;
+            Error = Loc.M(ex.Message);
         }
         finally
         {

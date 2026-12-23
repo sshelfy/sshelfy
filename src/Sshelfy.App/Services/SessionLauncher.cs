@@ -355,7 +355,7 @@ internal sealed class SessionLauncher : ISessionLauncher
                 catch (ArgumentException ex)
                 {
                     // An address or user name that ssh.exe could take for an option: never hand it over.
-                    _status.Set(ex.Message, StatusLevel.Error);
+                    _status.Set(Loc.M(ex.Message), StatusLevel.Error);
                     return new(host, password, _connections, _resolver, _catalog, _settings, _status, _logs, _dialogs, _vaultGate, _activity, attention: _attention);
                 }
 
@@ -374,7 +374,9 @@ internal sealed class SessionLauncher : ISessionLauncher
             }
             else
             {
-                _status.Set($"{(host.ForwardX11 ? "X11" : "Agent")} forwarding needs the Windows OpenSSH client (ssh.exe); connecting without it.", StatusLevel.Error);
+                _status.Set(host.ForwardX11
+                    ? Loc.T("X11 forwarding needs the Windows OpenSSH client (ssh.exe); connecting without it.")
+                    : Loc.T("Agent forwarding needs the Windows OpenSSH client (ssh.exe); connecting without it."), StatusLevel.Error);
             }
         }
 

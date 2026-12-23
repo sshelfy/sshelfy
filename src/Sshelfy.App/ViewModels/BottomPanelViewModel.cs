@@ -129,8 +129,8 @@ public sealed partial class TransferItemViewModel : ViewModelBase
     public AppIcon Icon => Item.Direction == TransferDirection.Upload ? AppIcon.Upload : AppIcon.Download;
 
     public string Route => Item.Direction == TransferDirection.Upload
-        ? $"to {Item.HostName}:{RemotePath.Parent(Item.RemotePath)}"
-        : $"from {Item.HostName} to {Path.GetDirectoryName(Item.LocalPath)}";
+        ? Loc.F("to {0}", $"{Item.HostName}:{RemotePath.Parent(Item.RemotePath)}")
+        : Loc.F("from {0} to {1}", Item.HostName, Path.GetDirectoryName(Item.LocalPath));
 
     public double Progress => Item.Progress;
 
@@ -149,12 +149,12 @@ public sealed partial class TransferItemViewModel : ViewModelBase
     public string Detail => Item.State switch
     {
         TransferState.Queued => Loc.T("Waiting…"),
-        TransferState.Running => $"{ByteSize.Format(Item.TransferredBytes)} of {ByteSize.Format(Item.TotalBytes)}" +
+        TransferState.Running => Loc.F("{0} of {1}", ByteSize.Format(Item.TransferredBytes), ByteSize.Format(Item.TotalBytes)) +
                                  (Item.BytesPerSecond > 0 ? $"  ·  {ByteSize.Format((long)Item.BytesPerSecond)}/s" : string.Empty) +
                                  (Item.IsDirectory && Item.CurrentFile is { } file ? $"  ·  {file}" : string.Empty),
-        TransferState.Completed => $"{ByteSize.Format(Item.TotalBytes)}  ·  Done",
+        TransferState.Completed => $"{ByteSize.Format(Item.TotalBytes)}  ·  {Loc.T("Done")}",
         TransferState.Cancelled => Loc.T("Cancelled"),
-        TransferState.Failed => Item.Error ?? Loc.T("Failed"),
+        TransferState.Failed => Loc.M(Item.Error) ?? Loc.T("Failed"),
         _ => string.Empty,
     };
 

@@ -161,7 +161,7 @@ public sealed partial class RecordingsSidebarViewModel : SidebarSectionViewModel
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or FormatException or System.Security.Cryptography.CryptographicException)
         {
-            _status.Set(Loc.F("Could not open the recording: {0}", ex.Message), StatusLevel.Error);
+            _status.Set(Loc.F("Could not open the recording: {0}", Loc.M(ex.Message)), StatusLevel.Error);
         }
     }
 

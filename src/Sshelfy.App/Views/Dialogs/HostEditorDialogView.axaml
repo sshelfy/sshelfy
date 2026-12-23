@@ -344,7 +344,7 @@
                                         <TextBlock Classes="mono small" FontWeight="Medium" Text="{Binding Description}" TextTrimming="CharacterEllipsis" />
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <TextBlock Classes="caption" Text="{Binding Kind}" />
-                                            <TextBlock Classes="caption" IsVisible="{Binding AutoStart}" Text="·  starts automatically" />
+                                            <TextBlock Classes="caption" IsVisible="{Binding AutoStart}" Text="{l:Tr '·  starts automatically'}" />
                                         </StackPanel>
                                     </StackPanel>
                                 </DockPanel>

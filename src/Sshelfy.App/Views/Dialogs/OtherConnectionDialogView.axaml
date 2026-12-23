@@ -53,7 +53,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="2">
                     <TextBlock Classes="label" Text="{l:Tr 'Parity'}" />
-                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Parities}" SelectedItem="{Binding Parity}" />
+                    <ComboBox HorizontalAlignment="Stretch" ItemsSource="{Binding Parities}" SelectedItem="{Binding ParityChoice}" />
                 </StackPanel>
                 <StackPanel Grid.Row="1">
                     <TextBlock Classes="label" Text="{l:Tr 'Stop bits'}" />

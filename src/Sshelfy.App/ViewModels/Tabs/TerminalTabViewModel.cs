@@ -244,15 +244,15 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     public override bool IsRecording => _recorder is not null;
 
     public override string? StatusDetail => State != SessionState.Connected ? null
-        : IsExternalSsh ? $"{(IsRecording ? "● REC  ·  " : string.Empty)}{Terminal.Columns}×{Terminal.Rows}  ·  OpenSSH{(_host.ForwardAgent ? "  ·  agent forwarded" : string.Empty)}{(_host.ForwardX11 ? "  ·  X11" : string.Empty)}"
+        : IsExternalSsh ? $"{(IsRecording ? "● REC  ·  " : string.Empty)}{Terminal.Columns}×{Terminal.Rows}  ·  OpenSSH{(_host.ForwardAgent ? "  ·  " + Loc.T("agent forwarded") : string.Empty)}{(_host.ForwardX11 ? "  ·  X11" : string.Empty)}"
         : LocalShell is { } local ? $"{(IsRecording ? "● REC  ·  " : string.Empty)}{Terminal.Columns}×{Terminal.Rows}  ·  {local.Name}"
         : $"{(IsRecording ? "● REC  ·  " : string.Empty)}{Terminal.Columns}×{Terminal.Rows}  ·  xterm-256color{(_connection?.CipherName is { } cipher ? "  ·  " + cipher : string.Empty)}{TunnelSummary}";
 
     private string TunnelSummary => Tunnels.Count(t => t.IsActive) switch
     {
         0 => string.Empty,
-        1 => "  ·  1 tunnel",
-        var n => $"  ·  {n} tunnels",
+        1 => "  ·  " + Loc.T("1 tunnel"),
+        var n => "  ·  " + Loc.F("{0} tunnels", n),
     };
 
     public Task ConnectAsync(bool forcePasswordPrompt = false)
@@ -320,7 +320,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             _status.Set(Loc.F("Connected to {0}", _host.Endpoint), StatusLevel.Ok);
             _connectedAt = DateTimeOffset.Now;
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.Connected, _host.DisplayName,
-                Loc.F("Terminal session to {0} ({1})", target.Route, target.Endpoint));
+                Loc.F("Terminal session to {0} ({1})", RouteText.Format(target), target.Endpoint));
 
             foreach (var tunnel in Tunnels)
             {
@@ -352,7 +352,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             }
 
             if (!background)
-                Fail(ex.Message);
+                Fail(Loc.M(ex.Message));
             return ConnectResult.Stopped;
         }
         catch (SshConnectionFailedException ex)
@@ -361,7 +361,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             if (background)
                 return ConnectResult.Failed;
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.ConnectionFailed, _host.DisplayName, ex.Message);
-            Fail(ex.Message);
+            Fail(Loc.M(ex.Message));
             return ConnectResult.Failed;
         }
     }
@@ -427,7 +427,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
 
             var message = Loc.F("Could not reconnect after {0} attempts", MaxReconnectAttempts);
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.ConnectionFailed, _host.DisplayName, message);
-            _status.Set($"{message} to {_host.Endpoint}", StatusLevel.Error);
+            _status.Set(Loc.F("Could not reconnect to {0} after {1} attempts", _host.Endpoint, MaxReconnectAttempts), StatusLevel.Error);
         }
         catch (OperationCanceledException)
         {
@@ -458,7 +458,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             shell.Closed += OnShellClosed;
             shell.Resize(Terminal.Columns, Terminal.Rows);
             State = SessionState.Connected;
-            _status.Set($"Started {local.Name}", StatusLevel.Ok);
+            _status.Set(Loc.F("Started {0}", local.Name), StatusLevel.Ok);
             return ConnectResult.Connected;
         }
         catch (OperationCanceledException)
@@ -467,13 +467,13 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         }
         catch (LocalShellException ex)
         {
-            Fail(ex.Message);
+            Fail(Loc.M(ex.Message));
             return ConnectResult.Failed;
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Sshelfy.Core.Security.VaultLockedException)
         {
             // Preparing an OpenSSH session (writing a key file, reading the vault) failed.
-            Fail(ex.Message);
+            Fail(Loc.M(ex.Message));
             return ConnectResult.Failed;
         }
     }
@@ -489,7 +489,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         var duration = DateTimeOffset.Now - started;
         var length = duration.TotalHours >= 1 ? duration.ToString(@"h\:mm\:ss") : duration.ToString(@"m\:ss");
         _activity.Add(Sshelfy.Core.Activity.ActivityKind.Disconnected, _host.DisplayName,
-            $"Terminal session ended after {length}{(reason is null ? string.Empty : ": " + reason)}");
+            reason is null ? Loc.F("Terminal session ended after {0}", length) : Loc.F("Terminal session ended after {0}: {1}", length, Loc.M(reason)));
     }
 
     [RelayCommand]
@@ -533,7 +533,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or Sshelfy.Core.Security.VaultLockedException)
         {
-            _status.Set(Loc.F("Could not start recording: {0}", ex.Message), StatusLevel.Error);
+            _status.Set(Loc.F("Could not start recording: {0}", Loc.M(ex.Message)), StatusLevel.Error);
         }
     }
 
@@ -650,7 +650,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         StopWatchingCommand();
         var duration = TimeSpan.FromMilliseconds(lastOutput - _commandStartTicks);
         if (duration.TotalSeconds >= _settings.Current.NotifyLongCommandSeconds)
-            Alert($"finished {(command.Length > 60 ? command[..60] + "…" : command)} after {FormatDuration(duration)}");
+            Alert(Loc.F("finished {0} after {1}", command.Length > 60 ? command[..60] + "…" : command, FormatDuration(duration)));
     }
 
     private static string FormatDuration(TimeSpan duration) =>
@@ -792,7 +792,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
                 {
                     if (token.IsCancellationRequested)
                         return;
-                    SetServerStats(text);
+                    SetServerStats(Loc.M(text));
                     if (snapshot is not null)
                         _serverPanel.Update(snapshot, before, stats.CpuPercent);
                 });
@@ -873,14 +873,14 @@ public sealed partial class TerminalTabViewModel : TabViewModel
 
         StopServerStats();
         State = SessionState.Disconnected;
-        ErrorMessage = message;
+        ErrorMessage = Loc.M(message);
         LogSessionEnd(message);
         foreach (var tunnel in Tunnels)
             tunnel.MarkSessionEnded();
         _ = StopRecordingAsync();
-        Terminal.Feed($"\r\n\x1b[2m[Session closed{(message is null ? string.Empty : ": " + message)}]\x1b[0m\r\n");
+        Terminal.Feed($"\r\n\x1b[2m[{(message is null ? Loc.T("Session closed") : Loc.F("Session closed: {0}", Loc.M(message)))}]\x1b[0m\r\n");
         if (IsActive)
-            _status.Set(LocalShell is { } local && !IsExternalSsh ? $"{local.Name} exited" : Loc.F("Disconnected from {0}", _host.Endpoint));
+            _status.Set(LocalShell is { } local && !IsExternalSsh ? Loc.F("{0} exited", local.Name) : Loc.F("Disconnected from {0}", _host.Endpoint));
     }
 
     private async Task TearDownAsync()

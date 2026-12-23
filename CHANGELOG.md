@@ -5,6 +5,12 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- The menu of the local terminal button, and the Layouts menu, stayed open after a choice and covered the terminal.
+- With the Polish interface, many messages were still in English: status and activity messages, confirmations, and the
+  errors sshelfy itself reports. What a server, Windows or .NET reports is shown as it comes.
+
 ## [1.3.1] - 2026-12-22
 
 ### Fixed

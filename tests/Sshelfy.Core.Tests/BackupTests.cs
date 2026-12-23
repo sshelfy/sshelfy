@@ -78,8 +78,8 @@ public sealed class BackupTests : IDisposable
         Assert.Equal("localhost:0.0", target.Settings.Current.X11Display);
 
         var preview = Assert.Single(plan.Items, i => i.Kind == ImportItemKind.Host);
-        Assert.Contains("runs a local command before connecting", preview.Detail);
-        Assert.Contains("forwards your SSH agent", preview.Detail);
+        Assert.Contains("runs a local command before connecting", preview.Risks);
+        Assert.Contains("forwards your SSH agent", preview.Risks);
     }
 
     [Fact]
