@@ -5,6 +5,13 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Services and logs: a tab with the systemd services of a server (right-click a host). It opens at the service that is
+  not working, shows the journal of the chosen one with a chart of errors and warnings over time, follows new entries
+  live, and starts, stops and restarts services after a confirmation. When the user may not read the system journal, or
+  may not control services, sshelfy asks for the sudo password; it stays in memory until the tab is closed.
+
 ## [1.3.2] - 2026-12-23
 
 ### Fixed

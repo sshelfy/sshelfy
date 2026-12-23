@@ -56,6 +56,7 @@ from there.
 - Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP, MobaXterm, Ansible inventories, Hetzner Cloud, DigitalOcean and Proxmox VE (read over SSH)
 - Run a command on many hosts at once, with a table of exit codes and output
 - Containers tab (docker or podman): list, logs, a shell inside, start, stop and restart
+- Services and logs tab (systemd): which services work, the live journal of the chosen one with filters and a chart of errors over time, start, stop and restart, with sudo where the server asks for it
 - Sync of hosts, keys, passwords and snippets between devices through one encrypted file in a folder you already sync (OneDrive, Dropbox, Syncthing…)
 - Jump hosts (ProxyJump), including chains of several hops; SOCKS5, SOCKS4 and HTTP proxies per host
 - Port forwarding (local, remote, SOCKS) saved per host or added to a running session
@@ -132,6 +133,7 @@ The app icon (`Assets/sshelfy.ico` and `.png`) is generated from the logo in `to
 - Windows Hello can unlock the vault instead of the master password: a TPM-bound Hello key signs a fixed random challenge, and the signature (via HKDF) unwraps the vault key stored in `vault.hello`. Without the fingerprint/face/PIN gesture the key cannot be rebuilt. Hello and automatic DPAPI unlock exclude each other; if Hello changes (PIN reset, new device) the app falls back to the master password.
 - The vault can lock itself after a chosen time without input in the app, and when the computer's screen is locked (on by default). Open sessions keep running.
 - Host keys are verified trust-on-first-use; a changed key triggers a warning before connecting.
+- The sudo password asked for in the Services and logs tab is kept in memory until the tab is closed and never saved; it reaches sudo through its standard input, so it is not visible in the process list of the server.
 - The diagnostic log (`logs/app-*.log`, kept 14 days) records connection events and errors, never passwords, keys or terminal output.
 - Backups (Settings → Backup) are encrypted with AES-256-GCM under a key derived from their own password (PBKDF2-HMAC-SHA256, 600,000 iterations), separate from the master password; passwords and keys are included only if you choose so.
 - Sync is off by default. The sync file includes passwords and private keys and is encrypted like a backup, under its own sync password (kept in the vault), so its protection against whoever can read the folder is as strong as that password.
