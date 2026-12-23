@@ -20,10 +20,12 @@ public sealed record JournalRange(string Name, TimeSpan? Length, int Bars, strin
 public delegate Task<SshCommandResult> JournalReader(string command, Action<string>? onLine, CancellationToken cancellationToken);
 
 /// <summary>One line of the log; the same message several times in a row is a single line with a count.</summary>
-public sealed partial class JournalRowViewModel(JournalEntry entry, bool withDate) : ViewModelBase
+public partial class JournalRowViewModel(JournalEntry entry, bool withDate) : ViewModelBase
 {
     private readonly JournalEntry _first = entry;
     private JournalEntry _last = entry;
+
+    public JournalEntry Entry => _first;
 
     public string TimeText => _last.Time.ToLocalTime().ToString(withDate ? "MM-dd HH:mm:ss" : "HH:mm:ss", CultureInfo.InvariantCulture);
 
@@ -41,9 +43,11 @@ public sealed partial class JournalRowViewModel(JournalEntry entry, bool withDat
     };
 
     /// <summary>The first line of the message. What systemd says about the service is marked, as it is not the service talking.</summary>
-    public string Text => (_first.Source == "systemd" ? "systemd: " : string.Empty) + _first.Message.Split('\n')[0];
+    public string Text => (_first.Source == "systemd" ? "systemd: " : string.Empty) + FirstLine;
 
-    public string Message => _first.Message;
+    public string Message => _last.Message;
+
+    protected virtual string FirstLine => _first.Message.Split('\n')[0];
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(HasRepeats), nameof(RepeatsText), nameof(TimeText), nameof(DetailsText))]
@@ -72,15 +76,43 @@ public sealed partial class JournalRowViewModel(JournalEntry entry, bool withDat
     {
         if (!ReferenceEquals(before, _last) || next.Level != _first.Level || next.Source != _first.Source || next.Message != _first.Message)
             return false;
-        _last = next;
-        Count++;
+        Set(next, Count + 1);
         return true;
+    }
+
+    protected void Set(JournalEntry last, int count)
+    {
+        _last = last;
+        Count = count;
     }
 
     private static string Full(DateTimeOffset time)
     {
         var local = time.ToLocalTime();
         return local.ToString(local.Date == DateTimeOffset.Now.Date ? "HH:mm:ss" : "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture);
+    }
+}
+
+/// <summary>One line of the list of repeated problems: all entries that say the same apart from numbers and the like.</summary>
+public sealed class JournalGroupViewModel : JournalRowViewModel
+{
+    public JournalGroupViewModel(JournalGroup group, bool withDate) : base(group.First, withDate)
+    {
+        Group = group;
+        Set(group.Last, group.Count);
+    }
+
+    public JournalGroup Group { get; }
+
+    protected override string FirstLine => Group.Pattern;
+
+    public void Update()
+    {
+        if (Count == Group.Count)
+            return;
+        Set(Group.Last, Group.Count);
+        OnPropertyChanged(nameof(Text));
+        OnPropertyChanged(nameof(Message));
     }
 }
 
@@ -98,8 +130,10 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     private readonly IClipboardService _clipboard;
     private readonly List<JournalEntry> _entries = [];
     private JournalEntry? _previous;
+    private JournalGroups _groups = new();
     private CancellationTokenSource? _load;
     private string? _service;
+    private string? _likeFilter;
     private int _systemdVersion;
     private bool _isTruncated;
 
@@ -158,8 +192,22 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
 
     /// <summary>The line whose details are open under the list.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(KeepsToEnd))]
+    [NotifyPropertyChangedFor(nameof(KeepsToEnd), nameof(Details))]
     public partial JournalRowViewModel? SelectedRow { get; set; }
+
+    /// <summary>Errors and warnings that came more than once, the most frequent first.</summary>
+    public ObservableCollection<JournalGroupViewModel> Repeated { get; } = [];
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Details))]
+    public partial JournalGroupViewModel? SelectedRepeated { get; set; }
+
+    /// <summary>Show <see cref="Repeated"/> instead of <see cref="Rows"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Details), nameof(EmptyText))]
+    public partial bool ShowsRepeated { get; set; }
+
+    public JournalRowViewModel? Details => ShowsRepeated ? SelectedRepeated : SelectedRow;
 
     [ObservableProperty]
     public partial IReadOnlyList<StackedBar> Bars { get; private set; } = [];
@@ -185,8 +233,9 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     [ObservableProperty]
     public partial string? Interruption { get; private set; }
 
-    public string? EmptyText => Rows.Count > 0 || IsLoading ? null
-        : Problem ?? (_entries.Count > 0 ? Loc.T("No entry matches the filter.")
+    public string? EmptyText => (ShowsRepeated ? Repeated.Count : Rows.Count) > 0 || IsLoading ? null
+        : Problem ?? (_entries.Count > 0 && ShowsRepeated ? Loc.T("No error or warning repeats.")
+            : _entries.Count > 0 ? Loc.T("No entry matches the filter.")
             : SelectedRange.Length is null ? Loc.T("This service has written nothing to the journal.")
             : Loc.T("No entries in this period."));
 
@@ -204,6 +253,9 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
         if (service != _service)
         {
             _service = service;
+            // What one service writes finds nothing in the log of another.
+            if (FilterText == _likeFilter)
+                FilterText = string.Empty;
             _entries.Clear();
             Rebuild();
         }
@@ -348,6 +400,7 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
         {
             foreach (var entry in batch)
                 AddTo(Rows, entry);
+            UpdateRepeated();
             UpdateChart();
             OnPropertyChanged(nameof(EmptyText));
             OnPropertyChanged(nameof(CanLookFurther));
@@ -361,10 +414,14 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     {
         var rows = new List<JournalRowViewModel>();
         _previous = null;
+        _groups = new JournalGroups();
         foreach (var entry in _entries)
             AddTo(rows, entry);
         SelectedRow = null;
         Rows = new ObservableCollection<JournalRowViewModel>(rows);
+        SelectedRepeated = null;
+        Repeated.Clear();
+        UpdateRepeated();
         UpdateChart();
         OnPropertyChanged(nameof(EmptyText));
         OnPropertyChanged(nameof(CanLookFurther));
@@ -374,8 +431,33 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     {
         var before = _previous;
         _previous = entry;
-        if (Matches(entry) && (rows.Count == 0 || !rows[^1].TryAdd(entry, before)))
-            rows.Add(new JournalRowViewModel(entry, withDate: SelectedRange.Length is not { TotalHours: <= 1 }));
+        if (!Matches(entry))
+            return;
+        if (entry.Level != JournalLevel.Other)
+            _groups.Add(entry);
+        if (rows.Count == 0 || !rows[^1].TryAdd(entry, before))
+            rows.Add(new JournalRowViewModel(entry, WithDate));
+    }
+
+    private bool WithDate => SelectedRange.Length is not { TotalHours: <= 1 };
+
+    private void UpdateRepeated()
+    {
+        var shown = Repeated.ToDictionary(r => r.Group);
+        var wanted = _groups.All.Where(g => g.Count > 1).OrderByDescending(g => g.Count).ThenByDescending(g => g.Last.Time).ToList();
+        for (var i = 0; i < wanted.Count; i++)
+        {
+            if (!shown.TryGetValue(wanted[i], out var row))
+            {
+                Repeated.Insert(SelectedRepeated is null ? i : Repeated.Count, new JournalGroupViewModel(wanted[i], WithDate));
+                continue;
+            }
+
+            row.Update();
+            // The lines keep their places while somebody reads one of them.
+            if (SelectedRepeated is null && Repeated[i] != row)
+                Repeated.Move(Repeated.IndexOf(row), i);
+        }
     }
 
     private bool Matches(JournalEntry entry) => MatchesText(entry) && entry.Level switch
@@ -386,9 +468,7 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     };
 
     private bool MatchesText(JournalEntry entry) =>
-        FilterText.Length == 0
-        || entry.Message.Contains(FilterText, StringComparison.CurrentCultureIgnoreCase)
-        || entry.Source.Contains(FilterText, StringComparison.CurrentCultureIgnoreCase);
+        JournalFilter.Matches(FilterText, entry.Message) || JournalFilter.Matches(FilterText, entry.Source);
 
     private void UpdateChart()
     {
@@ -444,16 +524,25 @@ public sealed partial class JournalViewModel : ViewModelBase, IDisposable
     private void LookFurther() => SelectedRange = Ranges[^1];
 
     [RelayCommand]
-    private void CloseDetails() => SelectedRow = null;
+    private void CloseDetails()
+    {
+        if (ShowsRepeated)
+            SelectedRepeated = null;
+        else
+            SelectedRow = null;
+    }
 
     [RelayCommand]
-    private Task CopyRow() => SelectedRow is { } row ? _clipboard.SetTextAsync(row.Message) : Task.CompletedTask;
+    private Task CopyRow() => Details is { } row ? _clipboard.SetTextAsync(row.Message) : Task.CompletedTask;
 
     [RelayCommand]
     private void ShowOnlyLike()
     {
-        if (SelectedRow is { } row)
-            FilterText = row.Message.Split('\n')[0].Trim();
+        if (Details is not { } row)
+            return;
+        var filter = (row as JournalGroupViewModel)?.Group.Pattern ?? JournalGroups.Like(row.Entry, _entries).Pattern;
+        ShowsRepeated = false;
+        FilterText = _likeFilter = filter;
     }
 
     private static string Explain(SshCommandResult result) =>

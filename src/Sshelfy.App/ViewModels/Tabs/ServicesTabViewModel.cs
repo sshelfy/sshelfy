@@ -1,5 +1,6 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
+using Avalonia.Threading;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Localization;
@@ -86,12 +87,13 @@ public sealed partial class ServiceItemViewModel(ServiceInfo info, DateTimeOffse
                 facts.Add(Loc.F("since {0}", When(since)));
             if (Info is { State: ServiceState.Running, MemoryBytes: { } memory })
                 facts.Add(ByteSize.Format(memory));
-            if (Info.StartsAtBoot)
+            // Whether it starts with the system is told by the switch, where that can be chosen.
+            if (Info is { StartsAtBoot: true, CanChangeStartup: false })
                 facts.Add(Loc.T("starts with the system"));
-            else if (Info.TriggeredBy is { } trigger)
+            else if (Info is { StartsAtBoot: false, TriggeredBy: { } trigger })
                 facts.Add(Loc.F("started by {0}", trigger));
-            else if (Info.StartupState == "disabled")
-                facts.Add(Loc.T("does not start with the system"));
+            else if (Info.StartupState == "static")
+                facts.Add(Loc.T("starts when something else needs it"));
             return string.Join(" · ", facts);
         }
     }
@@ -170,6 +172,17 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         Subtitle = Loc.T("Services and logs");
         Journal = new JournalViewModel(ReadJournalAsync, () => DateTimeOffset.UtcNow + _clockOffset, clipboard);
         Journal.ServiceChanged += () => _ = CheckStatusSoonAsync();
+        Journal.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(JournalViewModel.ShowsRepeated))
+                RaiseViewChanged();
+        };
+        Files = new ServiceFilesViewModel(this, dialogs);
+        Files.PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(ServiceFilesViewModel.HasUnsaved))
+                OnPropertyChanged(nameof(HasUnsavedFile));
+        };
     }
 
     public override AppIcon Icon => AppIcon.ScrollText;
@@ -184,6 +197,8 @@ public sealed partial class ServicesTabViewModel : TabViewModel
 
     public JournalViewModel Journal { get; }
 
+    public ServiceFilesViewModel Files { get; }
+
     /// <summary>How long after systemd's own words in the journal the state is read again; a crash loop writes every second.</summary>
     internal TimeSpan StatusDelay { get; set; } = TimeSpan.FromSeconds(1.5);
 
@@ -195,11 +210,53 @@ public sealed partial class ServicesTabViewModel : TabViewModel
 
     /// <summary>The service shown on the right.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasCurrent), nameof(ShowsHint))]
+    [NotifyPropertyChangedFor(nameof(HasCurrent), nameof(ShowsHint), nameof(StartsWithSystem), nameof(CanChangeStartup), nameof(HasUnsavedFile))]
     [NotifyCanExecuteChangedFor(nameof(StartCommand), nameof(StopCommand), nameof(RestartCommand))]
     public partial ServiceItemViewModel? Current { get; private set; }
 
     public bool HasCurrent => Current is not null;
+
+    // ---------------------------------------------------------------- what is shown of the current service
+
+    /// <summary>The unit file instead of the log.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(ShowsEntries), nameof(ShowsRepeated), nameof(ShowsLog), nameof(ShowsLimitedNote))]
+    public partial bool ShowsFile { get; set; }
+
+    /// <summary><see cref="Files"/> once they were asked for: the editor takes a moment to load, and most visits are for the log.</summary>
+    [ObservableProperty]
+    public partial ServiceFilesViewModel? OpenedFiles { get; private set; }
+
+    public bool ShowsLog => !ShowsFile;
+
+    public bool ShowsEntries { get => ShowsLog && !Journal.ShowsRepeated; set => ChooseLog(value, repeated: false); }
+
+    public bool ShowsRepeated { get => ShowsLog && Journal.ShowsRepeated; set => ChooseLog(value, repeated: true); }
+
+    public bool HasUnsavedFile => Current is not null && Files.IsUnsaved(Current.Name);
+
+    private void ChooseLog(bool isChecked, bool repeated)
+    {
+        if (!isChecked)
+            return;
+        Journal.ShowsRepeated = repeated;
+        ShowsFile = false;
+    }
+
+    private void RaiseViewChanged()
+    {
+        OnPropertyChanged(nameof(ShowsEntries));
+        OnPropertyChanged(nameof(ShowsRepeated));
+    }
+
+    partial void OnShowsFileChanged(bool value)
+    {
+        if (!value)
+            return;
+        OpenedFiles = Files;
+        if (Current is not null)
+            _ = Files.ShowAsync(Current.Name);
+    }
 
     [ObservableProperty]
     public partial string SearchText { get; set; } = string.Empty;
@@ -254,11 +311,13 @@ public sealed partial class ServicesTabViewModel : TabViewModel
     /// <summary>The user may not read the system journal, so the log shows less than there is.</summary>
     public bool SeesOwnEntriesOnly => _overview?.JournalAccess == JournalAccess.OwnEntries && !_readsJournalAsRoot;
 
+    public bool ShowsLimitedNote => SeesOwnEntriesOnly && ShowsLog;
+
     public string LimitedText => Loc.F("Some entries are missing: {0} may not read the system journal", UserName);
 
     public string JournalGroupCommand => $"sudo usermod -aG systemd-journal {UserName}";
 
-    private string UserName => _overview?.UserName is { Length: > 0 } name ? name : _host.Username;
+    internal string UserName => _overview?.UserName is { Length: > 0 } name ? name : _host.Username;
 
     public override string? StatusDetail => _overview is null ? null
         : $"systemd {_overview.SystemdVersion}" + (_overview.OperatingSystem is { } os ? "  ·  " + os : string.Empty);
@@ -280,14 +339,19 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         Current = item;
         Notice = null;
         _ = Journal.LoadAsync(item.Name, _overview?.SystemdVersion ?? 0);
+        if (ShowsFile)
+            _ = Files.ShowAsync(item.Name);
     }
 
     /// <summary>Connects (asking for credentials as usual), loads the list and reads the log of the current service again.</summary>
     [RelayCommand]
     public async Task Refresh()
     {
-        if (await LoadServicesAsync() && Current is not null)
-            await Journal.LoadAsync(Current.Name, _overview?.SystemdVersion ?? 0);
+        if (!await LoadServicesAsync() || Current is not { } current)
+            return;
+        await Journal.LoadAsync(current.Name, _overview?.SystemdVersion ?? 0);
+        if (ShowsFile)
+            await Files.ReloadAsync();
     }
 
     private async Task<bool> LoadServicesAsync()
@@ -377,6 +441,7 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         OnPropertyChanged(nameof(StatusDetail));
         OnPropertyChanged(nameof(ShowsHint));
         OnPropertyChanged(nameof(SeesOwnEntriesOnly));
+        OnPropertyChanged(nameof(ShowsLimitedNote));
         OnPropertyChanged(nameof(LimitedText));
         OnPropertyChanged(nameof(JournalGroupCommand));
 
@@ -422,6 +487,8 @@ public sealed partial class ServicesTabViewModel : TabViewModel
 
     private void RefreshCommands()
     {
+        OnPropertyChanged(nameof(StartsWithSystem));
+        OnPropertyChanged(nameof(CanChangeStartup));
         StartCommand.NotifyCanExecuteChanged();
         StopCommand.NotifyCanExecuteChanged();
         RestartCommand.NotifyCanExecuteChanged();
@@ -438,14 +505,8 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         {
             await Task.Delay(StatusDelay, _closing.Token);
             _statusCheckWaits = false; // from here on a new entry asks again
-            if (Current is not { } item || _connection is null)
-                return;
-            var result = await _connection.RunCommandAsync(ServiceCommands.Details(item.Name), _closing.Token);
-            if (ServiceCommands.ParseOverview(result.Output) is not { Services: [var info] } details || info.Name != item.Name)
-                return;
-            item.Update(info, details.ServerTime);
-            ApplyFilter(); // the order stays until the next refresh: rows must not jump while they are being read
-            RefreshCommands();
+            if (Current is { } item)
+                await ReadStateAsync(item);
         }
         catch (Exception ex) when (ex is OperationCanceledException or SshConnectionFailedException or ObjectDisposedException)
         {
@@ -457,7 +518,22 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         }
     }
 
+    private async Task ReadStateAsync(ServiceItemViewModel item)
+    {
+        if (_connection is null)
+            return;
+        var result = await _connection.RunCommandAsync(ServiceCommands.Details(item.Name), _closing.Token);
+        if (ServiceCommands.ParseOverview(result.Output) is not { Services: [var info] } details || info.Name != item.Name)
+            return;
+        item.Update(info, details.ServerTime);
+        ApplyFilter(); // the order stays until the next refresh: rows must not jump while they are being read
+        RefreshCommands();
+    }
+
     // ---------------------------------------------------------------- administrator rights
+
+    internal Task<SshCommandResult> RunAsync(string command) =>
+        _connection?.RunCommandAsync(command, _closing.Token) ?? throw new SshConnectionFailedException("Not connected");
 
     private Task<SshCommandResult> ReadJournalAsync(string command, Action<string>? onLine, CancellationToken cancellationToken)
     {
@@ -468,8 +544,8 @@ public sealed partial class ServicesTabViewModel : TabViewModel
             : _connection.RunCommandAsync(command, null, onLine, cancellationToken);
     }
 
-    private Task<SshCommandResult> RunWithSudoAsync(string command, string? password, Action<string>? onLine, CancellationToken cancellationToken) =>
-        _connection!.RunCommandAsync(Sudo.Wrap(command, password is not null), password is null ? null : Sudo.Input(password), onLine, cancellationToken);
+    private Task<SshCommandResult> RunWithSudoAsync(string command, string? password, Action<string>? onLine, CancellationToken cancellationToken, string? input = null) =>
+        _connection!.RunCommandAsync(Sudo.Wrap(command, password is not null), password is null ? input : Sudo.Input(password) + input, onLine, cancellationToken);
 
     /// <summary>
     /// Runs a command as root, asking for the sudo password when one is needed. Whether it is needed is only tried
@@ -477,8 +553,9 @@ public sealed partial class ServicesTabViewModel : TabViewModel
     /// </summary>
     /// <param name="createDialog">Gets whether to ask for the password, and why the last one failed.</param>
     /// <param name="alwaysConfirm">Show the dialog even when there is no password to ask for.</param>
+    /// <param name="input">What the command reads from standard input.</param>
     /// <returns>Null when the user cancelled.</returns>
-    private async Task<SshCommandResult?> RunAsRootAsync(string command, Func<bool, string?, SudoDialogViewModel> createDialog, bool alwaysConfirm)
+    internal async Task<SshCommandResult?> RunAsRootAsync(string command, Func<bool, string?, SudoDialogViewModel> createDialog, bool alwaysConfirm, string? input = null)
     {
         var connection = _connection ?? throw new SshConnectionFailedException("Not connected");
         if (_rootAccess is null)
@@ -514,10 +591,16 @@ public sealed partial class ServicesTabViewModel : TabViewModel
             {
                 // Without sudo the server may still allow it (polkit), or says why not.
                 if (_rootAccess is RootAccess.IsRoot or RootAccess.NoSudo)
-                    return await connection.RunCommandAsync(command, _closing.Token);
+                    return await connection.RunCommandAsync(command, input, null, _closing.Token);
 
                 var password = answer.Password ?? _sudoPassword;
-                var result = await RunWithSudoAsync(command, password, null, _closing.Token);
+                // After a wrong password sudo takes the lines that follow for further attempts, and after a few of
+                // those many servers lock the account. So the password is tried alone first.
+                var result = input is not null && password is not null
+                    ? await RunWithSudoAsync("true", password, null, _closing.Token)
+                    : null;
+                if (result is null or { ExitCode: 0 })
+                    result = await RunWithSudoAsync(command, password, null, _closing.Token, input);
                 switch (Sudo.Check(result))
                 {
                     case SudoProblem.WrongPassword:
@@ -543,13 +626,14 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         }
     }
 
-    private string PasswordLabel => Loc.F("sudo password of {0}", UserName);
+    internal string PasswordLabel => Loc.F("sudo password of {0}", UserName);
 
     /// <summary>What to tell about a failed command; sudo's own chatter comes before the reason.</summary>
-    private string Explain(SshCommandResult result) =>
+    internal string Explain(SshCommandResult result) =>
         Sudo.Check(result) == SudoProblem.NotAllowed
             ? Loc.F("{0} may not do this with sudo on this server.", UserName)
-            : FirstLine(string.Join('\n', result.Error.Split('\n').Where(l => !l.StartsWith("sudo:", StringComparison.Ordinal))))
+            : result.Error.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.StartsWith("Failed ", StringComparison.Ordinal)) // systemctl, after notes on what it does
+              ?? FirstLine(string.Join('\n', result.Error.Split('\n').Where(l => !l.StartsWith("sudo:", StringComparison.Ordinal))))
               ?? FirstLine(result.Error) ?? Loc.F("Exit code {0}", result.ExitCode);
 
     /// <summary>Reads the journal with sudo from now on, until the tab is closed.</summary>
@@ -573,6 +657,7 @@ public sealed partial class ServicesTabViewModel : TabViewModel
             Notice = null;
             _readsJournalAsRoot = true;
             OnPropertyChanged(nameof(SeesOwnEntriesOnly));
+            OnPropertyChanged(nameof(ShowsLimitedNote));
             if (Current is not null)
                 await Journal.LoadAsync(Current.Name, _overview?.SystemdVersion ?? 0);
         }
@@ -615,6 +700,8 @@ public sealed partial class ServicesTabViewModel : TabViewModel
                 return;
             if (result.ExitCode != 0)
                 Notice = Explain(result);
+            else
+                Files.ServiceRestarted(service.Name);
         }
         catch (OperationCanceledException)
         {
@@ -641,11 +728,97 @@ public sealed partial class ServicesTabViewModel : TabViewModel
         };
         if (action != ServiceAction.Start && IsWayIn(service))
             text = Loc.T("Your connection to the server depends on this service. If it does not come back, you may not be able to log in again.");
-        if (_host.IsProduction)
-            text = Loc.F("{0} is a production host.", _host.DisplayName) + " " + text;
-        return new SudoDialogViewModel(title, text, button, isDestructive: action == ServiceAction.Stop || action == ServiceAction.Restart && _host.IsProduction,
+        return new SudoDialogViewModel(title, WithHostNote(text), button, isDestructive: action == ServiceAction.Stop || action == ServiceAction.Restart && _host.IsProduction,
             asksPassword ? PasswordLabel : null, canRemember: true, error);
     }
+
+    // ---------------------------------------------------------------- start with the system
+
+    public bool CanChangeStartup => Current?.Info.CanChangeStartup == true;
+
+    /// <summary>What the user just chose, until the server has it or the change is off.</summary>
+    private bool? _wantedStartup;
+
+    /// <summary>Changed on the server; the switch goes back when that fails or the user cancels.</summary>
+    public bool StartsWithSystem
+    {
+        get => _wantedStartup ?? Current?.Info.StartsAtBoot == true;
+        set
+        {
+            if (value != StartsWithSystem)
+                _ = ChangeStartupAsync(value);
+        }
+    }
+
+    internal async Task ChangeStartupAsync(bool startsAtBoot)
+    {
+        _wantedStartup = startsAtBoot;
+        OnPropertyChanged(nameof(StartsWithSystem));
+        try
+        {
+            if (Current is not { } service || _connection is null || IsBusy)
+                return;
+            Notice = null;
+            var locksOut = !startsAtBoot && IsWayIn(service.Name);
+            var result = await RunAsRootAsync(ServiceCommands.SetStartup(startsAtBoot, service.Name), (asksPassword, error) => new SudoDialogViewModel(
+                startsAtBoot ? Loc.T("Start with the system?") : Loc.T("Stop starting with the system?"),
+                WithHostNote(locksOut
+                    ? Loc.T("Your connection to the server depends on this service. After the next restart of the server you may not be able to log in again.")
+                    : startsAtBoot ? Loc.F("{0} will start each time the server starts. Nothing changes right now.", service.Name)
+                    : Loc.F("{0} will stay off after the server restarts, until you start it. Nothing changes right now.", service.Name)),
+                startsAtBoot ? Loc.T("Switch on") : Loc.T("Switch off"), isDestructive: locksOut,
+                asksPassword ? PasswordLabel : null, canRemember: true, error), alwaysConfirm: locksOut || _host.IsProduction);
+            if (result is null)
+                return;
+            if (result.ExitCode != 0)
+                Notice = Explain(result);
+            await ReadStateAsync(service);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex) when (ex is SshConnectionFailedException or ObjectDisposedException)
+        {
+            Notice = Loc.M(ex.Message);
+        }
+        finally
+        {
+            // Later: while the switch is still handing over its new value it would not take the old one back.
+            Dispatcher.UIThread.Post(() =>
+            {
+                _wantedStartup = null;
+                OnPropertyChanged(nameof(StartsWithSystem));
+            });
+        }
+    }
+
+    internal string WithHostNote(string text) =>
+        _host.IsProduction ? Loc.F("{0} is a production host.", _host.DisplayName) + " " + text : text;
+
+    // ---------------------------------------------------------------- unit files
+
+    /// <summary>Shows the files of a service, ready to edit.</summary>
+    [RelayCommand]
+    private void ShowFile(ServiceItemViewModel? item)
+    {
+        if ((item ?? Current) is not { } service)
+            return;
+        Selected = service;
+        ShowsFile = true;
+    }
+
+    /// <summary>After its file was saved: systemd may describe the service differently now.</summary>
+    internal async Task FileSavedAsync(string service)
+    {
+        if (_items.TryGetValue(service, out var item))
+            await ReadStateAsync(item);
+    }
+
+    internal bool IsActiveService(string service) => _items.TryGetValue(service, out var item) && item.Info.IsActive;
+
+    public override async Task<bool> ConfirmCloseAsync() =>
+        Files.UnsavedServices is not { Count: > 0 } unsaved
+        || await _dialogs.ConfirmAsync(Loc.T("Unsaved changes"), Loc.F("Close without saving the file of {0}?", string.Join(", ", unsaved)), Loc.T("Discard changes"), isDestructive: true);
 
     // The SSH server and what gives the machine its network.
     private static bool IsWayIn(string service) =>

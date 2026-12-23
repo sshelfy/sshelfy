@@ -11,6 +11,12 @@ All notable changes to sshelfy are listed here. The format follows
   not working, shows the journal of the chosen one with a chart of errors and warnings over time, follows new entries
   live, and starts, stops and restarts services after a confirmation. When the user may not read the system journal, or
   may not control services, sshelfy asks for the sudo password; it stays in memory until the tab is closed.
+  - Repeated: errors and warnings that came more than once, counted together even when a number, an address or an id in
+    them differs. "Show only these" filters the journal to them; `*` in the filter stands for anything.
+  - A switch tells whether a service starts with the system, and changes it.
+  - Service file: read the unit file and edit it in the tab. Files that come with the system stay as they are; your own
+    settings go to an override file next to them. Saving asks before it replaces a version somebody else changed, has
+    systemd read the file, and shows what systemd finds wrong with it.
 
 ## [1.3.2] - 2026-12-23
 

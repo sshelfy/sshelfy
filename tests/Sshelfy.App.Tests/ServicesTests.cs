@@ -406,6 +406,334 @@ public sealed class ServicesTests
         window.Close();
     }
 
+    // ---------------------------------------------------------------- repeated entries
+
+    [AvaloniaFact]
+    public async Task Repeated_problems_are_counted_the_most_frequent_first()
+    {
+        var (tab, server, _) = await OpenAsync();
+        var journal = tab.Journal;
+        Assert.Equal(["error: too many clients × 2"], Repeated());
+
+        foreach (var number in new[] { 101, 102, 103 })
+            server.Write("api", 4, $"job sync-stock {number} retry in 60s");
+        server.Write("api", 6, "listening on :3000");
+        server.Write("api", 6, "listening on :3000");
+        await WaitAsync(() => journal.Rows.Count == 7);
+        Assert.Equal(["job sync-stock * retry in 60s × 3", "error: too many clients × 2"], Repeated());
+
+        // While one of them is being read the lines keep their places, but still count.
+        tab.ShowsRepeated = true;
+        journal.SelectedRepeated = journal.Repeated[1];
+        Assert.Contains("2 times, from ", journal.Details?.DetailsText);
+        server.Write("api", 3, "error: too many clients");
+        server.Write("api", 3, "error: too many clients");
+        await WaitAsync(() => journal.Repeated[1].Count == 4);
+        Assert.Equal("job sync-stock * retry in 60s × 3", Repeated()[0]);
+
+        // Only these: back to the entries, and all of them.
+        journal.SelectedRepeated = journal.Repeated[0];
+        Assert.Equal("job sync-stock 103 retry in 60s", journal.Details?.Message);
+        journal.ShowOnlyLikeCommand.Execute(null);
+        Assert.True(tab.ShowsEntries);
+        Assert.Equal("job sync-stock * retry in 60s", journal.FilterText);
+        Assert.Equal(["job sync-stock 101 retry in 60s", "job sync-stock 102 retry in 60s", "job sync-stock 103 retry in 60s"], journal.Rows.Select(r => r.Text));
+
+        // The same from a single entry.
+        journal.FilterText = string.Empty;
+        journal.SelectedRow = journal.Rows.First(r => r.Text.Contains("102"));
+        journal.ShowOnlyLikeCommand.Execute(null);
+        Assert.Equal(3, journal.Rows.Count);
+
+        // Another service writes other things, so this filter ends here; one the user typed stays.
+        tab.Selected = tab.Visible.Single(s => s.Name == "nginx.service");
+        Assert.Equal(string.Empty, journal.FilterText);
+        journal.FilterText = "entry";
+        tab.Selected = tab.Visible.Single(s => s.Name == "cron.service");
+        Assert.Equal("entry", journal.FilterText);
+
+        string[] Repeated() => [.. journal.Repeated.Select(r => r.Text + " " + r.RepeatsText)];
+    }
+
+    [AvaloniaFact]
+    public async Task Says_when_nothing_repeats()
+    {
+        var (tab, _, _) = await OpenAsync();
+        tab.ShowsRepeated = true;
+        Assert.Null(tab.Journal.EmptyText);
+        tab.Journal.ShowErrors = false;
+        Assert.Equal("No error or warning repeats.", tab.Journal.EmptyText);
+    }
+
+    // ---------------------------------------------------------------- start with the system
+
+    [AvaloniaFact]
+    public async Task Starting_with_the_system_is_switched_with_sudo()
+    {
+        var (tab, server, dialogs) = await OpenAsync();
+        Assert.True(tab.CanChangeStartup);
+        Assert.True(tab.StartsWithSystem);
+
+        dialogs.Next(new SudoAnswer("right", Remember: true));
+        await tab.ChangeStartupAsync(false);
+        Assert.Contains("LC_ALL=C sudo -S -p '' systemctl disable 'api.service'", server.Commands);
+        Assert.False(tab.StartsWithSystem);
+        Assert.Contains("api.service will stay off after the server restarts", dialogs.Shown[0].Text);
+
+        await tab.ChangeStartupAsync(true); // the password is known, and nothing is at risk: no dialog
+        Assert.True(tab.StartsWithSystem);
+        Assert.Single(dialogs.Shown);
+        Assert.Null(tab.Notice);
+
+        tab.Selected = tab.Visible.Single(s => s.Name == "cron.service");
+        Assert.False(tab.CanChangeStartup); // its file does not say
+    }
+
+    [AvaloniaFact]
+    public async Task The_switch_goes_back_when_the_change_did_not_happen()
+    {
+        var (tab, server, dialogs) = await OpenAsync();
+        var window = UiHelpers.Show(new ServicesTabView { DataContext = tab }, 1200, 760);
+        await UiHelpers.SettleAsync();
+        var toggle = window.Find<ToggleSwitch>();
+        Assert.True(toggle.IsChecked);
+
+        dialogs.Next(null);
+        window.Click(toggle);
+        await WaitAsync(() => dialogs.Shown.Count == 1);
+        await WaitAsync(() => toggle.IsChecked == true);
+        Assert.DoesNotContain(server.Commands, c => c.Contains("systemctl disable"));
+
+        server.ActionError = "Synchronizing state of api.service with SysV service script\nFailed to disable unit: Access denied";
+        dialogs.Next(new SudoAnswer("right", Remember: false));
+        window.Click(toggle);
+        await WaitAsync(() => tab.Notice is not null && toggle.IsChecked == true);
+        Assert.Equal("Failed to disable unit: Access denied", tab.Notice);
+
+        server.ActionError = null;
+        dialogs.Next(new SudoAnswer("right", Remember: false));
+        window.Click(toggle);
+        await WaitAsync(() => !tab.StartsWithSystem && !tab.IsBusy);
+        Assert.False(toggle.IsChecked);
+        window.Close();
+        await tab.DisposeAsync();
+    }
+
+    [AvaloniaFact]
+    public async Task Switching_off_the_way_into_the_server_is_warned_about()
+    {
+        var (tab, server, dialogs) = await OpenAsync(new FakeServer { User = "root", NginxName = "ssh.service", NginxStartup = "enabled" });
+        tab.Selected = tab.Visible.Single(s => s.Name == "ssh.service");
+        dialogs.Next(null);
+        await tab.ChangeStartupAsync(false);
+        var dialog = Assert.Single(dialogs.Shown);
+        Assert.True(dialog.IsDestructive);
+        Assert.Contains("you may not be able to log in again", dialog.Text);
+        Assert.DoesNotContain(server.Commands, c => c.StartsWith("systemctl disable", StringComparison.Ordinal));
+    }
+
+    // ---------------------------------------------------------------- unit files
+
+    private const string ApiFile = "/etc/systemd/system/api.service";
+    private const string NginxFile = "/usr/lib/systemd/system/nginx.service";
+    private const string NginxOverride = "/etc/systemd/system/nginx.service.d/override.conf";
+
+    [AvaloniaFact]
+    public async Task An_own_file_is_edited_and_saved_with_sudo()
+    {
+        var (tab, server, dialogs) = await OpenAsync();
+        server.ApiState = "ActiveState=active\nSubState=running";
+        await tab.Refresh();
+        tab.ShowsFile = true;
+        await WaitAsync(() => tab.Files.HasFile);
+        var file = tab.Files.Selected!;
+        Assert.Equal((ApiFile, true, false), (file.Path, file.CanEdit, tab.Files.HasSeveral));
+        Assert.False(tab.Files.SaveCommand.CanExecute(null));
+
+        file.Text = file.Text.Replace("on-failure", "always");
+        Assert.True(tab.HasUnsavedFile);
+        dialogs.Next(new SudoAnswer("wrong", Remember: true));
+        dialogs.Next(new SudoAnswer("right", Remember: true));
+        await tab.Files.SaveCommand.ExecuteAsync(null);
+
+        Assert.Equal("[Service]\nExecStart=/srv/api\nRestart=always\n", server.UnitFiles[ApiFile]);
+        Assert.False(tab.HasUnsavedFile);
+        Assert.Equal("Wrong password. Try again.", dialogs.Shown[1].Message);
+        // Neither the password nor the file is in a command, and a wrong password is tried without the file.
+        Assert.DoesNotContain(server.Commands, c => c.Contains("right") || c.Contains("Restart=always"));
+        Assert.All(server.Runs.Where(r => r.Input?.StartsWith("wrong") == true), r => Assert.Equal("wrong\n", r.Input));
+
+        Assert.True(tab.Files.OffersRestart);
+        dialogs.Next(new SudoAnswer(null, Remember: false));
+        await tab.RestartCommand.ExecuteAsync(null);
+        Assert.Null(tab.Files.Message);
+
+        // A second save knows what the first one wrote.
+        file.Text += "User=api\n";
+        await tab.Files.SaveCommand.ExecuteAsync(null);
+        Assert.EndsWith("User=api\n", server.UnitFiles[ApiFile]);
+        Assert.Empty(dialogs.Confirmed);
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_of_the_system_is_read_only_and_own_settings_go_next_to_it()
+    {
+        var (tab, server, _) = await OpenAsync(new FakeServer { User = "root" });
+        tab.ShowFileCommand.Execute(tab.Visible.Single(s => s.Name == "nginx.service"));
+        await WaitAsync(() => tab.Files.HasFile);
+        var files = tab.Files;
+        Assert.Equal((NginxFile, false), (files.Selected!.Path, files.Selected.CanEdit));
+        Assert.Contains("comes with the system", files.Selected.ReadOnlyReason);
+
+        files.OpenOwnSettingsCommand.Execute(null);
+        Assert.Equal((NginxOverride, true, true), (files.Selected.Path, files.Selected.CanEdit, files.Selected.IsNew));
+        Assert.Contains(NginxFile, files.Selected.Text);
+        Assert.False(files.SaveCommand.CanExecute(null)); // only the hints so far
+
+        files.Selected.Text = "[Service]\nFoo=1\n";
+        server.VerifyOutput = NginxOverride + ":2: Unknown key 'Foo' in section [Service], ignoring.";
+        await files.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("[Service]\nFoo=1\n", server.UnitFiles[NginxOverride]);
+        Assert.False(files.Selected.IsNew);
+        Assert.True(files.IsWarning);
+        Assert.Contains("Unknown key 'Foo'", files.Message);
+
+        // Next time the own settings come first.
+        tab.Selected = tab.Visible.Single(s => s.Name == "api.service");
+        await WaitAsync(() => files.Selected?.Path == ApiFile);
+        tab.Selected = tab.Visible.Single(s => s.Name == "nginx.service");
+        await WaitAsync(() => files.Selected?.Path == NginxOverride);
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_changed_by_someone_else_is_not_overwritten_unasked()
+    {
+        var (tab, server, dialogs) = await OpenAsync(new FakeServer { User = "root" }, production: true);
+        tab.ShowsFile = true;
+        await WaitAsync(() => tab.Files.HasFile);
+        tab.Files.Selected!.Text = "[Service]\nExecStart=/mine\n";
+        server.UnitFiles[ApiFile] = "[Service]\nExecStart=/theirs\n";
+
+        dialogs.Next(null);
+        await tab.Files.SaveCommand.ExecuteAsync(null); // a production host: Cancel in the confirmation
+        Assert.Contains("web-01 is a production host.", dialogs.Shown[0].Text);
+        Assert.Empty(dialogs.Confirmed);
+
+        dialogs.Next(new SudoAnswer(null, Remember: false));
+        dialogs.Confirms.Enqueue(false);
+        await tab.Files.SaveCommand.ExecuteAsync(null);
+        Assert.Equal("File changed on the server", Assert.Single(dialogs.Confirmed));
+        Assert.Contains("/theirs", server.UnitFiles[ApiFile]);
+        Assert.True(tab.HasUnsavedFile);
+
+        dialogs.Next(new SudoAnswer(null, Remember: false));
+        dialogs.Confirms.Enqueue(true);
+        await tab.Files.SaveCommand.ExecuteAsync(null);
+        Assert.Contains("/mine", server.UnitFiles[ApiFile]);
+        Assert.False(tab.HasUnsavedFile);
+    }
+
+    [AvaloniaFact]
+    public async Task Unsaved_changes_wait_while_other_services_are_looked_at()
+    {
+        var (tab, _, dialogs) = await OpenAsync();
+        Assert.True(await tab.ConfirmCloseAsync());
+        tab.ShowsFile = true;
+        await WaitAsync(() => tab.Files.HasFile);
+        tab.Files.Selected!.Text = "draft";
+
+        await tab.Refresh();
+        Assert.Equal("draft", tab.Files.Selected!.Text);
+        tab.Selected = tab.Visible.Single(s => s.Name == "nginx.service");
+        await WaitAsync(() => tab.Files.Selected?.Path == NginxFile);
+        Assert.False(tab.HasUnsavedFile);
+
+        dialogs.Confirms.Enqueue(false);
+        Assert.False(await tab.ConfirmCloseAsync());
+
+        tab.Selected = tab.Visible.Single(s => s.Name == "api.service");
+        await WaitAsync(() => tab.HasUnsavedFile);
+        Assert.Equal("draft", tab.Files.Selected!.Text);
+        tab.Files.DiscardCommand.Execute(null);
+        Assert.Contains("ExecStart=/srv/api", tab.Files.Selected.Text);
+        Assert.True(await tab.ConfirmCloseAsync());
+    }
+
+    [AvaloniaFact]
+    public async Task A_file_the_user_may_not_read_is_read_with_sudo()
+    {
+        var server = new FakeServer();
+        server.Denied.Add(ApiFile);
+        var (tab, _, dialogs) = await OpenAsync(server);
+        tab.ShowsFile = true;
+        await WaitAsync(() => tab.Files.Selected is not null);
+        Assert.True(tab.Files.Selected!.IsDenied);
+        Assert.False(tab.Files.HasFile);
+
+        dialogs.Next(new SudoAnswer("right", Remember: true));
+        await tab.Files.ReadWithSudoCommand.ExecuteAsync(null);
+        Assert.True(tab.Files.Selected is { CanEdit: true });
+        Assert.Contains("ExecStart=/srv/api", tab.Files.Selected.Text);
+    }
+
+    [AvaloniaFact]
+    public async Task A_service_without_a_file_says_so()
+    {
+        var (tab, _, _) = await OpenAsync();
+        tab.ShowFileCommand.Execute(tab.Visible.Single(s => s.Name == "rsync.service"));
+        await WaitAsync(() => tab.Files.Problem is not null);
+        Assert.Equal("rsync.service has no file: a program created it.", tab.Files.Problem);
+        Assert.False(tab.Files.HasFile);
+    }
+
+    [AvaloniaFact]
+    public async Task View_switches_between_the_log_the_repeated_entries_and_the_file()
+    {
+        var server = new FakeServer { LongLog = true };
+        var (tab, _, _) = Create(server);
+        var window = UiHelpers.Show(new ServicesTabView { DataContext = tab }, 1200, 760);
+        await tab.Refresh();
+        await WaitAsync(() => server.Follower is not null && !tab.Journal.IsLoading);
+        RadioButton View(string text) => window.FindAll<RadioButton>().Single(b => b.GroupName == "view" && (Equals(b.Content, text) || b.FindAll<TextBlock>().Any(t => t.Text == text)));
+
+        window.Click(View("Service file"));
+        await WaitAsync(() => tab.Files.HasFile);
+        var editor = window.Find<Sshelfy.App.Controls.CodeEditor>();
+        await WaitAsync(() => editor.Text.Contains("ExecStart=/srv/api"));
+        Assert.False(editor.IsReadOnly);
+        Assert.DoesNotContain(window.FindAll<TextBox>(), t => t.IsEffectivelyVisible && t.PlaceholderText == "Filter entries");
+        editor.CaretOffset = editor.Text.Length;
+        window.Type(editor.TextArea, "User=api");
+        Assert.EndsWith("\nUser=api", tab.Files.Selected!.Text);
+        Assert.True(tab.HasUnsavedFile);
+
+        // A log that arrives while it is hidden still opens at its newest entry.
+        await tab.Journal.LoadAsync("api.service", 255);
+        window.Click(View("Entries"));
+        var log = window.FindAll<ListBox>().Single(l => l.ItemsSource == tab.Journal.Rows).Find<ScrollViewer>();
+        await WaitAsync(() => log.Offset.Y > 0 && log.Offset.Y >= log.Extent.Height - log.Viewport.Height - 8);
+
+        window.Click(View("Repeated"));
+        await UiHelpers.SettleAsync();
+        Assert.True(tab.ShowsRepeated);
+        Assert.Contains(window.FindAll<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "No error or warning repeats.");
+
+        window.Click(View("Service file"));
+        await UiHelpers.SettleAsync();
+        Assert.EndsWith("User=api", editor.Text);
+
+        // In a narrow window the filter goes under the switch.
+        window.Click(View("Entries"));
+        await UiHelpers.SettleAsync();
+        var filter = window.FindAll<TextBox>().Single(t => t.PlaceholderText == "Filter entries");
+        double Below() => filter.TranslatePoint(default, window)!.Value.Y - View("Entries").TranslatePoint(default, window)!.Value.Y;
+        Assert.InRange(Below(), -10, 10);
+        window.Width = 900;
+        await WaitAsync(() => Below() > 20);
+        window.Close();
+        await tab.DisposeAsync();
+    }
+
     /// <summary>Answers the sudo dialogs in order; null is a click on Cancel.</summary>
     private sealed class Answers : IDialogService
     {
@@ -421,7 +749,15 @@ public sealed class ServicesTests
             return Task.FromResult((TResult?)(object?)_next.Dequeue());
         }
 
-        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool isDestructive = false) => throw new NotSupportedException();
+        public Queue<bool> Confirms { get; } = new();
+
+        public List<string> Confirmed { get; } = [];
+
+        public Task<bool> ConfirmAsync(string title, string message, string confirmText = "OK", bool isDestructive = false)
+        {
+            Confirmed.Add(title);
+            return Task.FromResult(Confirms.Dequeue());
+        }
 
         public Task<string?> PromptAsync(string title, string label, string? initialValue = null, string confirmText = "Save") => throw new NotSupportedException();
     }
@@ -439,6 +775,15 @@ public sealed class ServicesTests
         public TaskCompletionSource? Connecting { get; init; }
         public string ApiState { get; set; } = "ActiveState=failed\nSubState=failed";
         public string? ActionError { get; set; }
+        public string ApiStartup { get; private set; } = "enabled";
+        public string NginxStartup { get; init; } = "";
+        public string VerifyOutput { get; set; } = "";
+        public HashSet<string> Denied { get; } = [];
+        public Dictionary<string, string> UnitFiles { get; } = new()
+        {
+            [ApiFile] = "[Service]\nExecStart=/srv/api\nRestart=on-failure\n",
+            [NginxFile] = "[Service]\nExecStart=/usr/sbin/nginx\n",
+        };
         public Dictionary<string, Task> Reading { get; } = [];
         public bool Disposed { get; private set; }
 
@@ -479,7 +824,7 @@ public sealed class ServicesTests
             ["MESSAGE"] = message,
         });
 
-        private string Api => $"Id=api.service\nDescription=Shop API\nLoadState=loaded\n{ApiState}\nUnitFileState=enabled\nResult=exit-code\nExecMainCode=1\nExecMainStatus=1\nNRestarts=5\nActiveEnterTimestamp=Wed 2026-12-23 10:00:00 UTC\nInactiveEnterTimestamp=Wed 2026-12-23 10:43:22 UTC\n";
+        private string Api => $"Id=api.service\nDescription=Shop API\nLoadState=loaded\n{ApiState}\nUnitFileState={ApiStartup}\nResult=exit-code\nExecMainCode=1\nExecMainStatus=1\nNRestarts=5\nActiveEnterTimestamp=Wed 2026-12-23 10:00:00 UTC\nInactiveEnterTimestamp=Wed 2026-12-23 10:43:22 UTC\n";
 
         private string Overview => $"""
             time={DateTimeOffset.UtcNow.ToUnixTimeSeconds()}
@@ -494,6 +839,7 @@ public sealed class ServicesTests
             LoadState=loaded
             ActiveState=active
             SubState=running
+            UnitFileState={NginxStartup}
             MemoryCurrent=39845888
 
             {Api}
@@ -518,12 +864,16 @@ public sealed class ServicesTests
             if (!IsConnected)
                 throw new SshConnectionFailedException("Not connected");
 
-            if (command.Contains("sudo -S", StringComparison.Ordinal) && input != "right\n")
+            if (command.Contains("sudo -S", StringComparison.Ordinal) && input?.StartsWith("right\n", StringComparison.Ordinal) != true)
                 return new SshCommandResult(1, "", "Sorry, try again.\n\nsudo: no password was provided\nsudo: 1 incorrect password attempt\n");
             if (command.Contains("sudo -n", StringComparison.Ordinal))
                 return new SshCommandResult(1, "", "sudo: a password is required\n");
             if (command.Contains("list-unit-files", StringComparison.Ordinal))
                 return HasSystemd ? new SshCommandResult(0, Overview, "") : new SshCommandResult(127, "", "");
+            if (command.Contains("FragmentPath=", StringComparison.Ordinal))
+                return new SshCommandResult(0, ReadUnitFiles(command), "");
+            if (command.Contains("daemon-reload", StringComparison.Ordinal))
+                return WriteUnitFile(command, input!);
             if (command.StartsWith("sh -c", StringComparison.Ordinal))
                 return new SshCommandResult(0, $"time=1\n--sshelfy--\n{Api}", "");
             if (command.Contains("journalctl", StringComparison.Ordinal) && onLine is not null)
@@ -547,7 +897,37 @@ public sealed class ServicesTests
                 return new SshCommandResult(0, Log(command), "");
             }
 
+            if (ActionError is null && command.Contains("systemctl disable", StringComparison.Ordinal))
+                ApiStartup = "disabled";
+            if (ActionError is null && command.Contains("systemctl enable", StringComparison.Ordinal))
+                ApiStartup = "enabled";
             return ActionError is null ? new SshCommandResult(0, "", "") : new SshCommandResult(1, "", ActionError);
+        }
+
+        // The words after the script: sh -c '…' sh 'word' 'word'
+        private static string[] Arguments(string command) =>
+            [.. command[(command.LastIndexOf("' sh '", StringComparison.Ordinal) + 6)..].TrimEnd('\'').Split("' '")];
+
+        private string ReadUnitFiles(string command)
+        {
+            var (service, overrides) = (Arguments(command)[0], Arguments(command)[1]);
+            var main = UnitFiles.Keys.SingleOrDefault(p => p.EndsWith("/" + service, StringComparison.Ordinal));
+            return string.Concat(new[] { main, overrides }.Where(p => p is not null).Select(p => $"file={p}\n" + (
+                !UnitFiles.TryGetValue(p!, out var text) ? "missing=1\n"
+                : Denied.Contains(p!) && !command.Contains("sudo", StringComparison.Ordinal) ? "denied=1\n"
+                : $"data={Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(text))}\n")));
+        }
+
+        private SshCommandResult WriteUnitFile(string command, string input)
+        {
+            var (marker, path, length, version) = (Arguments(command)[0], Arguments(command)[1], Arguments(command)[2], Arguments(command)[3]);
+            var content = input[(input.IndexOf(marker + "\n", StringComparison.Ordinal) + marker.Length + 1)..];
+            Assert.Equal(length, content.Length.ToString());
+            var now = UnitFiles.TryGetValue(path, out var text) ? Sshelfy.Core.Systemd.UnitFileCommands.VersionOf(System.Text.Encoding.UTF8.GetBytes(text)) : "none";
+            if (version != "any" && version != now)
+                return new SshCommandResult(91, "", "");
+            UnitFiles[path] = content;
+            return new SshCommandResult(0, "--sshelfy-saved--\n" + VerifyOutput, "");
         }
 
         private string Log(string command)

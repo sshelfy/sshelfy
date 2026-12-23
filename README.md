@@ -56,7 +56,7 @@ from there.
 - Import from `~/.ssh/config` (with Include, wildcards, IdentityFile, ProxyJump) and `known_hosts`; hosts from PuTTY, WinSCP, MobaXterm, Ansible inventories, Hetzner Cloud, DigitalOcean and Proxmox VE (read over SSH)
 - Run a command on many hosts at once, with a table of exit codes and output
 - Containers tab (docker or podman): list, logs, a shell inside, start, stop and restart
-- Services and logs tab (systemd): which services work, the live journal of the chosen one with filters and a chart of errors over time, start, stop and restart, with sudo where the server asks for it
+- Services and logs tab (systemd): which services work, the live journal of the chosen one with filters, a chart of errors over time and repeated errors counted together, start, stop and restart, starting with the system, and an editor for unit files that has systemd check them, with sudo where the server asks for it
 - Sync of hosts, keys, passwords and snippets between devices through one encrypted file in a folder you already sync (OneDrive, Dropbox, Syncthing…)
 - Jump hosts (ProxyJump), including chains of several hops; SOCKS5, SOCKS4 and HTTP proxies per host
 - Port forwarding (local, remote, SOCKS) saved per host or added to a running session

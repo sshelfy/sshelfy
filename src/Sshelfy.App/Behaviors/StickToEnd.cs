@@ -18,6 +18,10 @@ public static class StickToEnd
     private static readonly AttachedProperty<bool> IsAtEndProperty =
         AvaloniaProperty.RegisterAttached<ListBox, bool>("IsAtEnd", typeof(StickToEnd), defaultValue: true);
 
+    // New rows came while the list was hidden and could not scroll.
+    private static readonly AttachedProperty<bool> IsWaitingProperty =
+        AvaloniaProperty.RegisterAttached<ListBox, bool>("IsWaiting", typeof(StickToEnd));
+
     static StickToEnd()
     {
         IsActiveProperty.Changed.AddClassHandler<ListBox>((list, _) =>
@@ -40,6 +44,7 @@ public static class StickToEnd
         if (sender is not ListBox list || e.Property != ItemsControl.ItemsSourceProperty)
             return;
         list.SetValue(IsAtEndProperty, true);
+        list.SetValue(IsWaitingProperty, !list.IsEffectivelyVisible);
         ScrollSoon(list);
     }
 
@@ -48,7 +53,13 @@ public static class StickToEnd
         if (sender is not ListBox list || e.Source is not ScrollViewer scroll)
             return;
 
-        if (e.ExtentDelta.Y == 0 && e.ViewportDelta.Y == 0)
+        if (list.GetValue(IsWaitingProperty))
+        {
+            list.SetValue(IsWaitingProperty, false);
+            list.SetValue(IsAtEndProperty, true);
+            ScrollSoon(list);
+        }
+        else if (e.ExtentDelta.Y == 0 && e.ViewportDelta.Y == 0)
             list.SetValue(IsAtEndProperty, scroll.Offset.Y >= scroll.Extent.Height - scroll.Viewport.Height - 8); // the user scrolled
         else if (list.SelectedItem is { } chosen && e.ViewportDelta.Y != 0)
             Dispatcher.UIThread.Post(() => list.ScrollIntoView(chosen), DispatcherPriority.Background); // its details took the room it was in
