@@ -152,6 +152,16 @@ public sealed class SystemdTests
     }
 
     [Fact]
+    public void Starting_with_the_system_can_be_switched_where_the_file_allows_it()
+    {
+        Assert.Equal("systemctl enable 'api.service'", ServiceCommands.SetStartup(true, "api.service"));
+        Assert.Equal("systemctl disable 'api.service'", ServiceCommands.SetStartup(false, "api.service"));
+        var service = ServiceCommands.ParseOverview(Overview)!.Services.Single(s => s.Name == "api.service");
+        Assert.Equal([true, true, false, false], new[] { "enabled", "disabled", "static", "enabled-runtime" }
+            .Select(state => (service with { StartupState = state }).CanChangeStartup));
+    }
+
+    [Fact]
     public void Names_are_quoted()
     {
         Assert.Equal("systemctl restart 'getty@tty1.service'", ServiceCommands.Run(ServiceAction.Restart, "getty@tty1.service"));

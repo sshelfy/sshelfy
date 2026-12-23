@@ -41,6 +41,9 @@ public sealed record ServiceInfo(
     public bool IsActive => State is not (ServiceState.Failed or ServiceState.Stopped);
 
     public bool StartsAtBoot => StartupState is "enabled" or "enabled-runtime";
+
+    /// <summary>Whether it can be told to start with the system or not. Other states are decided elsewhere, e.g. "static" by the units that need it.</summary>
+    public bool CanChangeStartup => StartupState is "enabled" or "disabled";
 }
 
 public enum JournalAccess
@@ -120,6 +123,10 @@ public static partial class ServiceCommands
 
     public static string Run(ServiceAction action, string service) =>
         $"systemctl {action.ToString().ToLowerInvariant()} {StartupScript.Quote(service)}";
+
+    /// <summary>Has the service start with the system, or not. A running service keeps running.</summary>
+    public static string SetStartup(bool startsAtBoot, string service) =>
+        $"systemctl {(startsAtBoot ? "enable" : "disable")} {StartupScript.Quote(service)}";
 
     /// <summary>Null when the output is something else, as on a server without a POSIX shell.</summary>
     public static ServicesOverview? ParseOverview(string output)
