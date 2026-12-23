@@ -17,8 +17,18 @@ public sealed record PaletteAction(string Name, AppIcon Icon, Func<Task> Execute
 
 /// <summary>One row of the palette.</summary>
 public sealed class PaletteItem(string category, string title, string? detail, AppIcon icon, Func<Task> execute, Func<Task>? alternate = null, string? shortcut = null)
-    : ViewModelBase
+    : ViewModelBase, IHostRow
 {
+    /// <summary>The host this row connects to; null for snippets, commands and actions.</summary>
+    public HostProfile? Host { get; init; }
+
+    public bool IsHost => Host is not null;
+
+    /// <summary>Marks the row, so a production server is recognised before Enter connects to it.</summary>
+    public bool IsProduction => Host is { IsProduction: true };
+
+    public bool HasColor => Host?.Color is not null;
+
     public string Category { get; } = category;
 
     public string Title { get; } = title;
@@ -176,7 +186,7 @@ public sealed partial class CommandPaletteViewModel : ViewModelBase
             if (score is null)
                 continue;
             yield return new PaletteItem(Loc.T("Hosts"), host.DisplayName, host.Endpoint, AppIcon.Server,
-                () => _launcher.ConnectAsync(host), () => _launcher.OpenSftpAsync(host)) { Score = score.Value + 6 };
+                () => _launcher.ConnectAsync(host), () => _launcher.OpenSftpAsync(host)) { Host = host, Score = score.Value + 6 };
         }
     }
 

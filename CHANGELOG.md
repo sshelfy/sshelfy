@@ -5,6 +5,15 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The command palette marks production hosts: the red tile known from the host list and the words "Production server" next
+  to the name. Other hosts show their own color there too.
+
+### Fixed
+
+- In the command palette, the address and the category were hard to read on the selected row.
+
 ## [1.3.2] - 2026-12-23
 
 ### Fixed
