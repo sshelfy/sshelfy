@@ -314,7 +314,9 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
         OnPropertyChanged(nameof(Summary));
         try
         {
-            await using var connection = await _connections.ConnectAsync(resolved, token);
+            // A key that some of the servers do not know is a failure to report, not a dialog for each of them.
+            var mayAsk = target.Host.AuthMethod == AuthMethod.Password;
+            await using var connection = await _connections.ConnectAsync(mayAsk ? resolved : resolved.WithoutQuestions(), token);
             connected.TrySetResult();
             var result = await connection.RunCommandAsync(command, token);
             var output = string.IsNullOrEmpty(result.Error) ? result.Output

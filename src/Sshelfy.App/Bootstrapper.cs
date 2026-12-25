@@ -60,6 +60,7 @@ internal static class Bootstrapper
         services.AddSingleton<IProxmoxInventoryService, ProxmoxInventoryService>();
         services.AddSingleton<IConnectionResolver, ConnectionResolver>();
         services.AddSingleton<IHostKeyPrompt, HostKeyPrompt>();
+        services.AddSingleton<ILoginPrompt, LoginPrompt>();
         services.AddSingleton<IClipboardService, ClipboardService>();
         services.AddSingleton<ITerminalCommandSender, TerminalCommandSender>();
         services.AddSingleton<VaultAutoLocker>();

@@ -1,0 +1,69 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:l="using:Sshelfy.App.Localization"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:dialogs="using:Sshelfy.App.ViewModels.Dialogs"
+             xmlns:b="using:Sshelfy.App.Behaviors"
+             x:Class="Sshelfy.App.Views.Dialogs.LoginDialogView"
+             x:DataType="dialogs:LoginDialogViewModel">
+    <StackPanel Margin="24,4,24,20" Spacing="14">
+        <TextBlock Classes="mono small tertiary" TextWrapping="Wrap" Text="{Binding Endpoint}" />
+        <TextBlock Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding KeyWasRejected}"
+                   Text="{l:Tr 'The server did not accept your key and offers another way to log in.'}" />
+
+        <!-- The server's own words, set apart from the app's. -->
+        <Border Background="{DynamicResource Brush.SurfaceSunken}" CornerRadius="{StaticResource Radius.Md}" Padding="12,10" IsVisible="{Binding HasMessage}">
+            <ScrollViewer MaxHeight="220" HorizontalScrollBarVisibility="Disabled">
+                <SelectableTextBlock TextWrapping="Wrap" Text="{Binding Message}" />
+            </ScrollViewer>
+        </Border>
+
+        <ItemsControl ItemsSource="{Binding Links}" IsVisible="{Binding Links.Count}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="10" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="dialogs:LoginLinkViewModel">
+                    <StackPanel Spacing="6">
+                        <TextBlock Classes="mono small tertiary" TextTrimming="CharacterEllipsis" Text="{Binding Label}"
+                                   IsVisible="{Binding Label, Converter={x:Static ObjectConverters.IsNotNull}}" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Open in browser'}" Command="{Binding OpenCommand}" />
+                            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Copy link'}" Command="{Binding CopyCommand}" />
+                        </StackPanel>
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <ItemsControl ItemsSource="{Binding Answers}" IsVisible="{Binding HasQuestions}">
+            <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                    <StackPanel Spacing="12" />
+                </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="dialogs:LoginAnswerViewModel">
+                    <StackPanel>
+                        <TextBlock Classes="label" TextWrapping="Wrap" Text="{Binding Label}" />
+                        <TextBox PasswordChar="{Binding Mask}" Text="{Binding Text}" AutomationProperties.Name="{Binding Label}"
+                                 b:InputBehaviors.FocusOnAttach="{Binding IsFirst}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <DockPanel IsVisible="{Binding IsWaiting}">
+            <ProgressBar IsIndeterminate="True" Width="60" MinWidth="60" Margin="0,0,10,0" VerticalAlignment="Center" />
+            <TextBlock Classes="hint" TextWrapping="Wrap" VerticalAlignment="Center"
+                       Text="{l:Tr 'Waiting for the server. This closes by itself when you are logged in.'}" />
+        </DockPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8">
+            <Button Theme="{StaticResource SecondaryButton}" Content="{l:Tr 'Cancel'}" Command="{Binding CancelCommand}" />
+            <Button Theme="{StaticResource PrimaryButton}" Content="{l:Tr 'Continue'}" Command="{Binding SubmitCommand}"
+                    IsVisible="{Binding HasQuestions}" IsDefault="{Binding HasQuestions}" />
+        </StackPanel>
+    </StackPanel>
+</UserControl>

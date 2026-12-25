@@ -12,11 +12,13 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
 {
     private readonly IHostKeyVerifier _hostKeys;
     private readonly ILogger? _logger;
+    private readonly ILoginPrompt? _login;
 
-    public SshNetConnectionFactory(IHostKeyVerifier hostKeys, ILogger<SshNetConnectionFactory>? logger = null)
+    public SshNetConnectionFactory(IHostKeyVerifier hostKeys, ILogger<SshNetConnectionFactory>? logger = null, ILoginPrompt? login = null)
     {
         _hostKeys = hostKeys;
         _logger = logger;
+        _login = login;
     }
 
     public async Task<ISshConnection> ConnectAsync(ConnectionTarget target, CancellationToken cancellationToken = default)
@@ -24,6 +26,7 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
         var (client, chain) = await SshNetConnector.ConnectAsync(
             target,
             _hostKeys,
+            _login,
             info => new SshClient(info) { KeepAliveInterval = target.KeepAliveInterval },
             cancellationToken,
             _logger).ConfigureAwait(false);
@@ -31,17 +34,15 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
     }
 
     /// <summary>Builds connection settings for the client; also used by the SFTP client factory.</summary>
-    internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target) =>
-        CreateConnectionInfo(target, target.Address, target.Port, direct: true);
-
     /// <param name="host">Address to open the TCP connection to (a local forward when jumping).</param>
     /// <param name="direct">The TCP connection goes to the host itself, so its proxy applies (not behind a jump host).</param>
-    internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target, string host, int port, bool direct)
+    /// <param name="questions">Tried last, whatever the login method is: a server may ask for a code after the key, or instead of it.</param>
+    internal static ConnectionInfo CreateConnectionInfo(ConnectionTarget target, string host, int port, bool direct, InteractiveLogin questions)
     {
         var methods = new List<AuthenticationMethod>();
 
         if (target.UseAgent)
-            methods.Add(new PrivateKeyAuthenticationMethod(target.Username, Agent.SshAgentClient.CreateKeySources(target.AgentKeyFingerprint)));
+            methods.Add(new KeyLogin(target.Username, questions, Agent.SshAgentClient.CreateKeySources(target.AgentKeyFingerprint)));
 
         if (!string.IsNullOrEmpty(target.PrivateKey))
         {
@@ -53,28 +54,13 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
             var keyFile = certificateStream is not null ? new PrivateKeyFile(keyStream, string.IsNullOrEmpty(target.Passphrase) ? null : target.Passphrase, certificateStream)
                 : string.IsNullOrEmpty(target.Passphrase) ? new PrivateKeyFile(keyStream)
                 : new PrivateKeyFile(keyStream, target.Passphrase);
-            methods.Add(new PrivateKeyAuthenticationMethod(target.Username, keyFile));
+            methods.Add(new KeyLogin(target.Username, questions, keyFile));
         }
 
         if (!string.IsNullOrEmpty(target.Password))
-        {
             methods.Add(new PasswordAuthenticationMethod(target.Username, target.Password));
 
-            // Many servers (PAM) only offer keyboard-interactive; answer password prompts with the same secret.
-            var interactive = new KeyboardInteractiveAuthenticationMethod(target.Username);
-            interactive.AuthenticationPrompt += (_, e) =>
-            {
-                foreach (var prompt in e.Prompts)
-                {
-                    if (!prompt.IsEchoed)
-                        prompt.Response = target.Password;
-                }
-            };
-            methods.Add(interactive);
-        }
-
-        if (methods.Count == 0)
-            methods.Add(new NoneAuthenticationMethod(target.Username));
+        methods.Add(questions);
 
         var proxy = direct ? target.Proxy : ProxyKind.None;
         var info = proxy == ProxyKind.None || string.IsNullOrWhiteSpace(target.ProxyAddress)
@@ -99,7 +85,7 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
     internal static Exception Translate(Exception ex, ConnectionTarget target, bool hostKeyRejected) => ex switch
     {
         _ when hostKeyRejected => new HostKeyRejectedException(),
-        OperationCanceledException => ex,
+        OperationCanceledException or SshConnectionFailedException => ex,
         SshAuthenticationException => new SshAuthenticationFailedException(
             $"Authentication failed for {target.Username}@{target.Address}. Check the username, password or key.", ex),
         SshOperationTimeoutException => new SshConnectionFailedException($"Timed out connecting to {target.Address}:{target.Port}.", ex),

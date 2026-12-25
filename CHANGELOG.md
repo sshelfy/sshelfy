@@ -5,6 +5,24 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Logins where the server asks: one-time codes, and servers that send a link to log in with in the browser (OIDC or SAML,
+  for example through Bifröst). sshelfy shows what the server says, opens or copies the link, and waits for as long as
+  the server does. It works in terminals and file tabs, through jump hosts, and after or instead of a key; the saved
+  password still answers the question for the password by itself.
+- "Server asks" as a host's authentication: nothing is asked for before connecting. In the password question, an empty
+  password does the same for one connection.
+
+### Changed
+
+- When a lost session comes back by itself and the server wants more than the saved login, sshelfy stops trying and says
+  so, instead of opening a question nobody asked for.
+
+### Fixed
+
+- A one-time code asked for after the password was answered with the password, so such logins always failed.
+
 ## [1.4.0] - 2026-12-23
 
 ### Added
