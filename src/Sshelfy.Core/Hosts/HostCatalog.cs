@@ -59,8 +59,9 @@ public interface IHostCatalog
     Task SaveKeyAsync(SshKeyProfile key, string privateKey, string? passphrase);
 
     /// <summary>Attaches an OpenSSH certificate to a key, or removes it with null.</summary>
+    /// <param name="path">The file it is in, to read it again for every connection; null to keep this copy only.</param>
     /// <exception cref="SshCertificateException">Not a certificate, or one for a different key.</exception>
-    Task AttachCertificateAsync(Guid keyId, string? certificate);
+    Task AttachCertificateAsync(Guid keyId, string? certificate, string? path = null);
 
     Task MarkConnectedAsync(Guid hostId);
 
@@ -223,7 +224,10 @@ public sealed class HostCatalog : IHostCatalog
         await _vault.SetAsync(SecretKeys.KeyMaterial(key.Id), privateKey);
         await _vault.SetAsync(SecretKeys.KeyPassphrase(key.Id), string.IsNullOrEmpty(passphrase) ? null : passphrase);
 
+        // Where the certificate is renewed is known on this computer only. A path from elsewhere is not taken over: a
+        // changed sync file could point it to a server that collects Windows logins.
         var index = _data.Keys.FindIndex(k => k.Id == key.Id);
+        key = key with { CertificatePath = index >= 0 && key.Certificate is not null ? _data.Keys[index].CertificatePath : null };
         if (index >= 0)
             _data.Keys[index] = key;
         else
@@ -231,7 +235,7 @@ public sealed class HostCatalog : IHostCatalog
         await PersistAsync();
     }
 
-    public async Task AttachCertificateAsync(Guid keyId, string? certificate)
+    public async Task AttachCertificateAsync(Guid keyId, string? certificate, string? path = null)
     {
         var index = _data.Keys.FindIndex(k => k.Id == keyId);
         if (index < 0)
@@ -239,15 +243,11 @@ public sealed class HostCatalog : IHostCatalog
 
         if (certificate is not null)
         {
-            var parsed = SshCertificate.Parse(certificate);
-            if (parsed.PublicKeyFingerprint != _data.Keys[index].Fingerprint)
-                throw new SshCertificateException("This certificate was issued for a different key.");
-            if (parsed.Kind != SshCertificateKind.User)
-                throw new SshCertificateException("This is a host certificate; logging in needs a user certificate.");
+            CurrentCertificate.Check(certificate, _data.Keys[index].Fingerprint);
             certificate = certificate.Trim();
         }
 
-        _data.Keys[index] = _data.Keys[index] with { Certificate = certificate };
+        _data.Keys[index] = _data.Keys[index] with { Certificate = certificate, CertificatePath = certificate is null ? null : path };
         await PersistAsync();
     }
 
@@ -286,13 +286,14 @@ public sealed class HostCatalog : IHostCatalog
         string? password = passwordOverride;
         string? privateKey = null;
         string? passphrase = null;
-        string? certificate = null;
+        CurrentCertificate? certificate = null;
 
         if (host.AuthMethod == AuthMethod.PrivateKey && host.KeyId is { } keyId)
         {
             privateKey = await _vault.GetAsync(SecretKeys.KeyMaterial(keyId));
             passphrase = await _vault.GetAsync(SecretKeys.KeyPassphrase(keyId));
-            certificate = FindKey(keyId)?.Certificate;
+            if (FindKey(keyId) is { } key)
+                certificate = await CurrentCertificate.ReadAsync(key, DateTimeOffset.UtcNow);
         }
         else if (password is null && _vault.State == VaultState.Unlocked)
         {
@@ -309,7 +310,8 @@ public sealed class HostCatalog : IHostCatalog
             Password = password,
             PrivateKey = privateKey,
             Passphrase = passphrase,
-            Certificate = certificate,
+            Certificate = certificate?.Line,
+            CertificateProblem = certificate?.Problem,
             HostId = host.Id,
             DisplayName = host.DisplayName,
             KeepAliveSeconds = host.KeepAliveSeconds,

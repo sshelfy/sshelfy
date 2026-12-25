@@ -35,6 +35,11 @@ public sealed record SshCertificate(
         ["sk-ecdsa-sha2-nistp256-cert-v01@openssh.com"] = 3,
     };
 
+    /// <summary>Type of the certified key, e.g. "ssh-ed25519".</summary>
+    public string KeyType { get; init; } = string.Empty;
+
+    public static bool IsCertificate(string keyType) => KeyFieldCounts.ContainsKey(keyType);
+
     public bool IsExpired(DateTimeOffset now) => ValidBefore is { } before && now >= before;
 
     /// <summary>"User certificate "deploy-2026" for deploy, ops · valid until 2026-11-30".</summary>
@@ -51,7 +56,7 @@ public sealed record SshCertificate(
     public static SshCertificate Parse(string line)
     {
         var parts = line.Trim().Split((char[]?)null, 3, StringSplitOptions.RemoveEmptyEntries);
-        if (parts.Length < 2 || !KeyFieldCounts.TryGetValue(parts[0], out var keyFields))
+        if (parts.Length < 2 || !IsCertificate(parts[0]))
             throw new SshCertificateException("This is not an OpenSSH certificate. Pick the \"-cert.pub\" file that ssh-keygen -s created.");
 
         byte[] blob;
@@ -64,11 +69,19 @@ public sealed record SshCertificate(
             throw new SshCertificateException("The certificate is damaged (invalid base64).");
         }
 
+        var certificate = Read(blob);
+        return certificate.Type == parts[0] ? certificate : throw new SshCertificateException("The certificate type does not match its contents.");
+    }
+
+    /// <summary>Reads the certificate itself, as an SSH agent hands it out.</summary>
+    /// <exception cref="SshCertificateException">Not an OpenSSH certificate.</exception>
+    public static SshCertificate Read(byte[] blob)
+    {
         try
         {
             var reader = new SshReader(blob);
             var type = reader.String();
-            if (type != parts[0])
+            if (!KeyFieldCounts.TryGetValue(type, out var keyFields))
                 throw new SshCertificateException("The certificate type does not match its contents.");
             reader.Bytes(); // nonce
 
@@ -96,7 +109,10 @@ public sealed record SshCertificate(
             return new SshCertificate(type, kind, keyId, principals,
                 after == 0 ? null : DateTimeOffset.FromUnixTimeSeconds((long)Math.Min(after, 253402300799)),
                 before == ulong.MaxValue ? null : DateTimeOffset.FromUnixTimeSeconds((long)Math.Min(before, 253402300799)),
-                "SHA256:" + Convert.ToBase64String(SHA256.HashData(publicKey)).TrimEnd('='));
+                OpenSshKeyFile.Fingerprint(publicKey))
+            {
+                KeyType = baseType,
+            };
         }
         catch (Exception ex) when (ex is ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException)
         {

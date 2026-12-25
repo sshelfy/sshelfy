@@ -230,7 +230,7 @@ public sealed class SyncService
         return Items(content, hmacKey);
     }
 
-    /// <summary>Normalised items: device-only state (last connection, expanded groups, last snippet values) is left out.</summary>
+    /// <summary>Normalised items: device-only state (last connection, expanded groups, certificate files, last snippet values) is left out.</summary>
     private static Dictionary<string, Item> Items(BackupContent content, byte[] hmacKey)
     {
         var items = new Dictionary<string, Item>(StringComparer.Ordinal);
@@ -241,7 +241,7 @@ public sealed class SyncService
         foreach (var h in content.Hosts)
             Add($"host:{h.Host.Id:N}", h with { Host = h.Host with { LastConnectedAt = null } });
         foreach (var k in content.Keys)
-            Add($"key:{k.Profile.Id:N}", k);
+            Add($"key:{k.Profile.Id:N}", k with { Profile = k.Profile with { CertificatePath = null } });
         foreach (var s in content.Snippets)
             Add($"snippet:{s.Id:N}", s with { LastUsedAt = null, LastValues = null });
         return items;

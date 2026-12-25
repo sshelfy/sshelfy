@@ -114,6 +114,21 @@ public sealed class BackupTests : IDisposable
     }
 
     [Fact]
+    public async Task The_path_of_a_certificate_stays_on_this_computer()
+    {
+        var source = new Installation();
+        var pair = new SshKeyGenerator().Generate(SshKeyType.Ed25519, "deploy");
+        var key = await source.Catalog.ImportKeyAsync("deploy", pair.PrivateKey, null);
+        await source.Catalog.AttachCertificateAsync(key.Id, TestCertificates.For(pair.PublicKey, "ops"), @"C:\Users\me\.ssh\id-cert.pub");
+
+        var content = await source.Backup.CreateAsync(includeSecrets: true, includeSettings: false);
+
+        var profile = Assert.Single(content.Keys).Profile;
+        Assert.NotNull(profile.Certificate);
+        Assert.Null(profile.CertificatePath);
+    }
+
+    [Fact]
     public async Task Wrong_password_and_foreign_files_are_reported()
     {
         var source = await SampleAsync();

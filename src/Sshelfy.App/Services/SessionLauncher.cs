@@ -286,6 +286,10 @@ internal sealed class SessionLauncher : ISessionLauncher
             await File.WriteAllTextAsync(certificate, cert + "\n");
         else
             File.Delete(certificate);
+
+        // ssh.exe only says "Permission denied".
+        if (target.CertificateProblem is { } problem)
+            _status.Set(Loc.M(problem), StatusLevel.Error);
     }
 
     /// <summary>X11 windows only appear when an X server listens on the display; say so instead of failing silently.</summary>

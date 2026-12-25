@@ -9,7 +9,7 @@ namespace Sshelfy.Core.Tests;
 
 public sealed class SshCertificateTests
 {
-    private static readonly string SshKeygen = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh-keygen.exe");
+    internal static readonly string SshKeygen = Path.Combine(Environment.SystemDirectory, "OpenSSH", "ssh-keygen.exe");
 
     [Fact]
     public async Task Reads_a_certificate_signed_by_ssh_keygen_and_matches_it_to_the_key()
@@ -124,7 +124,7 @@ public sealed class SshCertificateTests
         Assert.Throws<SshCertificateException>(() => SshCertificate.Parse(line));
 
     /// <summary>Signs a public key with <paramref name="caKey"/>, or a throwaway CA, using the system ssh-keygen.</summary>
-    private static async Task<string> SignAsync(string publicKey, string keyId, string principals, string? caKey = null)
+    internal static async Task<string> SignAsync(string publicKey, string keyId, string principals, string? caKey = null)
     {
         var folder = Directory.CreateTempSubdirectory("sshelfy-cert-");
         try
