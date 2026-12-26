@@ -187,6 +187,27 @@ public sealed class InteractiveLoginTests
     }
 
     [Fact]
+    public async Task A_dialog_that_closes_after_the_connection_is_gone_does_no_harm()
+    {
+        await using var server = new FakeSshServer(async login =>
+        {
+            await login.AskAsync("", ("Code: ", false));
+            return FakeLoginResult.Accept;
+        });
+        using var tab = new CancellationTokenSource();
+        var prompt = new ScriptedPrompt(waitForever: true) { ClosesAfter = TimeSpan.FromMilliseconds(300) };
+
+        var connecting = ConnectAsync(Target(server), prompt, tab.Token);
+        await prompt.Asked.WaitAsync(TimeSpan.FromSeconds(5));
+        await tab.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => connecting);
+
+        // SSH.NET goes on with the answer on a thread of its own, where an exception ends the whole process.
+        await prompt.Closed.WaitAsync(TimeSpan.FromSeconds(5));
+        await Task.Delay(200);
+    }
+
+    [Fact]
     public async Task Closing_the_tab_ends_a_login_that_waits_for_the_user()
     {
         await using var server = new FakeSshServer(async login =>
@@ -382,6 +403,9 @@ public sealed class InteractiveLoginTests
 
         public Task Asked => _asked.Task;
 
+        /// <summary>What a real dialog needs to go away.</summary>
+        public TimeSpan ClosesAfter { get; init; }
+
         /// <summary>The dialog was told that the login is over.</summary>
         public Task Closed => _closed.Task;
 
@@ -399,6 +423,7 @@ public sealed class InteractiveLoginTests
             }
             catch (OperationCanceledException)
             {
+                await Task.Delay(ClosesAfter);
                 _closed.TrySetResult();
             }
 

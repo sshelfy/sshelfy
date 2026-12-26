@@ -222,6 +222,14 @@ internal sealed class InteractiveLogin : KeyboardInteractiveAuthenticationMethod
         });
     }
 
+    /// <summary>
+    /// Leaves the base class alone: its thread may still be on the way back from a dialog that closes only now, and
+    /// signalling the event that disposing takes away would end the whole app. The event is left to the garbage collector.
+    /// </summary>
+    protected override void Dispose(bool disposing)
+    {
+    }
+
     /// <summary>Why the login failed, when it is about what the server asked; null leaves it to the usual explanation.</summary>
     public Exception? Explain(Exception ex) => _endedBy switch
     {
