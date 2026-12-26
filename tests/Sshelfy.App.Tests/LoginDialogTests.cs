@@ -1,6 +1,10 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
+using Avalonia.Headless;
 using Avalonia.Headless.XUnit;
 using Avalonia.Input;
+using Sshelfy.App.Controls;
 using Sshelfy.App.Services;
 using Sshelfy.App.ViewModels;
 using Sshelfy.App.ViewModels.Dialogs;
@@ -15,7 +19,7 @@ namespace Sshelfy.App.Tests;
 /// <summary>Logins where the server asks: the dialog, the host setting, and what a session does when one fails.</summary>
 public sealed class LoginDialogTests
 {
-    private static LoginRequest Browser { get; } = new("tester@web.example", "Open https://sso.example.org/#start/abc and enter K7.", [], KeyWasRejected: false);
+    private static LoginRequest Browser { get; } = new("tester@web.example", "Open https://sso.example.org/#start/abc to log in.", [], KeyWasRejected: false);
 
     [AvaloniaFact]
     public async Task A_browser_login_opens_and_copies_the_link_and_closes_when_it_is_over()
@@ -26,16 +30,81 @@ public sealed class LoginDialogTests
         var window = UiHelpers.Show(new LoginDialogView { DataContext = dialog });
 
         Assert.Empty(browser.Opened);
-        window.Click(window.Find<Button>(b => b.Content is "Open in browser"));
-        window.Click(window.Find<Button>(b => b.Content is "Copy link"));
+        Assert.Equal("Finish logging in with your browser", dialog.Title);
+        Assert.DoesNotContain(window.FindAll<TextBlock>(), t => t.IsEffectivelyVisible && t.Text is "Your code" or "Full message from the server");
+        var open = window.Find<Button>(b => b.Content is "Open in browser");
+        var next = open.Background;
+        window.Click(open);
 
+        // The step is done: the button steps back, and the text says what sshelfy waits for.
+        Assert.Equal("Open the page again", open.Content);
+        Assert.NotEqual(next, open.Background);
+        Assert.Contains(window.FindAll<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "Waiting for the login in the browser");
         Assert.Equal(["https://sso.example.org/#start/abc"], browser.Opened);
+        Assert.Null(clipboard.Text);
+
+        var copy = window.Find<Button>(b => b.Content is "Copy link");
+        window.Click(copy);
         Assert.Equal("https://sso.example.org/#start/abc", clipboard.Text);
+        Assert.Equal("Copied", copy.Content);
         Assert.False(window.Find<Button>(b => b.Content is "Continue").IsEffectivelyVisible);
         Assert.False(dialog.Completion.IsCompleted);
 
         dialog.LoginOver();
         Assert.Empty(Assert.IsAssignableFrom<IReadOnlyList<string>>(await dialog.Completion));
+        window.Close();
+    }
+
+    [AvaloniaTheory]
+    [InlineData("K7", "Open in browser", null)]
+    [InlineData("FZAS-XNDN", "Copy the code and open the page", "FZAS-XNDN")]
+    [InlineData("ABCDEFGHIJ-KLMNOPQRST", "Copy the code and open the page", "ABCDEFGHIJ-KLMNOPQRST")]
+    public void The_code_stands_out_and_all_of_the_text_stays(string code, string button, string? copied)
+    {
+        const string Page = "https://sso.example.org/#start/abc";
+        var text = $"Open the following URL in your browser and provide the code \"{code}\" to login: {Page}";
+        var browser = new WebBrowser();
+        var clipboard = new Clipboard();
+        var dialog = new LoginDialogViewModel(new LoginRequest("tester@web.example", text, [], KeyWasRejected: false), browser, clipboard);
+        var window = UiHelpers.Show(new LoginDialogView { DataContext = dialog }, width: dialog.Width);
+
+        var shown = window.Find<SelectableTextBlock>(t => t.Text == code);
+        Assert.True(shown.IsEffectivelyVisible);
+        var (left, right) = (shown.TranslatePoint(default, window)!.Value.X, shown.TranslatePoint(new(shown.Bounds.Width, 0), window)!.Value.X);
+        Assert.InRange(left, 24, dialog.Width);
+        Assert.InRange(right, left, dialog.Width - 24);
+        var message = Assert.Single(window.FindAll<LinkTextBlock>(), t => t.IsEffectivelyVisible);
+        Assert.Equal(text, string.Concat(message.Inlines!.OfType<Run>().Select(r => r.Text)));
+
+        window.Click(window.Find<Button>(b => b.Content as string == button));
+        Assert.Equal([Page], browser.Opened);
+        Assert.Equal(copied, clipboard.Text);
+
+        // Opening it once more must not replace what the user copied since.
+        clipboard.Text = "mine";
+        window.Click(window.Find<Button>(b => b.Content is "Open the page again"));
+        Assert.Equal([Page, Page], browser.Opened);
+        Assert.Equal("mine", clipboard.Text);
+        window.Close();
+    }
+
+    [AvaloniaFact]
+    public void The_link_in_the_text_opens_the_page_only()
+    {
+        const string Page = "https://sso.example.org/";
+        var browser = new WebBrowser();
+        var clipboard = new Clipboard();
+        var dialog = new LoginDialogViewModel(new LoginRequest("tester@web.example", $"{Page} asks for the code ABCD-EFGH", [], KeyWasRejected: false), browser, clipboard);
+        var window = UiHelpers.Show(new LoginDialogView { DataContext = dialog }, width: dialog.Width);
+        var text = window.Find<LinkTextBlock>();
+        var link = text.TranslatePoint(text.TextLayout.HitTestTextPosition(Page.Length / 2).Center, window)!.Value;
+
+        window.MouseDown(link, MouseButton.Left);
+        window.MouseUp(link, MouseButton.Left);
+
+        Assert.Equal([Page], browser.Opened);
+        Assert.Null(clipboard.Text);
+        Assert.True(dialog.HasOpenedPage);
         window.Close();
     }
 
@@ -180,7 +249,7 @@ public sealed class LoginDialogTests
 
     private sealed class Clipboard : IClipboardService
     {
-        public string? Text { get; private set; }
+        public string? Text { get; set; }
 
         public Task SetTextAsync(string text)
         {

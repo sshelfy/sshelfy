@@ -9,8 +9,9 @@ All notable changes to sshelfy are listed here. The format follows
 
 - Logins where the server asks: one-time codes, and servers that send a link to log in with in the browser (OIDC or SAML,
   for example through Bifröst). sshelfy shows what the server says, opens or copies the link, and waits for as long as
-  the server does. It works in terminals and file tabs, through jump hosts, and after or instead of a key; the saved
-  password still answers the question for the password by itself.
+  the server does. A code the web page asks for is shown large, and a long one is copied when the page opens. It works
+  in terminals and file tabs, through jump hosts, and after or instead of a key; the saved password still answers the
+  question for the password by itself.
 - "Server asks" as a host's authentication: nothing is asked for before connecting. In the password question, an empty
   password does the same for one connection.
 

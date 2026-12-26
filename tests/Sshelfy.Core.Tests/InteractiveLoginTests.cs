@@ -318,6 +318,32 @@ public sealed class InteractiveLoginTests
     public void Password_questions_are_told_from_other_secrets(string prompt, bool expected) =>
         Assert.Equal(expected, ServerText.AsksForPassword(prompt));
 
+    [Theory]
+    [InlineData(BrowserText, "K7")]
+    [InlineData("Sign in with code \"FZAS-XNDN\": https://sso.example.org/device", "FZAS-XNDN")]
+    [InlineData("To sign in, open https://sso.example.org/device and enter the code ABCD12345 to authenticate.", "ABCD12345")]
+    [InlineData("Visit https://sso.example.org/device\n\nCode: WX\n", "WX")]
+    [InlineData("Otwórz https://sso.example.org i potwierdź kodem „H7”.", "H7")]
+    [InlineData("Your code is 123-456. Open https://sso.example.org. Enter the code 123-456 there.", "123-456")]
+    [InlineData("Open https://sso.example.org/?code=ABCDEF to log in.", null)]
+    [InlineData("Open https://sso.example.org and enter the code below.", null)]
+    [InlineData("Open https://sso.example.org, enter the code and click \"Next\".", null)]
+    [InlineData("Enter the code https://sso.example.org/ABCD shows you.", null)]
+    [InlineData("Code: AAAA for web, code: BBBB for db: https://sso.example.org", null)]
+    [InlineData("Error code: 4711. See https://help.example.org", null)]
+    [InlineData("Press 1 for a call. Code: ABCD", null)]
+    public void The_code_for_the_web_page_is_found_only_when_it_is_certain(string message, string? expected) =>
+        Assert.Equal(expected, LoginRequest.Create("tester@web", message, [], keyWasRejected: false).Code);
+
+    [Fact]
+    public void A_long_text_from_the_server_keeps_its_link()
+    {
+        var request = LoginRequest.Create("tester@web", new string('x', 8000) + "\nhttps://sso.example.org/", [], keyWasRejected: false);
+
+        Assert.Single(request.Links);
+        Assert.DoesNotContain('…', request.Message);
+    }
+
     [Fact]
     public void Text_in_front_of_a_question_is_shown_above_it()
     {
