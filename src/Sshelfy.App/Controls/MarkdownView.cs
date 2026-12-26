@@ -147,16 +147,16 @@ public sealed class MarkdownView : StackPanel
         return line;
     }
 
-    private MarkdownTextBlock RenderText(IReadOnlyList<MarkdownInline> inlines)
+    private LinkTextBlock RenderText(IReadOnlyList<MarkdownInline> inlines)
     {
-        var block = new MarkdownTextBlock { TextWrapping = TextWrapping.Wrap, OpenLink = OpenLink };
+        var block = new LinkTextBlock { TextWrapping = TextWrapping.Wrap, OpenLink = OpenLink };
         var offset = 0;
         foreach (var inline in inlines)
             block.Inlines!.Add(ToInline(inline, block, ref offset));
         return block;
     }
 
-    private Inline ToInline(MarkdownInline inline, MarkdownTextBlock block, ref int offset)
+    private Inline ToInline(MarkdownInline inline, LinkTextBlock block, ref int offset)
     {
         switch (inline)
         {
@@ -190,7 +190,7 @@ public sealed class MarkdownView : StackPanel
                         Bind(s, TextElement.ForegroundProperty, "Brush.Accent.Text");
                 });
                 if (isWeb)
-                    block.Links.Add(new MarkdownTextBlock.LinkRange(start, offset - start, uri!.AbsoluteUri));
+                    block.Links.Add(new LinkTextBlock.LinkRange(start, offset - start, uri!.AbsoluteUri));
                 return span;
             }
             default:
@@ -198,7 +198,7 @@ public sealed class MarkdownView : StackPanel
         }
     }
 
-    private Span MakeSpan(IReadOnlyList<MarkdownInline> content, MarkdownTextBlock block, ref int offset, Action<Span> style)
+    private Span MakeSpan(IReadOnlyList<MarkdownInline> content, LinkTextBlock block, ref int offset, Action<Span> style)
     {
         var span = new Span();
         style(span);
@@ -219,9 +219,12 @@ public sealed class MarkdownView : StackPanel
 }
 
 /// <summary>Selectable text whose link ranges open on a click (without dragging a selection) and show a hand.</summary>
-internal sealed class MarkdownTextBlock : SelectableTextBlock
+internal sealed class LinkTextBlock : SelectableTextBlock
 {
     private static readonly Cursor Hand = new(StandardCursorType.Hand);
+
+    /// <summary>Without a background only the letters themselves react to the mouse, not the space around them.</summary>
+    public LinkTextBlock() => Background = Brushes.Transparent;
 
     public sealed record LinkRange(int Start, int Length, string Url);
 

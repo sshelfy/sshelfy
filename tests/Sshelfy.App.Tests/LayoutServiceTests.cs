@@ -212,22 +212,4 @@ public sealed class LayoutServiceTests
 
         public Task OpenLocalAsync(LocalShellProfile profile) => Task.CompletedTask;
     }
-
-    private sealed class NoLogs : ISessionLogStore
-    {
-        public string Directory => Path.GetTempPath();
-
-        public Task<ISessionLogSink> CreateAsync(string hostName, SessionLogFormat format, bool encrypt, CancellationToken cancellationToken = default) =>
-            throw new NotSupportedException();
-
-        public IReadOnlyList<SessionLogInfo> List() => [];
-
-        public Task<string> ReadAllTextAsync(string filePath, CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
-
-        public int DeleteOlderThan(int retentionDays) => 0;
-
-        public void Delete(string filePath)
-        {
-        }
-    }
 }

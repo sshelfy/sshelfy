@@ -60,7 +60,15 @@ public interface ISshConnectionFactory
 public class SshConnectionFailedException(string message, Exception? inner = null) : Exception(message, inner);
 
 public sealed class SshAuthenticationFailedException(string message, Exception? inner = null)
-    : SshConnectionFailedException(message, inner);
+    : SshConnectionFailedException(message, inner)
+{
+    /// <summary>The server asked the user something, so asking for the saved password again would not help.</summary>
+    public bool UserTookPart { get; init; }
+}
+
+/// <summary>The user closed the server's question instead of answering it.</summary>
+public sealed class SshLoginCancelledException(Exception? inner = null)
+    : SshConnectionFailedException("Connection cancelled.", inner);
 
 public sealed class HostKeyRejectedException()
     : SshConnectionFailedException("The server's host key was not trusted.");

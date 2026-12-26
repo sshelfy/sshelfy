@@ -296,7 +296,9 @@ public sealed partial class TerminalTabViewModel : TabViewModel
             }
 
             _password = target.Password;
-            var connection = await _connections.ConnectAsync(target, token);
+
+            // Nobody may be there when a session comes back by itself, and a login page that pops up unasked is hard to trust.
+            var connection = await _connections.ConnectAsync(background ? target.WithoutQuestions() : target, token);
             token.ThrowIfCancellationRequested();
             _connection = connection;
             connection.Disconnected += OnConnectionLost;
@@ -345,13 +347,15 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         {
             // A rejected password is retried with a prompt once; keys and repeated failures stop here.
             _activity.Add(Sshelfy.Core.Activity.ActivityKind.LoginFailed, _host.DisplayName, ex.Message);
-            if (!background && !forcePasswordPrompt && _host.AuthMethod == AuthMethod.Password && !token.IsCancellationRequested)
+            if (!background && !forcePasswordPrompt && _host.UsesPassword && !ex.UserTookPart && !token.IsCancellationRequested)
             {
                 _password = null;
                 return await ConnectCoreAsync(forcePasswordPrompt: true, background: false);
             }
 
-            if (!background)
+            if (background)
+                _reconnectProblem = Loc.M(ex.Message);
+            else
                 Fail(Loc.M(ex.Message));
             return ConnectResult.Stopped;
         }
@@ -371,6 +375,9 @@ public sealed partial class TerminalTabViewModel : TabViewModel
     private static readonly int[] ReconnectDelays = [2, 5, 10, 20, 30];
     private const int MaxReconnectAttempts = 10;
     private CancellationTokenSource? _reconnectCts;
+
+    /// <summary>Why trying again would not help.</summary>
+    private string? _reconnectProblem;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(ShowSessionEnded))]
@@ -403,6 +410,7 @@ public sealed partial class TerminalTabViewModel : TabViewModel
         _reconnectCts = cts;
         var token = cts.Token;
         IsReconnecting = true;
+        _reconnectProblem = null;
         try
         {
             for (var attempt = 1; attempt <= MaxReconnectAttempts; attempt++)
@@ -420,6 +428,12 @@ public sealed partial class TerminalTabViewModel : TabViewModel
                     return;
                 if (result == ConnectResult.Connected)
                     return;
+
+                if (_reconnectProblem is not null)
+                {
+                    _status.Set(_reconnectProblem, StatusLevel.Error);
+                    return;
+                }
 
                 if (result == ConnectResult.Stopped)
                     break;
