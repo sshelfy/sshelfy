@@ -5,6 +5,10 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- sshelfy is in the [Microsoft Store](https://apps.microsoft.com/detail/9PHQBWCF7V76).
+
 ## [1.5.1] - 2026-12-28
 
 ### Changed

@@ -5,10 +5,13 @@
 A free, open-source SSH and SFTP client for Windows, Linux and macOS: terminal, file transfers and an
 encrypted vault in one app.
 
-**Download:** the latest version is on the [Releases](https://github.com/sshelfy/sshelfy/releases/latest) page.
+**Download:** get it from the [Microsoft Store](https://apps.microsoft.com/detail/9PHQBWCF7V76) on Windows, or take the
+latest version from the [Releases](https://github.com/sshelfy/sshelfy/releases/latest) page.
 
-- **Windows:** run `sshelfy-<version>-win-x64-setup.exe`, which installs sshelfy for your user (no administrator
-  rights, Start menu shortcut, uninstall from Installed apps), or download the portable
+- **Windows, Microsoft Store:** signed by Microsoft, so there is no SmartScreen warning, and the Store keeps it up to
+  date. A new version can take a few days longer to get there.
+- **Windows, from Releases:** run `sshelfy-<version>-win-x64-setup.exe`, which installs sshelfy for your user (no
+  administrator rights, Start menu shortcut, uninstall from Installed apps), or download the portable
   `sshelfy-<version>-win-x64.exe` (a single file, no .NET needed) or the `.zip`. Both update themselves from inside
   the app. The files are not code-signed yet, so Windows SmartScreen may say it "protected your PC": choose
   **More info → Run anyway**. You can compare the files with `SHA256SUMS.txt` from the same release.
