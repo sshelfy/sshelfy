@@ -12,11 +12,13 @@ public sealed class DataLocationTests
         try
         {
             Assert.Equal((null, false), DataLocation.Resolve(null, program));
+            Assert.Equal((@"C:\Users\me\.sshelfy", false), DataLocation.Resolve(null, program, storeFolder: @"C:\Users\me\.sshelfy"));
 
             var portable = Path.Combine(program, DataLocation.PortableFolderName);
             Directory.CreateDirectory(portable);
             Assert.Equal((portable, true), DataLocation.Resolve(null, program));
             Assert.Equal((@"D:\elsewhere", false), DataLocation.Resolve(@"D:\elsewhere", program));
+            Assert.Equal((@"D:\elsewhere", false), DataLocation.Resolve(@"D:\elsewhere", program, storeFolder: @"C:\Users\me\.sshelfy"));
         }
         finally
         {

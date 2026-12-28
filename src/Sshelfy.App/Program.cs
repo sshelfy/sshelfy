@@ -18,6 +18,22 @@ internal static class Program
         if (Services.SingleInstance.TryHandOff(pipeName, args))
             return;
 
+        if (Services.StorePackage.IsRunning && Services.DataLocation.Directory == Services.StoreData.Folder)
+        {
+            try
+            {
+                // While the question was open, another start may have been answered and be running by now.
+                if (Services.StoreData.OfferCopy(Services.DataLocation.Default, Services.StoreData.Folder, Services.StoreData.AskToCopy)
+                    && Services.SingleInstance.TryHandOff(pipeName, args))
+                    return;
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Services.StoreData.ShowCopyFailed(ex);
+                return;
+            }
+        }
+
         using var instance = new Services.SingleInstance(pipeName);
         var services = Bootstrapper.BuildServices();
         BuildAvaloniaApp(() => new App(services, args, instance)).StartWithClassicDesktopLifetime(args);
