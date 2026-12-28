@@ -5,6 +5,13 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- The Microsoft Store version (not in the Store yet) keeps its data in `.sshelfy` in your user folder, because Windows
+  deletes what a Store app creates in AppData when the app is uninstalled. When another copy of sshelfy already has data
+  on the computer, the first start offers to copy its hosts, vault and settings. The other versions keep their data
+  where it was.
+
 ## [1.5.0] - 2026-12-28
 
 ### Added
