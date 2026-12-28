@@ -5,6 +5,8 @@ All notable changes to sshelfy are listed here. The format follows
 
 ## [Unreleased]
 
+## [1.5.1] - 2026-12-28
+
 ### Changed
 
 - The Microsoft Store version (not in the Store yet) keeps its data in `.sshelfy` in your user folder, because Windows
@@ -278,7 +280,8 @@ First public release.
 - About dialog, daily check for new releases on GitHub (can be turned off), "Report a problem" with the version
   filled in.
 
-[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/sshelfy/sshelfy/compare/v1.5.1...HEAD
+[1.5.1]: https://github.com/sshelfy/sshelfy/compare/v1.5.0...v1.5.1
 [1.5.0]: https://github.com/sshelfy/sshelfy/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/sshelfy/sshelfy/compare/v1.3.2...v1.4.0
 [1.3.2]: https://github.com/sshelfy/sshelfy/compare/v1.3.1...v1.3.2
