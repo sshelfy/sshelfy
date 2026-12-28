@@ -91,6 +91,9 @@ public sealed partial class LocalizationTests
     [InlineData("The command before connecting failed (exit code 1): vpn: no route (code 7).", "Polecenie przed połączeniem nie powiodło się (kod wyjścia 1): vpn: no route (code 7).")]
     [InlineData("CPU 4%  ·  RAM 1.2/3.8 GB  ·  Disk 41%  ·  up 3d 4h", "CPU 4%  ·  RAM 1.2/3.8 GB  ·  Dysk 41%  ·  działa 3d 4h")]
     [InlineData("Load 0.42  ·  RAM 1.2/3.8 GB  ·  Disk 41%  ·  up 5m", "Obciążenie 0.42  ·  RAM 1.2/3.8 GB  ·  Dysk 41%  ·  działa 5m")]
+    [InlineData("Authentication failed for deploy@web. Check the username, password or key.", "Logowanie jako deploy@web nie powiodło się. Sprawdź nazwę użytkownika, hasło lub klucz.")]
+    [InlineData(@"Authentication failed for deploy@10.0.0.5. The certificate file C:\keys\id-cert.pub cannot be used: This certificate was issued for a different key.",
+        @"Logowanie jako deploy@10.0.0.5 nie powiodło się. Pliku certyfikatu C:\keys\id-cert.pub nie da się użyć: Ten certyfikat wydano dla innego klucza.")]
     [InlineData("Could not start bash: Permission denied.", "Nie udało się uruchomić bash: Permission denied.")]
     [InlineData("Could not attach the terminal: Bad file descriptor.", "Nie udało się podłączyć terminala: Bad file descriptor.")]
     [InlineData("Something only the server says", "Something only the server says")]

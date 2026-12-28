@@ -1,5 +1,4 @@
 using System.Buffers.Binary;
-using System.Security.Cryptography;
 using System.Text;
 using Sshelfy.Core.Ssh;
 
@@ -46,7 +45,7 @@ internal static class AgentProtocol
             var blob = r.ReadString();
             var comment = Encoding.UTF8.GetString(r.ReadString());
             var algorithm = Encoding.ASCII.GetString(new WireReader(blob).ReadString());
-            keys.Add(new AgentKey(algorithm, Fingerprint(blob), comment, blob));
+            keys.Add(AgentKey.Create(algorithm, blob, comment));
         }
 
         return keys;
@@ -72,8 +71,6 @@ internal static class AgentProtocol
         message.CopyTo(framed, 4);
         return framed;
     }
-
-    public static string Fingerprint(byte[] blob) => "SHA256:" + Convert.ToBase64String(SHA256.HashData(blob)).TrimEnd('=');
 }
 
 internal sealed class AgentException(string message, Exception? inner = null) : Exception(message, inner);

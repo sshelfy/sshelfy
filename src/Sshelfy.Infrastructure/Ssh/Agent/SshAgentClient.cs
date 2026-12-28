@@ -50,7 +50,9 @@ internal sealed class SshAgentClient : ISshAgentClient
             throw new SshConnectionFailedException($"{transport.Name} did not respond: {ex.Message}", ex);
         }
 
-        var selected = fingerprint is null ? keys : keys.Where(k => k.Fingerprint == fingerprint).ToList();
+        // Agents hold a key and its certificate side by side. The certificate goes first: a server that wants one does not
+        // know the key, and allows only a few attempts.
+        var selected = fingerprint is null ? keys : keys.Where(k => k.Matches(fingerprint)).OrderByDescending(k => k.IsCertificate).ToList();
         if (selected.Count == 0)
             throw new SshConnectionFailedException(fingerprint is null
                 ? $"{transport.Name} has no keys loaded."
@@ -96,14 +98,20 @@ internal sealed class SshAgentClient : ISshAgentClient
     /// <summary>One agent key, offered under each signature algorithm it supports.</summary>
     private sealed class AgentKeySource(IAgentTransport transport, AgentKey key) : IPrivateKeySource
     {
-        public IReadOnlyCollection<HostAlgorithm> HostKeyAlgorithms { get; } = key.Algorithm == "ssh-rsa"
-            ?
-            [
-                new AgentHostAlgorithm("rsa-sha2-512", transport, key, AgentProtocol.RsaSha2_512),
-                new AgentHostAlgorithm("rsa-sha2-256", transport, key, AgentProtocol.RsaSha2_256),
-                new AgentHostAlgorithm("ssh-rsa", transport, key, 0),
-            ]
-            : [new AgentHostAlgorithm(key.Algorithm, transport, key, 0)];
+        public IReadOnlyCollection<HostAlgorithm> HostKeyAlgorithms { get; } = key.Algorithm switch
+        {
+            "ssh-rsa" => Rsa(transport, key, string.Empty),
+            // Servers have refused the SHA-1 signatures of the plain name for years, with a certificate as well.
+            "ssh-rsa-cert-v01@openssh.com" => Rsa(transport, key, "-cert-v01@openssh.com"),
+            _ => [new AgentHostAlgorithm(key.Algorithm, transport, key, 0)],
+        };
+
+        private static HostAlgorithm[] Rsa(IAgentTransport transport, AgentKey key, string suffix) =>
+        [
+            new AgentHostAlgorithm("rsa-sha2-512" + suffix, transport, key, AgentProtocol.RsaSha2_512),
+            new AgentHostAlgorithm("rsa-sha2-256" + suffix, transport, key, AgentProtocol.RsaSha2_256),
+            new AgentHostAlgorithm("ssh-rsa" + suffix, transport, key, 0),
+        ];
     }
 
     /// <summary>Signs SSH authentication data by asking the agent; the private key never leaves it.</summary>

@@ -4,6 +4,7 @@ using System.Text;
 using Renci.SshNet;
 using Renci.SshNet.Security;
 using Sshelfy.Core.Hosts;
+using Sshelfy.Core.Security;
 using Sshelfy.Core.Ssh;
 using Sshelfy.Infrastructure.Ssh;
 using Sshelfy.Infrastructure.Ssh.Agent;
@@ -53,6 +54,74 @@ public sealed class SshAgentIntegrationTests
         using var _ = agent.Activate();
 
         await Assert.ThrowsAsync<SshAuthenticationFailedException>(() => new SshNetConnectionFactory(new TrustAll()).ConnectAsync(Target()));
+    }
+
+    [Fact]
+    public async Task A_certificate_is_known_by_its_key_and_stays_selected_when_renewed()
+    {
+        var key = new SshKeyGenerator().Generate(SshKeyType.Ed25519, "me");
+        var fingerprint = new SshKeyInspector().Inspect(key.PrivateKey, null, out _)!.Fingerprint;
+
+        foreach (var keyId in new[] { "monday", "tuesday" })
+        {
+            var certificate = TestCertificates.For(key.PublicKey, keyId);
+            using var agent = new FakeAgent((key.PrivateKey, null), (key.PrivateKey, certificate));
+            using var _ = agent.Activate();
+
+            var entries = (await new SshAgentClient().GetStatusAsync()).Keys;
+            Assert.Equal([fingerprint, fingerprint], entries.Select(k => k.Fingerprint));
+            Assert.Equal([false, true], entries.Select(k => k.IsCertificate));
+            Assert.All(entries, k => Assert.Equal("ssh-ed25519", k.KeyType));
+
+            // Certificate first, then the key alone.
+            var offered = SshAgentClient.CreateKeySources(fingerprint).SelectMany(s => s.HostKeyAlgorithms).Select(a => a.Name);
+            Assert.Equal(["ssh-ed25519-cert-v01@openssh.com", "ssh-ed25519"], offered);
+
+            // What versions up to 1.4.0 saved for a certificate: only this very certificate.
+            var old = OpenSshKeyFile.Fingerprint(Convert.FromBase64String(certificate.Split(' ')[1]));
+            Assert.Equal("ssh-ed25519-cert-v01@openssh.com", Assert.Single(Assert.Single(SshAgentClient.CreateKeySources(old)).HostKeyAlgorithms).Name);
+        }
+    }
+
+    [Fact]
+    public void Rsa_certificates_are_signed_with_sha2()
+    {
+        var key = new SshKeyGenerator().Generate(SshKeyType.Rsa4096, "me");
+        using var agent = new FakeAgent((key.PrivateKey, TestCertificates.For(key.PublicKey, "ops")));
+        using var _ = agent.Activate();
+
+        var algorithms = Assert.Single(SshAgentClient.CreateKeySources(null)).HostKeyAlgorithms.ToList();
+
+        Assert.Equal(["rsa-sha2-512-cert-v01@openssh.com", "rsa-sha2-256-cert-v01@openssh.com", "ssh-rsa-cert-v01@openssh.com"], algorithms.Select(a => a.Name));
+        Assert.Equal(["rsa-sha2-512", "rsa-sha2-256", "ssh-rsa"], algorithms.Select(a => Encoding.ASCII.GetString(new WireReader(a.Sign([1, 2, 3])).ReadString())));
+    }
+
+    /// <summary>Needs SSHELFY_TEST_CA, see <see cref="SshCertificateTests"/>. Only the certificates are trusted, not the keys.</summary>
+    [SshTheory]
+    [InlineData(SshKeyType.Ed25519)]
+    [InlineData(SshKeyType.Rsa4096)]
+    public async Task Certificates_from_the_agent_log_in_also_after_a_renewal(SshKeyType type)
+    {
+        var caKey = Environment.GetEnvironmentVariable("SSHELFY_TEST_CA");
+        if (string.IsNullOrEmpty(caKey) || !File.Exists(SshCertificateTests.SshKeygen))
+            return;
+
+        var key = new SshKeyGenerator().Generate(type, "agent-cert");
+        var target = Target() with { AgentKeyFingerprint = new SshKeyInspector().Inspect(key.PrivateKey, null, out _)!.Fingerprint };
+        var factory = new SshNetConnectionFactory(new TrustAll());
+
+        using (var agent = new FakeAgent((key.PrivateKey, null)))
+        using (agent.Activate())
+            await Assert.ThrowsAsync<SshAuthenticationFailedException>(() => factory.ConnectAsync(target));
+
+        foreach (var keyId in new[] { "monday", "tuesday" })
+        {
+            var certificate = await SshCertificateTests.SignAsync(key.PublicKey, keyId, target.Username, caKey);
+            using var agent = new FakeAgent((key.PrivateKey, null), (key.PrivateKey, certificate));
+            using var _ = agent.Activate();
+            await using var connection = await factory.ConnectAsync(target);
+            Assert.True(connection.IsConnected);
+        }
     }
 
     /// <summary>Real Pageant with tests/Fixtures/test_ed25519 loaded (as .ppk); opt-in via SSHELFY_TEST_PAGEANT=1.</summary>
@@ -118,20 +187,27 @@ public sealed class SshAgentIntegrationTests
         public void Dispose() => Environment.SetEnvironmentVariable(_name, _previous);
     }
 
-    /// <summary>Minimal SSH agent: answers identity and sign requests with one key.</summary>
+    /// <summary>Minimal SSH agent: answers identity and sign requests with its keys and certificates.</summary>
     private sealed class FakeAgent : IDisposable
     {
         private readonly string _pipeName = "sshelfy-agent-" + Guid.NewGuid().ToString("N")[..8]; // Unix domain socket paths are limited to 104 characters on macOS
         private readonly CancellationTokenSource _cts = new();
-        private readonly PrivateKeyFile _keyFile;
-        private readonly HostAlgorithm _algorithm;
+        private readonly List<(byte[] Blob, PrivateKeyFile KeyFile)> _identities;
         private readonly Task _loop;
         private int _signCount;
 
         public FakeAgent(string keyPath)
+            : this((File.ReadAllText(keyPath), null))
         {
-            _keyFile = new PrivateKeyFile(keyPath);
-            _algorithm = _keyFile.HostKeyAlgorithms.First();
+        }
+
+        public FakeAgent(params (string PrivateKey, string? Certificate)[] identities)
+        {
+            _identities = identities.Select(i =>
+            {
+                var keyFile = new PrivateKeyFile(new MemoryStream(Encoding.UTF8.GetBytes(i.PrivateKey)));
+                return (i.Certificate is { } line ? Convert.FromBase64String(line.Split(' ')[1]) : keyFile.HostKeyAlgorithms.First().Data, keyFile);
+            }).ToList();
             _loop = Task.Run(ServeAsync);
         }
 
@@ -150,7 +226,8 @@ public sealed class SshAgentIntegrationTests
             {
             }
 
-            _keyFile.Dispose();
+            foreach (var (_, keyFile) in _identities)
+                keyFile.Dispose();
         }
 
         private async Task ServeAsync()
@@ -180,20 +257,32 @@ public sealed class SshAgentIntegrationTests
             if (request[0] == AgentProtocol.RequestIdentities)
             {
                 w.WriteByte(AgentProtocol.IdentitiesAnswer);
-                w.WriteUInt32(1);
-                w.WriteString(_algorithm.Data);
-                w.WriteString(Encoding.UTF8.GetBytes("fake-agent-key"));
+                w.WriteUInt32((uint)_identities.Count);
+                foreach (var (blob, _) in _identities)
+                {
+                    w.WriteString(blob);
+                    w.WriteString(Encoding.UTF8.GetBytes("fake-agent-key"));
+                }
+
                 return w.ToArray();
             }
 
             if (request[0] == AgentProtocol.SignRequest)
             {
                 var r = new WireReader(request.AsSpan(1));
-                r.ReadString(); // key blob
+                var blob = r.ReadString();
                 var data = r.ReadString();
+                var flags = r.ReadUInt32();
+                var algorithms = _identities.First(i => i.Blob.AsSpan().SequenceEqual(blob)).KeyFile.HostKeyAlgorithms;
+                var algorithm = algorithms.FirstOrDefault(a => a.Name == flags switch
+                {
+                    AgentProtocol.RsaSha2_512 => "rsa-sha2-512",
+                    AgentProtocol.RsaSha2_256 => "rsa-sha2-256",
+                    _ => "ssh-rsa",
+                }) ?? algorithms.First();
                 Interlocked.Increment(ref _signCount);
                 w.WriteByte(AgentProtocol.SignResponse);
-                w.WriteString(_algorithm.Sign(data));
+                w.WriteString(algorithm.Sign(data));
                 return w.ToArray();
             }
 

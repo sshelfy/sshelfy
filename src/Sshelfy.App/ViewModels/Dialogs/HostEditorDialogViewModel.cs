@@ -308,8 +308,17 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         var previous = SelectedAgentKey?.Fingerprint ?? _agentFingerprint;
         AgentKeys.Clear();
         AgentKeys.Add(new AgentKeyOption(null, Loc.T("Any key from the agent"), string.Empty));
-        foreach (var key in status.Keys)
-            AgentKeys.Add(new AgentKeyOption(key.Fingerprint, string.IsNullOrWhiteSpace(key.Comment) ? key.Algorithm : key.Comment, key.Algorithm));
+        // A key and its certificate are two entries in the agent, but one choice here: they log in together.
+        var keys = status.Keys.GroupBy(k => k.Fingerprint).ToList();
+        foreach (var entries in keys)
+        {
+            var key = entries.FirstOrDefault(k => !k.IsCertificate) ?? entries.First();
+            var detail = entries.Any(k => k.IsCertificate) ? Loc.F("{0} with a certificate", key.KeyType) : key.KeyType;
+            AgentKeys.Add(new AgentKeyOption(key.Fingerprint, string.IsNullOrWhiteSpace(key.Comment) ? key.KeyType : key.Comment, detail));
+        }
+
+        if (previous is not null)
+            previous = status.Keys.FirstOrDefault(k => k.Matches(previous))?.Fingerprint ?? previous;
 
         // A pinned key that is not loaded right now stays selected, so saving keeps it.
         if (previous is not null && AgentKeys.All(k => k.Fingerprint != previous))
@@ -317,7 +326,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         SelectedAgentKey = AgentKeys.FirstOrDefault(k => k.Fingerprint == previous) ?? AgentKeys[0];
 
         AgentStatus = status.IsAvailable
-            ? status.Keys.Count == 1 ? Loc.F("{0} · 1 key loaded", Loc.M(status.Source)) : Loc.F("{0} · {1} keys loaded", Loc.M(status.Source), status.Keys.Count)
+            ? keys.Count == 1 ? Loc.F("{0} · 1 key loaded", Loc.M(status.Source)) : Loc.F("{0} · {1} keys loaded", Loc.M(status.Source), keys.Count)
             : Loc.M(status.Error) ?? Loc.T("No SSH agent found.");
     }
 
@@ -327,6 +336,26 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     public partial SshKeyProfile? SelectedKey { get; set; }
 
     public bool HasCertificate => SelectedKey?.Certificate is not null;
+
+    /// <summary>The certificate as the next connection finds it; null until it has been read.</summary>
+    private CurrentCertificate? _certificate;
+
+    partial void OnSelectedKeyChanged(SshKeyProfile? value)
+    {
+        _certificate = null;
+        if (value?.Certificate is not null)
+            _ = ReadCertificateAsync(value);
+    }
+
+    private async Task ReadCertificateAsync(SshKeyProfile key)
+    {
+        var certificate = await CurrentCertificate.ReadAsync(key, DateTimeOffset.UtcNow);
+        if (SelectedKey != key)
+            return;
+        _certificate = certificate;
+        OnPropertyChanged(nameof(KeyDetail));
+        OnPropertyChanged(nameof(HasKeyDetail));
+    }
 
     /// <summary>The key's certificate, or a note that a security key runs through OpenSSH.</summary>
     public string? KeyDetail
@@ -338,19 +367,23 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             var parts = new List<string>();
             if (key.IsSecurityKey)
                 parts.Add(Loc.T("FIDO2 security key: terminal sessions run in the Windows OpenSSH client, which asks you to touch the key."));
-            if (key.Certificate is { } certificate)
-            {
-                try
-                {
-                    parts.Add(Loc.M(SshCertificate.Parse(certificate).Summary(DateTimeOffset.Now)));
-                }
-                catch (SshCertificateException ex)
-                {
-                    parts.Add(Loc.M(ex.Message));
-                }
-            }
+            if (_certificate is not { } certificate)
+                return parts.Count == 0 ? null : parts[0];
 
-            return parts.Count == 0 ? null : string.Join("\n", parts);
+            if (certificate.Details is { } details)
+                parts.Add(Loc.M(details.Summary(DateTimeOffset.Now)));
+            // The summary already says when a certificate expired.
+            if (certificate.Problem is { } problem && !(certificate.IsReadable && certificate.Details?.IsExpired(DateTimeOffset.Now) == true))
+                parts.Add(Loc.M(problem));
+            if (!certificate.IsReadable)
+                return string.Join("\n", parts);
+
+            if (key.CertificatePath is { } path)
+                parts.Add(Loc.F("Read from {0} for every connection", path));
+            else
+                parts.Add(Loc.T("This is a stored copy. If the certificate gets renewed, remove it and attach the file again: it is then read for every connection."));
+
+            return string.Join("\n", parts);
         }
     }
 
@@ -370,7 +403,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
 
         try
         {
-            await _catalog.AttachCertificateAsync(key.Id, await File.ReadAllTextAsync(files[0]));
+            await _catalog.AttachCertificateAsync(key.Id, await File.ReadAllTextAsync(files[0]), files[0]);
             ReplaceKey(key);
             Error = null;
         }

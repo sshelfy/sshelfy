@@ -157,6 +157,12 @@ public sealed record SshKeyProfile
     /// <summary>An OpenSSH certificate for this key ("-cert.pub" line), presented when logging in.</summary>
     public string? Certificate { get; init; }
 
+    /// <summary>
+    /// The file <see cref="Certificate"/> came from; it is read again for every connection, so a renewed certificate is
+    /// used at once. Belongs to this computer: neither backups nor sync carry it.
+    /// </summary>
+    public string? CertificatePath { get; init; }
+
     /// <summary>A FIDO2 key (ed25519-sk, ecdsa-sk): sessions run in the system OpenSSH client, which talks to the authenticator.</summary>
     [System.Text.Json.Serialization.JsonIgnore]
     public bool IsSecurityKey => Security.OpenSshKeyFile.IsSecurityKey(Algorithm);
@@ -196,6 +202,9 @@ public sealed record ConnectionTarget
 
     /// <summary>OpenSSH certificate for <see cref="PrivateKey"/>, if the key has one.</summary>
     public string? Certificate { get; init; }
+
+    /// <summary>What is wrong with the certificate, to explain a rejected login; null when nothing is.</summary>
+    public string? CertificateProblem { get; init; }
 
     /// <summary>Authenticate with keys from the SSH agent.</summary>
     public bool UseAgent { get; init; }

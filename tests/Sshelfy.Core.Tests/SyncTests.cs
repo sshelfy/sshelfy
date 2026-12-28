@@ -97,6 +97,30 @@ public sealed class SyncTests : IDisposable
     }
 
     [Fact]
+    public async Task Each_device_has_its_own_certificate_file()
+    {
+        var pair = new SshKeyGenerator().Generate(SshKeyType.Ed25519, "deploy");
+        var certificate = TestCertificates.For(pair.PublicKey, "ops");
+        var a = new Device();
+        var key = await a.Catalog.ImportKeyAsync("deploy", pair.PrivateKey, null);
+        await a.Catalog.AttachCertificateAsync(key.Id, certificate, "/a/id-cert.pub");
+        await a.Sync.SyncAsync(_folder, Password);
+
+        var b = new Device();
+        await b.Sync.SyncAsync(_folder, Password);
+        Assert.Equal((certificate, null), (b.Catalog.FindKey(key.Id)!.Certificate, b.Catalog.FindKey(key.Id)!.CertificatePath));
+
+        // Pointing to a file of its own is not a change for the others, and what they send keeps it.
+        await b.Catalog.AttachCertificateAsync(key.Id, certificate, "/b/id-cert.pub");
+        Assert.True((await b.Sync.SyncAsync(_folder, Password)).NothingChanged);
+        var renewed = TestCertificates.For(pair.PublicKey, "renewed");
+        await a.Catalog.AttachCertificateAsync(key.Id, renewed, "/a/id-cert.pub");
+        await a.Sync.SyncAsync(_folder, Password);
+        await b.Sync.SyncAsync(_folder, Password);
+        Assert.Equal((renewed, "/b/id-cert.pub"), (b.Catalog.FindKey(key.Id)!.Certificate, b.Catalog.FindKey(key.Id)!.CertificatePath));
+    }
+
+    [Fact]
     public async Task Edits_and_deletions_travel_both_ways()
     {
         var (a, b) = await TwoSyncedDevicesAsync();

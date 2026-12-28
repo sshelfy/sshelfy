@@ -42,7 +42,7 @@ public sealed class BackupService
             foreach (var key in _catalog.Keys)
             {
                 if (await _vault.GetAsync(SecretKeys.KeyMaterial(key.Id)) is { } material)
-                    keys.Add(new BackupKey(key, material, await _vault.GetAsync(SecretKeys.KeyPassphrase(key.Id))));
+                    keys.Add(new BackupKey(key with { CertificatePath = null }, material, await _vault.GetAsync(SecretKeys.KeyPassphrase(key.Id))));
             }
         }
 

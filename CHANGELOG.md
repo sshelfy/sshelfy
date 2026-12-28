@@ -14,15 +14,25 @@ All notable changes to sshelfy are listed here. The format follows
   question for the password by itself.
 - "Server asks" as a host's authentication: nothing is asked for before connecting. In the password question, an empty
   password does the same for one connection.
+- Short-lived SSH certificates: sshelfy remembers the file a certificate was attached from and reads it again for every
+  connection, so a certificate that another tool renewed is used at once. The host editor shows the file. When it is
+  missing, damaged or for another key, the last attached copy is used, and a rejected login says what is wrong with the
+  certificate, also when it has expired. Certificates attached before this version are copies: remove them and attach the
+  file again. The path stays on this computer; it is not part of backups or sync.
 
 ### Changed
 
 - When a lost session comes back by itself and the server wants more than the saved login, sshelfy stops trying and says
   so, instead of opening a question nobody asked for.
+- A key and its certificate in the SSH agent are one entry in the host editor. The certificate is offered to the server
+  first, then the key.
 
 ### Fixed
 
 - A one-time code asked for after the password was answered with the password, so such logins always failed.
+- RSA certificates from the SSH agent were offered with SHA-1 signatures, which servers have refused for years.
+- A host set to a certificate from the SSH agent could not connect any more after the certificate was renewed. Hosts saved
+  that way keep working until the next renewal; choose the key once more to make it last.
 
 ## [1.4.0] - 2026-12-23
 

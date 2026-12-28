@@ -87,7 +87,9 @@ internal sealed class SshNetConnectionFactory : ISshConnectionFactory
         _ when hostKeyRejected => new HostKeyRejectedException(),
         OperationCanceledException or SshConnectionFailedException => ex,
         SshAuthenticationException => new SshAuthenticationFailedException(
-            $"Authentication failed for {target.Username}@{target.Address}. Check the username, password or key.", ex),
+            target.CertificateProblem is { } problem
+                ? $"Authentication failed for {target.Username}@{target.Address}. {problem}"
+                : $"Authentication failed for {target.Username}@{target.Address}. Check the username, password or key.", ex),
         SshOperationTimeoutException => new SshConnectionFailedException($"Timed out connecting to {target.Address}:{target.Port}.", ex),
         SocketException socket => new SshConnectionFailedException(socket.SocketErrorCode switch
         {

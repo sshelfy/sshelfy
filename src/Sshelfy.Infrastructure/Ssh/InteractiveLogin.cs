@@ -117,7 +117,8 @@ internal sealed class InteractiveLogin : KeyboardInteractiveAuthenticationMethod
         }
 
         var open = e.Prompts.Where(p => p.Response is null).OrderBy(p => p.Id).ToList();
-        var request = LoginRequest.Create(_target.Endpoint, e.Instruction, open.Select(p => (p.Request, p.IsEchoed)), KeyWasRejected);
+        var request = LoginRequest.Create(_target.Endpoint, e.Instruction, open.Select(p => (p.Request, p.IsEchoed)), KeyWasRejected)
+            with { CertificateProblem = KeyWasRejected ? _target.CertificateProblem : null };
         if (open.Count > 0)
             AskUser(request, open, loginOver);
         else if (e.Prompts.Count == 0 && request.Message.Length > 0)

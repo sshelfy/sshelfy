@@ -53,6 +53,8 @@
                     <TextBlock Classes="small secondary" TextWrapping="Wrap" Text="{Binding Endpoint}" />
                     <TextBlock Classes="secondary" TextWrapping="Wrap" IsVisible="{Binding KeyWasRejected}"
                                Text="{l:Tr 'The server did not accept your key and offers another way to log in.'}" />
+                    <TextBlock TextWrapping="Wrap" Text="{Binding CertificateProblem}"
+                               IsVisible="{Binding CertificateProblem, Converter={x:Static ObjectConverters.IsNotNull}}" />
                 </StackPanel>
 
                 <!-- What the eye looks for when it comes back from the browser. -->

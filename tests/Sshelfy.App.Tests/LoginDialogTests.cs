@@ -111,7 +111,10 @@ public sealed class LoginDialogTests
     [AvaloniaFact]
     public async Task Answers_are_typed_and_sent_with_enter()
     {
-        var request = new LoginRequest("tester@web.example", string.Empty, [new("Token", IsSecret: false), new("PIN", IsSecret: true)], KeyWasRejected: true);
+        var request = new LoginRequest("tester@web.example", string.Empty, [new("Token", IsSecret: false), new("PIN", IsSecret: true)], KeyWasRejected: true)
+        {
+            CertificateProblem = "The certificate expired on 2026-12-24 08:00.",
+        };
         var dialog = new LoginDialogViewModel(request, new NoShell(), new NoClipboard());
         var window = UiHelpers.Show(new LoginDialogView { DataContext = dialog });
         await UiHelpers.SettleAsync();
@@ -121,6 +124,7 @@ public sealed class LoginDialogTests
         Assert.Equal('\0', boxes[0].PasswordChar);
         Assert.Equal('•', boxes[1].PasswordChar);
         Assert.Contains(window.FindAll<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == "The server did not accept your key and offers another way to log in.");
+        Assert.Contains(window.FindAll<TextBlock>(), t => t.IsEffectivelyVisible && t.Text == request.CertificateProblem);
         window.Type(boxes[0], "T1");
         window.Type(boxes[1], "9999");
         window.Press(Key.Enter, physical: PhysicalKey.Enter);
