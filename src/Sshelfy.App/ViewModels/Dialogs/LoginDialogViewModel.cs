@@ -91,6 +91,7 @@ public sealed partial class LoginDialogViewModel : DialogViewModel<IReadOnlyList
         Endpoint = request.Endpoint;
         Message = request.Message;
         KeyWasRejected = request.KeyWasRejected;
+        CertificateProblem = Loc.M(request.CertificateProblem);
         Code = request.Code;
         var codeToPaste = IsShortCode ? null : Code;
         Links = [.. request.Links.Select(link => new LoginLinkViewModel(link, request.Links.Count == 1, codeToPaste, shell, clipboard, () => HasOpenedPage = true))];
@@ -116,6 +117,9 @@ public sealed partial class LoginDialogViewModel : DialogViewModel<IReadOnlyList
     public bool IsMessageFirst => Message.Length > 0 && !HasCode;
 
     public bool KeyWasRejected { get; }
+
+    /// <summary>Why the server probably did not accept the key; renewing the certificate is then better than answering.</summary>
+    public string? CertificateProblem { get; }
 
     public IReadOnlyList<LoginLinkViewModel> Links { get; }
 

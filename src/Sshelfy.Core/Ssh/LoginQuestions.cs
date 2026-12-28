@@ -20,6 +20,9 @@ public sealed record LoginRequest(string Endpoint, string Message, IReadOnlyList
     /// <summary>Web pages mentioned in <see cref="Message"/>.</summary>
     public IReadOnlyList<Uri> Links { get; } = ServerText.FindLinks(Message);
 
+    /// <summary>What is wrong with the certificate of the rejected key, such as that it expired; null when nothing is known.</summary>
+    public string? CertificateProblem { get; init; }
+
     /// <summary>The code the web page asks for, when <see cref="Message"/> clearly has one.</summary>
     public string? Code { get; } = ServerText.FindLinks(Message).Count > 0 ? ServerText.FindCode(Message) : null;
 

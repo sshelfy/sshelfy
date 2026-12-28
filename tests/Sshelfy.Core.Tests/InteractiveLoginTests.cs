@@ -143,6 +143,24 @@ public sealed class InteractiveLoginTests
     }
 
     [Fact]
+    public async Task An_expired_certificate_is_named_in_the_question_and_after_cancelling_it()
+    {
+        const string Problem = "The certificate expired on 2026-12-24 08:00.";
+        await using var server = new FakeSshServer(async login =>
+        {
+            await login.AskAsync("", ("Password: ", false));
+            return FakeLoginResult.Refuse;
+        });
+        var prompt = new ScriptedPrompt((string[]?)null);
+
+        var ex = await Assert.ThrowsAsync<SshAuthenticationFailedException>(
+            () => ConnectAsync(Target(server, key: TestKey) with { CertificateProblem = Problem }, prompt));
+
+        Assert.Equal(Problem, Assert.Single(prompt.Requests).CertificateProblem);
+        Assert.EndsWith(Problem, ex.Message);
+    }
+
+    [Fact]
     public async Task Cancelling_a_question_ends_the_login()
     {
         await using var server = new FakeSshServer(async login =>
