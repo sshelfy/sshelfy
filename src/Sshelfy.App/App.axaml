@@ -77,6 +77,9 @@
         <DataTemplate DataType="dialogs:HostKeyDialogViewModel">
             <dviews:HostKeyDialogView />
         </DataTemplate>
+        <DataTemplate DataType="dialogs:LoginDialogViewModel">
+            <dviews:LoginDialogView />
+        </DataTemplate>
         <DataTemplate DataType="dialogs:CredentialPromptDialogViewModel">
             <dviews:CredentialPromptDialogView />
         </DataTemplate>

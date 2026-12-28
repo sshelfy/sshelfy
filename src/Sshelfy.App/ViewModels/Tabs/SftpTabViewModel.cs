@@ -346,7 +346,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
             }
 
             _password = target.Password;
-            _session = await _sessions.ConnectAsync(target);
+            _session = await _sessions.ConnectAsync(target, _closed.Token);
             _session.Disconnected += (_, message) => Dispatcher.UIThread.Post(() =>
             {
                 if (State == SessionState.Connected)
@@ -368,7 +368,7 @@ public sealed partial class SftpTabViewModel : TabViewModel
         {
             // The tab closed while connecting.
         }
-        catch (SshAuthenticationFailedException) when (!forcePasswordPrompt && _host.AuthMethod == AuthMethod.Password)
+        catch (SshAuthenticationFailedException ex) when (!forcePasswordPrompt && _host.UsesPassword && !ex.UserTookPart)
         {
             // Saved password rejected: ask once, like the terminal does.
             await ConnectAsync(forcePasswordPrompt: true);

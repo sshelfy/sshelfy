@@ -26,12 +26,13 @@ internal static class SshNetConnector
             methods.Add("key");
         if (!string.IsNullOrEmpty(target.Password))
             methods.Add("password");
-        return methods.Count == 0 ? "none" : string.Join(", ", methods);
+        return methods.Count == 0 ? "what the server asks" : string.Join(", ", methods);
     }
 
     public static async Task<(TClient Client, JumpChain? Chain)> ConnectAsync<TClient>(
         ConnectionTarget target,
         IHostKeyVerifier hostKeys,
+        ILoginPrompt? login,
         Func<ConnectionInfo, TClient> createClient,
         CancellationToken cancellationToken,
         ILogger? logger = null)
@@ -52,11 +53,11 @@ internal static class SshNetConnector
                 if (target.Via is { } via && chain is not { IsConnected: true })
                 {
                     chain?.Dispose();
-                    chain = await JumpChain.OpenAsync(via, target, hostKeys, cancellationToken, logger).ConfigureAwait(false);
+                    chain = await JumpChain.OpenAsync(via, target, hostKeys, login, cancellationToken, logger).ConfigureAwait(false);
                 }
 
                 var hostKey = new HostKeyCheck(target, hostKeys, trustedFingerprint, cancellationToken);
-                if (await ConnectOnceAsync(target, chain, hostKey, createClient, cancellationToken, logger).ConfigureAwait(false) is { } client)
+                if (await ConnectOnceAsync(target, chain, hostKey, login, createClient, cancellationToken, logger).ConfigureAwait(false) is { } client)
                     return (client, chain);
 
                 logger?.LogInformation("Closed the connection to {Host}:{Port} while the host key question is open", target.Address, target.Port);
@@ -77,6 +78,7 @@ internal static class SshNetConnector
         ConnectionTarget target,
         JumpChain? chain,
         HostKeyCheck hostKey,
+        ILoginPrompt? login,
         Func<ConnectionInfo, TClient> createClient,
         CancellationToken cancellationToken,
         ILogger? logger)
@@ -91,7 +93,8 @@ internal static class SshNetConnector
             chain.LastError = null; // closing an earlier attempt may have left one behind
         }
 
-        var connectionInfo = SshNetConnectionFactory.CreateConnectionInfo(target, host, port, direct: chain is null);
+        var questions = new InteractiveLogin(target, login, logger, cancellationToken);
+        var connectionInfo = SshNetConnectionFactory.CreateConnectionInfo(target, host, port, direct: chain is null, questions);
         var client = createClient(connectionInfo);
         hostKey.Attach(client);
 
@@ -110,20 +113,21 @@ internal static class SshNetConnector
                 return null;
 
             logger?.LogWarning("Connection to {Host}:{Port} failed: {Error} ({Type})", target.Address, target.Port, ex.Message, ex.GetType().Name);
-            var translated = SshNetConnectionFactory.Translate(ex, target, hostKey.IsRejected);
+            var translated = SshNetConnectionFactory.Translate(questions.Explain(ex) ?? ex, target, hostKey.IsRejected);
             if (chain is null)
                 throw translated;
 
             // A failing hop tunnel surfaces as a vague handshake error; its own error event may
             // arrive a moment later, so give it a short chance before reporting.
             var tunnelError = chain.LastError;
-            for (var i = 0; tunnelError is null && i < 10 && translated is not (SshAuthenticationFailedException or HostKeyRejectedException); i++)
+            var isAboutLogin = translated is SshAuthenticationFailedException or SshLoginCancelledException or HostKeyRejectedException;
+            for (var i = 0; tunnelError is null && i < 10 && !isAboutLogin; i++)
             {
                 await Task.Delay(50, CancellationToken.None).ConfigureAwait(false);
                 tunnelError = chain.LastError;
             }
 
-            if (translated is SshAuthenticationFailedException or HostKeyRejectedException or OperationCanceledException)
+            if (isAboutLogin || translated is OperationCanceledException)
                 throw translated;
 
             var reason = tunnelError ?? translated.Message;
@@ -250,7 +254,7 @@ internal sealed class JumpChain : IDisposable
     /// <summary>Last error reported by the hop tunnel (e.g. destination unreachable, forwarding disabled).</summary>
     public string? LastError { get; set; }
 
-    public static async Task<JumpChain> OpenAsync(ConnectionTarget via, ConnectionTarget destination, IHostKeyVerifier hostKeys, CancellationToken cancellationToken, ILogger? logger = null)
+    public static async Task<JumpChain> OpenAsync(ConnectionTarget via, ConnectionTarget destination, IHostKeyVerifier hostKeys, ILoginPrompt? login, CancellationToken cancellationToken, ILogger? logger = null)
     {
         SshClient jump;
         JumpChain? inner;
@@ -259,11 +263,12 @@ internal sealed class JumpChain : IDisposable
             (jump, inner) = await SshNetConnector.ConnectAsync(
                 via,
                 hostKeys,
+                login,
                 info => new SshClient(info) { KeepAliveInterval = via.KeepAliveInterval },
                 cancellationToken,
                 logger).ConfigureAwait(false);
         }
-        catch (SshConnectionFailedException ex) when (ex is not HostKeyRejectedException)
+        catch (SshConnectionFailedException ex) when (ex is not (HostKeyRejectedException or SshLoginCancelledException))
         {
             // Not an authentication failure of the destination: don't re-prompt for its password.
             throw new SshConnectionFailedException($"Jump host {via.DisplayName}: {ex.Message}", ex);

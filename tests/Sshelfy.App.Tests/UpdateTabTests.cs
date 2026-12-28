@@ -70,11 +70,11 @@ public sealed class UpdateTabTests
 
         var markdown = view.Find<MarkdownView>();
         Assert.Equal(2, markdown.Children.Count); // the heading and the list
-        var heading = Assert.IsType<MarkdownTextBlock>(markdown.Children[0]);
+        var heading = Assert.IsType<LinkTextBlock>(markdown.Children[0]);
         Assert.Equal(FontWeight.SemiBold, heading.FontWeight);
         Assert.Equal("Hosts and connections", heading.Inlines!.Text);
 
-        var items = markdown.FindAll<MarkdownTextBlock>().Skip(1).ToList();
+        var items = markdown.FindAll<LinkTextBlock>().Skip(1).ToList();
         Assert.Equal(2, items.Count);
         Assert.Contains("in the host list and as a dot", items[0].Inlines!.Text); // the wrapped line is joined
 

@@ -21,6 +21,18 @@ internal sealed class HostKeyPrompt : IHostKeyPrompt
         Dispatcher.UIThread.InvokeAsync(() => _dialogs.ShowAsync(new HostKeyDialogViewModel(challenge)));
 }
 
+/// <summary>Shows what the server asks at login; called from the thread that logs in.</summary>
+internal sealed class LoginPrompt(IDialogService dialogs, IShellIntegration shell, IClipboardService clipboard) : ILoginPrompt
+{
+    public Task<IReadOnlyList<string>?> AskAsync(LoginRequest request, CancellationToken loginOver) =>
+        Dispatcher.UIThread.InvokeAsync(async () =>
+        {
+            var dialog = new LoginDialogViewModel(request, shell, clipboard);
+            using var closing = loginOver.Register(() => Dispatcher.UIThread.Post(dialog.LoginOver));
+            return await dialogs.ShowAsync(dialog);
+        });
+}
+
 /// <summary>Turns a host profile into connection parameters, unlocking the vault or asking for a password as needed.</summary>
 public interface IConnectionResolver
 {
@@ -99,8 +111,8 @@ internal sealed class ConnectionResolver : IConnectionResolver
             && !await _vaultGate.EnsureUnlockedAsync(Loc.F("Unlock the vault to use the proxy password for {0}.", host.DisplayName)))
             return null;
 
-        // The agent holds the keys; nothing to unlock or ask for.
-        if (host.AuthMethod == AuthMethod.Agent)
+        // The agent holds the keys, or the server asks for what it needs; nothing to unlock or ask for.
+        if (host.AuthMethod == AuthMethod.Agent || (host.ServerAsks && host.AuthMethod == AuthMethod.Password))
             return await _catalog.BuildTargetAsync(host);
 
         if (host.AuthMethod == AuthMethod.PrivateKey)
@@ -127,7 +139,7 @@ internal sealed class ConnectionResolver : IConnectionResolver
                 return null;
 
             password = result.Password;
-            if (result.Save && await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
+            if (result.Save && password.Length > 0 && await _vaultGate.EnsureUnlockedAsync(Loc.T("Passwords are stored in the encrypted vault.")))
             {
                 // The stored host, not this copy: it may carry a one-off startup command or be older than the last edit.
                 await _catalog.SaveHostAsync(_catalog.FindHost(host.Id) ?? host, new SecretUpdate(password));

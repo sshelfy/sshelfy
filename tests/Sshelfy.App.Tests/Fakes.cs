@@ -4,6 +4,7 @@ using Sshelfy.App.ViewModels.Dialogs;
 using Sshelfy.Core.Abstractions;
 using Sshelfy.Core.Activity;
 using Sshelfy.Core.Hosts;
+using Sshelfy.Core.Terminal;
 using Sshelfy.Core.Security;
 using Sshelfy.Core.Services;
 using Sshelfy.Core.Settings;
@@ -223,6 +224,24 @@ internal sealed class NoShell : IShellIntegration
     }
 
     public void OpenFile(string path)
+    {
+    }
+}
+
+internal sealed class NoLogs : ISessionLogStore
+{
+    public string Directory => Path.GetTempPath();
+
+    public Task<ISessionLogSink> CreateAsync(string hostName, SessionLogFormat format, bool encrypt, CancellationToken cancellationToken = default) =>
+        throw new NotSupportedException();
+
+    public IReadOnlyList<SessionLogInfo> List() => [];
+
+    public Task<string> ReadAllTextAsync(string filePath, CancellationToken cancellationToken = default) => Task.FromResult(string.Empty);
+
+    public int DeleteOlderThan(int retentionDays) => 0;
+
+    public void Delete(string filePath)
     {
     }
 }

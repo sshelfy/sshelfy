@@ -12,11 +12,13 @@ internal sealed class SshNetSftpSessionFactory : ISftpSessionFactory
 {
     private readonly IHostKeyVerifier _hostKeys;
     private readonly ILogger? _logger;
+    private readonly ILoginPrompt? _login;
 
-    public SshNetSftpSessionFactory(IHostKeyVerifier hostKeys, ILogger<SshNetSftpSessionFactory>? logger = null)
+    public SshNetSftpSessionFactory(IHostKeyVerifier hostKeys, ILogger<SshNetSftpSessionFactory>? logger = null, ILoginPrompt? login = null)
     {
         _hostKeys = hostKeys;
         _logger = logger;
+        _login = login;
     }
 
     public async Task<ISftpSession> ConnectAsync(ConnectionTarget target, CancellationToken cancellationToken = default)
@@ -24,6 +26,7 @@ internal sealed class SshNetSftpSessionFactory : ISftpSessionFactory
         var (client, chain) = await SshNetConnector.ConnectAsync(
             target,
             _hostKeys,
+            _login,
             info => new SftpClient(info)
             {
                 KeepAliveInterval = target.KeepAliveInterval,

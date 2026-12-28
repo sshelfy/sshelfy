@@ -54,13 +54,14 @@ public sealed partial class CredentialPromptDialogViewModel : DialogViewModel<Cr
         CanSave = canSave;
         Message = message;
         Label = label ?? Loc.F("Password for {0}", endpoint);
-        _isPassword = confirmText == "Connect";
+        MayBeEmpty = confirmText == "Connect";
         ConfirmText = Loc.T(confirmText);
     }
 
-    private readonly bool _isPassword;
+    /// <summary>A server may want something else than a password and then asks for it by itself.</summary>
+    public bool MayBeEmpty { get; }
 
-    public override string Title => _isPassword ? Loc.T("Password required") : Loc.T("Passphrase required");
+    public override string Title => MayBeEmpty ? Loc.T("Password required") : Loc.T("Passphrase required");
 
     public string Label { get; }
 
@@ -81,7 +82,7 @@ public sealed partial class CredentialPromptDialogViewModel : DialogViewModel<Cr
     [ObservableProperty]
     public partial bool Save { get; set; }
 
-    private bool CanSubmit => Password.Length > 0;
+    private bool CanSubmit => MayBeEmpty || Password.Length > 0;
 
     [RelayCommand(CanExecute = nameof(CanSubmit))]
     private void Submit() => Close(new CredentialPromptResult(Password, Save && CanSave));

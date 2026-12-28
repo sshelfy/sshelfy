@@ -165,11 +165,22 @@
                                         <TextBlock Text="{l:Tr 'Agent'}" />
                                     </StackPanel>
                                 </RadioButton>
+                                <RadioButton Theme="{StaticResource SegmentItem}" GroupName="auth" IsChecked="{Binding IsServerAuth}"
+                                             ToolTip.Tip="{l:Tr 'Logging in with the browser or a one-time code'}">
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <c:Icon Size="13" Data="{StaticResource Icon.Server}" />
+                                        <TextBlock Text="{l:Tr 'Server asks'}" />
+                                    </StackPanel>
+                                </RadioButton>
                                 </UniformGrid>
                             </Border>
 
                             <!-- Password -->
                             <TextBox IsVisible="{Binding IsPasswordAuth}" PasswordChar="•" Text="{Binding Password}" PlaceholderText="{Binding PasswordPlaceholder}" />
+
+                            <!-- Server asks -->
+                            <TextBlock Classes="hint" TextWrapping="Wrap" IsVisible="{Binding IsServerAuth}"
+                                       Text="{l:Tr 'Nothing is asked for before connecting. The server then says what it needs, such as logging in with the browser or a one-time code.'}" />
 
                             <!-- Agent -->
                             <StackPanel Spacing="10" IsVisible="{Binding IsAgentAuth}">

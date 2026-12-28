@@ -92,6 +92,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
         SelectedGroup = Groups.FirstOrDefault(g => g.Id == host.GroupId) ?? Groups[0];
         _agentFingerprint = host.AgentKeyFingerprint;
         SelectedAuth = host.AuthMethod;
+        ServerAsks = host.ServerAsks;
         SelectedKey = Keys.FirstOrDefault(k => k.Id == host.KeyId) ?? Keys.FirstOrDefault();
         SavePassword = original is null || hasSavedPassword;
         AlwaysRecord = host.AlwaysRecordSession;
@@ -223,17 +224,36 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
     public partial GroupOption SelectedGroup { get; set; }
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsPasswordAuth), nameof(IsKeyAuth), nameof(IsAgentAuth))]
+    [NotifyPropertyChangedFor(nameof(IsPasswordAuth), nameof(IsKeyAuth), nameof(IsAgentAuth), nameof(IsServerAuth))]
     public partial AuthMethod SelectedAuth { get; set; }
+
+    /// <summary>With <see cref="AuthMethod.Password"/>: see <see cref="HostProfile.ServerAsks"/>.</summary>
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsPasswordAuth), nameof(IsServerAuth))]
+    public partial bool ServerAsks { get; set; }
 
     // Radio buttons bind to these; only the checked one writes back.
     public bool IsPasswordAuth
     {
-        get => SelectedAuth == AuthMethod.Password;
+        get => SelectedAuth == AuthMethod.Password && !ServerAsks;
         set
         {
-            if (value)
-                SelectedAuth = AuthMethod.Password;
+            if (!value)
+                return;
+            ServerAsks = false;
+            SelectedAuth = AuthMethod.Password;
+        }
+    }
+
+    public bool IsServerAuth
+    {
+        get => SelectedAuth == AuthMethod.Password && ServerAsks;
+        set
+        {
+            if (!value)
+                return;
+            ServerAsks = true;
+            SelectedAuth = AuthMethod.Password;
         }
     }
 
@@ -515,6 +535,7 @@ public sealed partial class HostEditorDialogViewModel : DialogViewModel<HostProf
             Username = Username.Trim(),
             GroupId = SelectedGroup.Id,
             AuthMethod = SelectedAuth,
+            ServerAsks = IsServerAuth,
             KeyId = IsKeyAuth ? SelectedKey?.Id : _original?.KeyId,
             AgentKeyFingerprint = IsAgentAuth ? SelectedAgentKey?.Fingerprint ?? _agentFingerprint : null,
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim(),

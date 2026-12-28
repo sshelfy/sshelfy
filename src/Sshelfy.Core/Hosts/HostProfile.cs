@@ -41,6 +41,12 @@ public sealed record HostProfile
 
     public AuthMethod AuthMethod { get; init; } = AuthMethod.Password;
 
+    /// <summary>
+    /// With <see cref="AuthMethod.Password"/>: ask for nothing before connecting, because the server asks for what it needs
+    /// (a one-time code, signing in with the browser). Not a login method of its own: older versions could not read it.
+    /// </summary>
+    public bool ServerAsks { get; init; }
+
     /// <summary>Key used when <see cref="AuthMethod"/> is <see cref="AuthMethod.PrivateKey"/>.</summary>
     public Guid? KeyId { get; init; }
 
@@ -111,6 +117,9 @@ public sealed record HostProfile
     public DateTimeOffset? LastConnectedAt { get; init; }
 
     public string DisplayName => string.IsNullOrWhiteSpace(Name) ? Address : Name;
+
+    /// <summary>The user gives a password before connecting, or has saved one.</summary>
+    public bool UsesPassword => AuthMethod == AuthMethod.Password && !ServerAsks;
 
     public string Endpoint => Port == 22 ? $"{Username}@{Address}" : $"{Username}@{Address}:{Port}";
 }
@@ -201,6 +210,12 @@ public sealed record ConnectionTarget
     public int KeepAliveSeconds { get; init; } = 30;
 
     public int ConnectTimeoutSeconds { get; init; } = 15;
+
+    /// <summary>False when nobody is waiting for the connection: a login that needs an answer then fails instead of asking.</summary>
+    public bool MayAskUser { get; init; } = true;
+
+    /// <summary>For this host and the jump hosts in front of it.</summary>
+    public ConnectionTarget WithoutQuestions() => this with { MayAskUser = false, Via = Via?.WithoutQuestions() };
 
     /// <summary>The keepalive interval for the SSH client (infinite when turned off).</summary>
     public TimeSpan KeepAliveInterval => KeepAliveSeconds > 0 ? TimeSpan.FromSeconds(KeepAliveSeconds) : Timeout.InfiniteTimeSpan;
