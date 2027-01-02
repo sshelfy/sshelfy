@@ -36,6 +36,16 @@ public sealed class ContainerCommandsTests
     }
 
     [Fact]
+    public void Log_times_are_short_and_local()
+    {
+        var now = new DateTimeOffset(2026, 12, 31, 1, 0, 0, TimeSpan.FromHours(1));
+
+        var log = ContainerCommands.ShortenTimes("2026-12-30T23:45:13.123456789Z started\n2026-12-29T10:00:00Z old\nno time", now);
+
+        Assert.Equal("\e[36m00:45:13\e[39m started\n\e[36m2026-12-29 11:00:00\e[39m old\nno time", log);
+    }
+
+    [Fact]
     public void Container_names_are_quoted()
     {
         Assert.Equal("docker restart 'we'\\''b'", ContainerCommands.Run("docker", ContainerAction.Restart, "we'b"));

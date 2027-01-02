@@ -6,6 +6,7 @@ using Sshelfy.App.Services;
 using Sshelfy.Core.Containers;
 using Sshelfy.Core.Hosts;
 using Sshelfy.Core.Ssh;
+using Sshelfy.Core.Text;
 
 namespace Sshelfy.App.ViewModels.Tabs;
 
@@ -186,7 +187,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
         var request = ++_outputRequest;
         OutputTitle = Loc.F("Logs: {0} (last {1} lines)", c.Name, LogLines);
         var text = await RunAsync(ContainerCommands.Logs(_engine, c.Name, LogLines)) is var (result, error) && result is not null
-            ? result.Output.Length > 0 ? result.Output : Loc.T("(no output)")
+            ? result.Output.Length > 0 ? ContainerCommands.ShortenTimes(result.Output, DateTimeOffset.Now) : Loc.T("(no output)")
             : error;
         if (request == _outputRequest)
             Output = text ?? string.Empty;
@@ -206,7 +207,7 @@ public sealed partial class ContainersTabViewModel : TabViewModel
     }
 
     [RelayCommand]
-    private Task CopyOutput() => Output.Length > 0 ? _clipboard.SetTextAsync(Output) : Task.CompletedTask;
+    private Task CopyOutput() => Output.Length > 0 ? _clipboard.SetTextAsync(AnsiText.Strip(Output)) : Task.CompletedTask;
 
     /// <summary>Opens a terminal to the server that starts a shell inside the container.</summary>
     [RelayCommand(CanExecute = nameof(CanStop))]

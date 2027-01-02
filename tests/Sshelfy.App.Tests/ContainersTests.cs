@@ -146,6 +146,21 @@ public sealed class ContainersTests
         window.Close();
     }
 
+    [AvaloniaFact]
+    public async Task Logs_show_colors_instead_of_escape_codes()
+    {
+        var (tab, _) = Create(new FakeServer { Log = "2026-01-02T03:04:05.123Z \e[32mGET /health 200\e[39m\r\nplain" });
+        var window = UiHelpers.Show(new ContainersTabView { DataContext = tab });
+        await tab.Refresh();
+        tab.Selected = tab.Containers[1];
+        await UiHelpers.SettleAsync();
+
+        var view = Assert.Single(window.FindAll<Sshelfy.App.Controls.LogView>());
+        Assert.EndsWith("GET /health 200\nplain", view.Text);
+        Assert.DoesNotContain('\e', view.Text);
+        window.Close();
+    }
+
     private sealed class FakeServer : ISshConnectionFactory, ISshConnection
     {
         public string? Engine { get; init; } = "docker";
@@ -153,6 +168,8 @@ public sealed class ContainersTests
         public bool Forbidden { get; init; }
 
         public string? StartError { get; init; }
+
+        public string? Log { get; init; }
 
         public Task? LogsOfDb { get; init; }
 
@@ -195,7 +212,7 @@ public sealed class ContainersTests
                 : command.Contains(" ps -a ", StringComparison.Ordinal) ? (Forbidden
                     ? new(1, "", "permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock")
                     : new(0, Ps, ""))
-                : command.Contains(" logs ", StringComparison.Ordinal) ? new(0, "log of " + command.Split(' ')[^2], "")
+                : command.Contains(" logs ", StringComparison.Ordinal) ? new(0, Log ?? "log of " + command.Split(' ')[^2], "")
                 : new(0, "", "");
             return result;
         }
