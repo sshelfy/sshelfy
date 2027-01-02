@@ -6,6 +6,7 @@ using CommunityToolkit.Mvvm.Input;
 using Sshelfy.App.Services;
 using Sshelfy.Core.Hosts;
 using Sshelfy.Core.Ssh;
+using Sshelfy.Core.Text;
 
 namespace Sshelfy.App.ViewModels.Tabs;
 
@@ -70,7 +71,7 @@ public sealed partial class RunTargetViewModel(HostProfile host) : ViewModelBase
     public string DurationText => Duration is { } d ? (d.TotalSeconds < 10 ? $"{d.TotalSeconds:0.0} s" : $"{d.TotalSeconds:0} s") : string.Empty;
 
     /// <summary>The first non-empty line of the output, for the results table.</summary>
-    public string FirstLine => Output.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? string.Empty;
+    public string FirstLine => AnsiText.Strip(Output).Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ?? string.Empty;
 
     partial void OnStateChanged(RunState value)
     {
@@ -225,7 +226,7 @@ public sealed partial class RunOnHostsTabViewModel : TabViewModel
 
     [RelayCommand]
     private Task CopyOutput(RunTargetViewModel? target) =>
-        (target ?? SelectedTarget) is { Output.Length: > 0 } t ? _clipboard.SetTextAsync(t.Output) : Task.CompletedTask;
+        (target ?? SelectedTarget) is { Output.Length: > 0 } t ? _clipboard.SetTextAsync(AnsiText.Strip(t.Output)) : Task.CompletedTask;
 
     private bool CanRun => !IsRunning && CheckedCount > 0 && !string.IsNullOrWhiteSpace(Command);
 

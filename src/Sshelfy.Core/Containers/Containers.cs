@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace Sshelfy.Core.Containers;
 
@@ -18,7 +20,7 @@ public enum ContainerAction
 }
 
 /// <summary>Shell commands for working with containers on a server, and parsing of their output.</summary>
-public static class ContainerCommands
+public static partial class ContainerCommands
 {
     /// <summary>Prints the container engine to use ("docker" or "podman"); exit code 127 when there is none.</summary>
     public const string DetectEngine =
@@ -31,6 +33,18 @@ public static class ContainerCommands
 
     public static string Logs(string engine, string container, int lines) =>
         $"{Engine(engine)} logs --tail {Math.Clamp(lines, 1, 100_000)} --timestamps {Quote(container)} 2>&1";
+
+    public static string ShortenTimes(string log, DateTimeOffset now) =>
+        LineTime().Replace(log, match =>
+        {
+            if (!DateTimeOffset.TryParse(match.Groups["time"].Value + match.Groups["zone"].Value, CultureInfo.InvariantCulture, DateTimeStyles.None, out var time))
+                return match.Value;
+            var local = time.ToOffset(now.Offset);
+            return $"\e[36m{local.ToString(local.Date == now.Date ? "HH:mm:ss" : "yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)}\e[39m ";
+        });
+
+    [GeneratedRegex(@"^(?<time>\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.\d+)?(?<zone>Z|[+-]\d\d:\d\d) ", RegexOptions.Multiline)]
+    private static partial Regex LineTime();
 
     public static string Run(string engine, ContainerAction action, string container) =>
         $"{Engine(engine)} {action.ToString().ToLowerInvariant()} {Quote(container)}";
